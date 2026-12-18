@@ -192,10 +192,22 @@ def compute_gae(rewards, values, dones, last_value, gamma, lam):
     rewards = np.asarray(rewards, dtype=np.float32)
     values = np.asarray(values, dtype=np.float32)
     dones = np.asarray(dones, dtype=np.float32)
-    raise NotImplementedError(
-        "TODO(学生)：按时间倒序计算 delta_t = r_t + gamma V(s_{t+1})(1-done_t) - V(s_t)，"
-        "A_t = delta_t + gamma*lambda*(1-done_t)A_{t+1}；returns = A + V"
-    )
+    if rewards.ndim != 1 or values.ndim != 1 or dones.ndim != 1:
+        raise ValueError("rewards, values and dones must be one-dimensional")
+    if not (len(rewards) == len(values) == len(dones)):
+        raise ValueError("rewards, values and dones must have the same length")
+
+    advantages = np.zeros_like(rewards, dtype=np.float32)
+    next_advantage = 0.0
+    next_value = float(last_value)
+    for t in range(len(rewards) - 1, -1, -1):
+        continuation = 1.0 - dones[t]
+        delta = rewards[t] + gamma * next_value * continuation - values[t]
+        next_advantage = delta + gamma * lam * continuation * next_advantage
+        advantages[t] = next_advantage
+        next_value = values[t]
+    returns = advantages + values
+    return advantages, returns
 
 
 def ppo_loss(logits, value, mask, actions, old_logp, adv, ret, labels, clip, vf_coef, ent_coef, bc_coef):
@@ -205,10 +217,56 @@ def ppo_loss(logits, value, mask, actions, old_logp, adv, ret, labels, clip, vf_
     labels 是专家动作，-1 表示没有标签；bc_coef > 0 时加模仿交叉熵。
     统计字典至少要有 pg_loss / vf_loss / entropy / approx_kl / clip_frac，有模仿项时加 bc_loss / bc_acc。
     """
-    raise NotImplementedError(
-        "TODO(学生)：裁剪策略目标 + 价值 MSE - 熵（只对合法动作）+ 可选 BC 交叉熵；"
-        "小批量只有 1 个样本时不要除以 std"
-    )
+    if logits.ndim != 2:
+        raise ValueError("logits must have shape [batch, actions]")
+    actions = actions.long().reshape(-1)
+    old_logp = old_logp.reshape(-1)
+    adv = adv.reshape(-1)
+    ret = ret.reshape(-1)
+    labels = labels.long().reshape(-1)
+    value = value.reshape(-1)
+    if not (logits.shape[0] == len(actions) == len(old_logp) == len(adv) == len(ret) == len(labels) == len(value)):
+        raise ValueError("PPO inputs must have the same batch size")
+
+    # 小批量为单样本时保留原始优势，避免标准差归一化把它变成 0 或 NaN。
+    if adv.numel() > 1:
+        adv = (adv - adv.mean()) / (adv.std(unbiased=False) + 1e-8)
+
+    log_probs = F.log_softmax(logits, dim=-1)
+    probs = log_probs.exp()
+    new_logp = log_probs.gather(1, actions.unsqueeze(1)).squeeze(1)
+    ratio = torch.exp(new_logp - old_logp)
+    unclipped = ratio * adv
+    clipped = torch.clamp(ratio, 1.0 - clip, 1.0 + clip) * adv
+    pg_loss = -torch.minimum(unclipped, clipped).mean()
+
+    vf_loss = F.mse_loss(value, ret)
+    legal = mask.to(dtype=torch.bool)
+    entropy_each = -(torch.where(legal, probs * log_probs, torch.zeros_like(probs))).sum(dim=-1)
+    entropy = entropy_each.mean()
+
+    bc_loss = logits.new_zeros(())
+    bc_acc = logits.new_zeros(())
+    valid_labels = (labels >= 0) & (labels < logits.shape[-1])
+    if bc_coef > 0 and valid_labels.any():
+        bc_loss = F.cross_entropy(logits[valid_labels], labels[valid_labels])
+        bc_acc = (logits[valid_labels].argmax(dim=-1) == labels[valid_labels]).float().mean()
+
+    loss = pg_loss + vf_coef * vf_loss - ent_coef * entropy + bc_coef * bc_loss
+    with torch.no_grad():
+        approx_kl = (old_logp - new_logp).mean()
+        clip_frac = ((ratio - 1.0).abs() > clip).float().mean()
+    stats = {
+        "pg_loss": float(pg_loss.detach()),
+        "vf_loss": float(vf_loss.detach()),
+        "entropy": float(entropy.detach()),
+        "approx_kl": float(approx_kl.detach()),
+        "clip_frac": float(clip_frac.detach()),
+    }
+    if bc_coef > 0:
+        stats["bc_loss"] = float(bc_loss.detach())
+        stats["bc_acc"] = float(bc_acc.detach())
+    return loss, stats
 
 
 def ppo_update(model, optimizer, data, cfg, bc_coef, device, value_only=False):

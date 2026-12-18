@@ -521,6 +521,42 @@ class Expert:
         有用的量：mem.ticks（当前刻）、state["dist"]（离出生点）、priv["nearest_log"/"nearest_animal"]、
         tracker.collected / tracker.events、self.committed（已经挖下去了）。
         """
-        raise NotImplementedError(
-            "TODO(学生)：设计老师的生存策略：白天在哪里做什么、什么时候躲、躲在哪里、饿了怎么办"
-        )
+        ticks = mem.ticks
+
+        # 先处理紧急情况。落水时回到出生点，血量很低时尽快找地方封顶。
+        if state["air"] < 290:
+            return self.go_home(state, mem)
+        if state["life"] <= 8 or self.in_danger(state):
+            return self.shelter(state, tracker, priv)
+
+        # 有食物且饥饿值已低时立即吃，避免为了做其他技能饿死。
+        if hungry:
+            return self.eat(state)
+
+        # 已经在庇护所里就留下来。shelter 会负责封顶、进食和蹲守。
+        if self.committed:
+            return self.shelter(state, tracker, priv)
+
+        # 夜幕前留足时间挖井、找可挖的地面并封顶。光线暗时也提前躲避。
+        if ticks >= self.shelter_tick or state["sun"] < 0.35:
+            return self.shelter(state, tracker, priv)
+
+        # 白天先收集三根原木并合成、放置工作台。nightfall 需要三根，
+        # survive_day 也可用多出的木头制作工具和准备食物。
+        if tracker.collected["log"] < 3 and state["log"] < 3:
+            return self.chop_toward(state, priv)
+        craft = self.craft_chain(state, tracker=tracker)
+        if craft:
+            return craft
+
+        # 工作台准备好后，尝试做木剑并打猎，为夜间留食物。
+        # 到 hunt_until 后停止追猎，保证还有时间躲藏。
+        if ticks < self.hunt_until and state["meat"] < 2:
+            if state["wooden_sword"] < 1:
+                return self.get_sword(state, priv, tracker)
+            return self.hunt(state, priv)
+
+        # 无其他目标时在出生点附近探索；到 shelter_tick 会转入挖井。
+        if state["dist"] > 12:
+            return self.go_home(state, mem)
+        return self.wander(state, priv)
