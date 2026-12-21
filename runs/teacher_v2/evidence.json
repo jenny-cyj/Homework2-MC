@@ -1,0 +1,581 @@
+{
+  "all": {
+    "episodes": 160,
+    "success": 113,
+    "unique_worlds": 71,
+    "unique_task_worlds": 141,
+    "samples": 68475,
+    "stops": {
+      "done": 138,
+      "goal": 14,
+      "budget": 8
+    }
+  },
+  "new": {
+    "episodes": 104,
+    "success": 68,
+    "unique_worlds": 69,
+    "unique_task_worlds": 99,
+    "samples": 49782,
+    "stops": {
+      "done": 94,
+      "goal": 10
+    }
+  },
+  "batches": {
+    "bc_512/batch": {
+      "episodes": 52,
+      "success": 43,
+      "unique_worlds": 19,
+      "unique_task_worlds": 52,
+      "samples": 16920,
+      "stops": {
+        "done": 40,
+        "goal": 4,
+        "budget": 8
+      }
+    },
+    "bc_512/extra": {
+      "episodes": 4,
+      "success": 2,
+      "unique_worlds": 4,
+      "unique_task_worlds": 4,
+      "samples": 1773,
+      "stops": {
+        "done": 4
+      }
+    },
+    "teacher_v2/recheck": {
+      "episodes": 12,
+      "success": 8,
+      "unique_worlds": 9,
+      "unique_task_worlds": 12,
+      "samples": 3984,
+      "stops": {
+        "done": 11,
+        "goal": 1
+      }
+    },
+    "teacher_v2/main": {
+      "episodes": 60,
+      "success": 42,
+      "unique_worlds": 46,
+      "unique_task_worlds": 60,
+      "samples": 32713,
+      "stops": {
+        "done": 55,
+        "goal": 5
+      }
+    },
+    "teacher_v2/topup": {
+      "episodes": 32,
+      "success": 18,
+      "unique_worlds": 29,
+      "unique_task_worlds": 32,
+      "samples": 13085,
+      "stops": {
+        "done": 28,
+        "goal": 4
+      }
+    }
+  },
+  "retried": {
+    "001_hunt_1745": true,
+    "000_eat_1921": true,
+    "002_wood_6106": true,
+    "008_hunt_1932": true,
+    "007_eat_1745": false,
+    "003_torch_1745": true,
+    "005_hunt_1145": false,
+    "009_explore_1145": false,
+    "006_wood_6107": false,
+    "010_eat_6105": true,
+    "004_eat_6104": true
+  },
+  "train": {
+    "noop": {
+      "raw": 0,
+      "kept": 0,
+      "effects": 0,
+      "worlds": 0,
+      "episodes": 0
+    },
+    "forward": {
+      "raw": 9337,
+      "kept": 5469,
+      "effects": 0,
+      "worlds": 48,
+      "episodes": 108
+    },
+    "forward_jump": {
+      "raw": 10263,
+      "kept": 3180,
+      "effects": 0,
+      "worlds": 49,
+      "episodes": 112
+    },
+    "back": {
+      "raw": 163,
+      "kept": 83,
+      "effects": 0,
+      "worlds": 26,
+      "episodes": 36
+    },
+    "turn_left": {
+      "raw": 1342,
+      "kept": 977,
+      "effects": 0,
+      "worlds": 47,
+      "episodes": 102
+    },
+    "turn_right": {
+      "raw": 1543,
+      "kept": 965,
+      "effects": 0,
+      "worlds": 41,
+      "episodes": 103
+    },
+    "turn_left_big": {
+      "raw": 3525,
+      "kept": 2015,
+      "effects": 0,
+      "worlds": 44,
+      "episodes": 103
+    },
+    "turn_right_big": {
+      "raw": 4352,
+      "kept": 2295,
+      "effects": 0,
+      "worlds": 47,
+      "episodes": 107
+    },
+    "look_up": {
+      "raw": 1421,
+      "kept": 1070,
+      "effects": 0,
+      "worlds": 45,
+      "episodes": 106
+    },
+    "look_down": {
+      "raw": 1989,
+      "kept": 1637,
+      "effects": 0,
+      "worlds": 38,
+      "episodes": 98
+    },
+    "look_level": {
+      "raw": 1688,
+      "kept": 1216,
+      "effects": 0,
+      "worlds": 43,
+      "episodes": 103
+    },
+    "attack": {
+      "raw": 335,
+      "kept": 170,
+      "effects": 0,
+      "worlds": 16,
+      "episodes": 28
+    },
+    "chop": {
+      "raw": 3871,
+      "kept": 3013,
+      "effects": 374,
+      "worlds": 47,
+      "episodes": 111
+    },
+    "use": {
+      "raw": 0,
+      "kept": 0,
+      "effects": 0,
+      "worlds": 0,
+      "episodes": 0
+    },
+    "sneak": {
+      "raw": 9893,
+      "kept": 331,
+      "effects": 0,
+      "worlds": 11,
+      "episodes": 13
+    },
+    "craft_planks": {
+      "raw": 304,
+      "kept": 304,
+      "effects": 304,
+      "worlds": 35,
+      "episodes": 88
+    },
+    "craft_stick": {
+      "raw": 97,
+      "kept": 97,
+      "effects": 97,
+      "worlds": 35,
+      "episodes": 88
+    },
+    "craft_table": {
+      "raw": 88,
+      "kept": 88,
+      "effects": 88,
+      "worlds": 35,
+      "episodes": 88
+    },
+    "craft_torch": {
+      "raw": 5,
+      "kept": 5,
+      "effects": 5,
+      "worlds": 4,
+      "episodes": 5
+    },
+    "place_table": {
+      "raw": 159,
+      "kept": 159,
+      "effects": 88,
+      "worlds": 35,
+      "episodes": 88
+    },
+    "craft_pickaxe": {
+      "raw": 25,
+      "kept": 25,
+      "effects": 25,
+      "worlds": 16,
+      "episodes": 25
+    },
+    "craft_sword": {
+      "raw": 588,
+      "kept": 61,
+      "effects": 61,
+      "worlds": 28,
+      "episodes": 60
+    },
+    "equip_sword": {
+      "raw": 44,
+      "kept": 44,
+      "effects": 44,
+      "worlds": 24,
+      "episodes": 44
+    },
+    "equip_pickaxe": {
+      "raw": 22,
+      "kept": 22,
+      "effects": 22,
+      "worlds": 15,
+      "episodes": 22
+    },
+    "equip_meat": {
+      "raw": 7,
+      "kept": 7,
+      "effects": 7,
+      "worlds": 6,
+      "episodes": 7
+    },
+    "eat": {
+      "raw": 7,
+      "kept": 7,
+      "effects": 7,
+      "worlds": 6,
+      "episodes": 7
+    },
+    "dig_down": {
+      "raw": 138,
+      "kept": 136,
+      "effects": 120,
+      "worlds": 14,
+      "episodes": 28
+    },
+    "seal_above": {
+      "raw": 22,
+      "kept": 22,
+      "effects": 13,
+      "worlds": 11,
+      "episodes": 13
+    },
+    "place_torch": {
+      "raw": 5,
+      "kept": 5,
+      "effects": 5,
+      "worlds": 4,
+      "episodes": 5
+    },
+    "craft_furnace": {
+      "raw": 0,
+      "kept": 0,
+      "effects": 0,
+      "worlds": 0,
+      "episodes": 0
+    },
+    "place_furnace": {
+      "raw": 0,
+      "kept": 0,
+      "effects": 0,
+      "worlds": 0,
+      "episodes": 0
+    },
+    "smelt_meat": {
+      "raw": 0,
+      "kept": 0,
+      "effects": 0,
+      "worlds": 0,
+      "episodes": 0
+    },
+    "sprint_jump": {
+      "raw": 1889,
+      "kept": 991,
+      "effects": 0,
+      "worlds": 8,
+      "episodes": 11
+    }
+  },
+  "val": {
+    "noop": {
+      "raw": 0,
+      "kept": 0,
+      "effects": 0,
+      "worlds": 0,
+      "episodes": 0
+    },
+    "forward": {
+      "raw": 4613,
+      "kept": 4613,
+      "effects": 0,
+      "worlds": 11,
+      "episodes": 29
+    },
+    "forward_jump": {
+      "raw": 1299,
+      "kept": 1299,
+      "effects": 0,
+      "worlds": 11,
+      "episodes": 28
+    },
+    "back": {
+      "raw": 9,
+      "kept": 9,
+      "effects": 0,
+      "worlds": 6,
+      "episodes": 7
+    },
+    "turn_left": {
+      "raw": 375,
+      "kept": 375,
+      "effects": 0,
+      "worlds": 10,
+      "episodes": 27
+    },
+    "turn_right": {
+      "raw": 400,
+      "kept": 400,
+      "effects": 0,
+      "worlds": 10,
+      "episodes": 28
+    },
+    "turn_left_big": {
+      "raw": 697,
+      "kept": 697,
+      "effects": 0,
+      "worlds": 10,
+      "episodes": 23
+    },
+    "turn_right_big": {
+      "raw": 783,
+      "kept": 783,
+      "effects": 0,
+      "worlds": 11,
+      "episodes": 28
+    },
+    "look_up": {
+      "raw": 262,
+      "kept": 262,
+      "effects": 0,
+      "worlds": 11,
+      "episodes": 27
+    },
+    "look_down": {
+      "raw": 238,
+      "kept": 238,
+      "effects": 0,
+      "worlds": 9,
+      "episodes": 25
+    },
+    "look_level": {
+      "raw": 181,
+      "kept": 181,
+      "effects": 0,
+      "worlds": 10,
+      "episodes": 24
+    },
+    "attack": {
+      "raw": 252,
+      "kept": 252,
+      "effects": 0,
+      "worlds": 5,
+      "episodes": 14
+    },
+    "chop": {
+      "raw": 715,
+      "kept": 715,
+      "effects": 65,
+      "worlds": 11,
+      "episodes": 28
+    },
+    "use": {
+      "raw": 0,
+      "kept": 0,
+      "effects": 0,
+      "worlds": 0,
+      "episodes": 0
+    },
+    "sneak": {
+      "raw": 4624,
+      "kept": 4624,
+      "effects": 0,
+      "worlds": 4,
+      "episodes": 5
+    },
+    "craft_planks": {
+      "raw": 71,
+      "kept": 71,
+      "effects": 71,
+      "worlds": 8,
+      "episodes": 21
+    },
+    "craft_stick": {
+      "raw": 22,
+      "kept": 22,
+      "effects": 22,
+      "worlds": 8,
+      "episodes": 21
+    },
+    "craft_table": {
+      "raw": 21,
+      "kept": 21,
+      "effects": 21,
+      "worlds": 8,
+      "episodes": 21
+    },
+    "craft_torch": {
+      "raw": 1,
+      "kept": 1,
+      "effects": 1,
+      "worlds": 1,
+      "episodes": 1
+    },
+    "place_table": {
+      "raw": 39,
+      "kept": 39,
+      "effects": 21,
+      "worlds": 8,
+      "episodes": 21
+    },
+    "craft_pickaxe": {
+      "raw": 4,
+      "kept": 4,
+      "effects": 4,
+      "worlds": 3,
+      "episodes": 4
+    },
+    "craft_sword": {
+      "raw": 16,
+      "kept": 16,
+      "effects": 16,
+      "worlds": 6,
+      "episodes": 16
+    },
+    "equip_sword": {
+      "raw": 11,
+      "kept": 11,
+      "effects": 11,
+      "worlds": 5,
+      "episodes": 11
+    },
+    "equip_pickaxe": {
+      "raw": 4,
+      "kept": 4,
+      "effects": 4,
+      "worlds": 3,
+      "episodes": 4
+    },
+    "equip_meat": {
+      "raw": 3,
+      "kept": 3,
+      "effects": 3,
+      "worlds": 3,
+      "episodes": 3
+    },
+    "eat": {
+      "raw": 3,
+      "kept": 3,
+      "effects": 3,
+      "worlds": 3,
+      "episodes": 3
+    },
+    "dig_down": {
+      "raw": 24,
+      "kept": 24,
+      "effects": 22,
+      "worlds": 4,
+      "episodes": 7
+    },
+    "seal_above": {
+      "raw": 5,
+      "kept": 5,
+      "effects": 5,
+      "worlds": 4,
+      "episodes": 5
+    },
+    "place_torch": {
+      "raw": 1,
+      "kept": 1,
+      "effects": 1,
+      "worlds": 1,
+      "episodes": 1
+    },
+    "craft_furnace": {
+      "raw": 0,
+      "kept": 0,
+      "effects": 0,
+      "worlds": 0,
+      "episodes": 0
+    },
+    "place_furnace": {
+      "raw": 0,
+      "kept": 0,
+      "effects": 0,
+      "worlds": 0,
+      "episodes": 0
+    },
+    "smelt_meat": {
+      "raw": 0,
+      "kept": 0,
+      "effects": 0,
+      "worlds": 0,
+      "episodes": 0
+    },
+    "sprint_jump": {
+      "raw": 680,
+      "kept": 680,
+      "effects": 0,
+      "worlds": 4,
+      "episodes": 5
+    }
+  },
+  "failed_eat": {
+    "count": 16,
+    "milestones": {
+      "meat1": 10
+    },
+    "full_hunger": 16
+  },
+  "failed_torch": {
+    "count": 11,
+    "milestones": {
+      "pickaxe": 11,
+      "cobble": 11,
+      "coal": 2
+    },
+    "full_hunger": 11
+  },
+  "new_raw_attacks": {
+    "attack": 108,
+    "aimed_at_entity": 102
+  }
+}

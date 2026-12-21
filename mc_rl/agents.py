@@ -88,7 +88,7 @@ class MacroAgent:
             return self._action(self.queue.pop(0), observation, env)
         state = snapshot(observation, self.mem)
         if self.pending is not None and self.prev_state is not None:
-            macro = self.pending
+            self.mem.finish_macro(self.pending, self.prev_state, state)
             self.mem.observe(state)
             state = snapshot(observation, self.mem)
         name = self.choose(observation, state)

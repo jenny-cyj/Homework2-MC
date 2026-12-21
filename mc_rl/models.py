@@ -2,7 +2,8 @@
 
 - arch="mlp"：作业规定的向量 PPO（两层 128，只看向量），不看 pov。
 - arch="cnn"：向量 MLP + 64×64 pov 小卷积，用来自己找树、找动物。
-两种都输出被掩码处理过的宏动作 logits 和状态价值。
+- 分组策略：按画面、背包和避难状态分支建模，见 skill_model.py。
+所有结构都输出经掩码处理的宏动作 logits 和状态价值。
 """
 
 import torch
@@ -14,6 +15,8 @@ from torch.distributions import Categorical
 POV_POOL = (4, 4)
 
 NEG_INF = -1e8
+CONTEXT_ARCHES = ("survival_cnn", "air_cnn", "day_cnn", "timber_cnn", "practice_cnn", "hd_cnn")
+GROUPED_ARCHES = ("skill_cnn", "phase_cnn") + CONTEXT_ARCHES
 
 
 def _init(layer, gain=1.0):
@@ -41,12 +44,37 @@ class PovEncoder(nn.Module):
 
 
 class ActorCritic(nn.Module):
-    def __init__(self, vec_dim, num_actions, arch="cnn", hidden=256, vec_hidden=128, pov_size=64):
+    def __init__(self, vec_dim, num_actions, arch="cnn", hidden=256, vec_hidden=128, pov_size=64,
+                 preserve_tasks=(), learn_escape=False, torch_setup=False):
         super().__init__()
         self.arch = arch
         self.vec_dim = vec_dim
         self.num_actions = num_actions
         self.hidden, self.vec_hidden, self.pov_size = hidden, vec_hidden, pov_size
+        if arch in GROUPED_ARCHES:
+            from mc_rl.skill_model import AirHead, DayHead, SkillEncoder, SkillHead, SurvivalHead, TimberHead
+
+            # The history adapter reads two extra columns. The inherited encoder
+            # keeps its original layout so the BC initialization is lossless.
+            from mc_rl.practice import PracticeHead
+            self.encoder_dim = 67 if arch in ("practice_cnn", "hd_cnn") else vec_dim
+            self.encoder = SkillEncoder(self.encoder_dim, hidden, vec_hidden, timed=arch != "skill_cnn")
+            head = {"survival_cnn": SurvivalHead, "air_cnn": AirHead,
+                    "day_cnn": DayHead, "timber_cnn": TimberHead,
+                    "practice_cnn": PracticeHead, "hd_cnn": PracticeHead}.get(arch, SkillHead)
+            self.pi = head(hidden, vec_hidden, num_actions)
+            if arch in ("practice_cnn", "hd_cnn"):
+                self.pi.preserve_tasks = tuple(preserve_tasks)
+                self.pi.torch_setup = torch_setup
+                if learn_escape:
+                    self.pi.escape = nn.Linear(1, 5)
+                if vec_dim >= 70:
+                    self.pi.placement = nn.Linear(1, 3)
+            if arch == "hd_cnn":
+                from mc_rl.hd_vision import HDVision
+                self.hd = HDVision(vec_dim, num_actions)
+            self.v = _init(nn.Linear(hidden + vec_hidden, 1), 1.0)
+            return
         self.vec = nn.Sequential(
             _init(nn.Linear(vec_dim, vec_hidden), 2 ** 0.5), nn.Tanh(),
             _init(nn.Linear(vec_hidden, vec_hidden), 2 ** 0.5), nn.Tanh(),
@@ -65,7 +93,19 @@ class ActorCritic(nn.Module):
         self.pi = _init(nn.Linear(feat, num_actions), 0.01)
         self.v = _init(nn.Linear(feat, 1), 1.0)
 
+    def _base_obs(self, obs):
+        if self.arch != "hd_cnn" or obs["pov"].shape[1:3] == (64, 64):
+            return obs
+        rgb = obs["pov"].permute(0, 3, 1, 2).float()
+        small = nn.functional.interpolate(rgb, size=(64, 64), mode="area")
+        return {**obs, "pov": small.round().byte().permute(0, 2, 3, 1)}
+
     def features(self, obs):
+        return self._features(self._base_obs(obs))
+
+    def _features(self, obs):
+        if self.arch in GROUPED_ARCHES:
+            return self.encoder({**obs, "vec": obs["vec"][..., :self.encoder_dim]})
         # 向量特征向后兼容：新增特征接在末尾，旧模型只读前 vec_dim 维
         h = self.vec(obs["vec"][..., :self.vec_dim])
         if self.pov is not None:
@@ -73,8 +113,11 @@ class ActorCritic(nn.Module):
         return h
 
     def forward(self, obs):
-        h = self.features(obs)
-        logits = self.pi(h)
+        base = self._base_obs(obs)
+        h = self._features(base)
+        logits = self.pi(h, base) if self.arch in CONTEXT_ARCHES else self.pi(h)
+        if self.arch == "hd_cnn":
+            logits = logits + self.hd(obs["pov"], obs["vec"][..., :self.vec_dim])
         mask = obs.get("mask")
         if mask is not None and mask.shape[-1] > logits.shape[-1]:
             # 旧模型没有后来追加的宏动作：这些动作的 logit 视为负无穷
@@ -92,7 +135,11 @@ class ActorCritic(nn.Module):
         return action, dist.log_prob(action), value
 
     def config(self):
-        return {"vec_dim": self.vec_dim, "num_actions": self.num_actions, "arch": self.arch,
+        extra = {}
+        if self.arch in ("practice_cnn", "hd_cnn"):
+            extra.update(preserve_tasks=self.pi.preserve_tasks, learn_escape=self.pi.escape is not None,
+                         torch_setup=self.pi.torch_setup)
+        return {**extra, "vec_dim": self.vec_dim, "num_actions": self.num_actions, "arch": self.arch,
                 "hidden": self.hidden, "vec_hidden": self.vec_hidden, "pov_size": self.pov_size}
 
 
@@ -144,6 +191,10 @@ def load_checkpoint(path, device="cpu", upgrade=False):
     from mc_rl.features import vector_size
     from mc_rl.macros import NUM_MACROS
 
+    # Existing grouped networks keep their frozen feature layout, including
+    # inventory threshold bins. Their encoder ignores the appended history.
+    if config["arch"] in GROUPED_ARCHES:
+        return model, data.get("extra", {})
     if config["vec_dim"] >= vector_size() and config["num_actions"] >= NUM_MACROS:
         return model, data.get("extra", {})
     new = ActorCritic(**{**config, "vec_dim": max(config["vec_dim"], vector_size()),

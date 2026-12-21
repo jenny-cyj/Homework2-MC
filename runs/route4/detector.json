@@ -1,0 +1,29 @@
+{
+  "positive": 37,
+  "negative": 23,
+  "0.5": {
+    "localized": 29,
+    "wrong_target": 4,
+    "false_alarm": 14
+  },
+  "0.8": {
+    "localized": 24,
+    "wrong_target": 4,
+    "false_alarm": 6
+  },
+  "0.9": {
+    "localized": 18,
+    "wrong_target": 2,
+    "false_alarm": 4
+  },
+  "0.95": {
+    "localized": 9,
+    "wrong_target": 1,
+    "false_alarm": 1
+  },
+  "0.98": {
+    "localized": 5,
+    "wrong_target": 0,
+    "false_alarm": 0
+  }
+}

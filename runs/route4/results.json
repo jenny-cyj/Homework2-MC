@@ -1,0 +1,1327 @@
+[
+  {
+    "task": "wood",
+    "score": 40.0,
+    "success": false,
+    "milestones": {
+      "log1": 304
+    },
+    "collected": {
+      "log": 2.0
+    },
+    "events": {},
+    "reward_parts": {
+      "alive": 0.0,
+      "damage": 0.0,
+      "death": 0.0,
+      "hunger": 0.0,
+      "night_exposed": 0.0,
+      "night_sheltered": 0.0,
+      "approach": 0.0,
+      "milestone": 10.0,
+      "achievement": 2.0
+    },
+    "shaft_depth": 0.0,
+    "max_dist": 18.970762897384787,
+    "achievements": {
+      "unhurt": 2416
+    },
+    "seed": 7402,
+    "survival_steps": 2416,
+    "decisions": 127,
+    "full_chain": false,
+    "died": false,
+    "death_cause": null,
+    "life": 20.0,
+    "food": 20.0,
+    "return_": 12.0,
+    "model": "trained",
+    "sha256": "1d16fe2d678cc3d1af71c75fe25405dceeecc7044ccbe8da8cf975e86a508e56",
+    "macro_hist": {
+      "turn_left_big": 14,
+      "forward_jump": 12,
+      "chop": 35,
+      "turn_left": 14,
+      "look_down": 3,
+      "look_up": 6,
+      "turn_right": 19,
+      "look_level": 2,
+      "turn_right_big": 11,
+      "forward": 11
+    },
+    "start": [
+      69.5,
+      63.0,
+      250.5
+    ]
+  },
+  {
+    "task": "wood",
+    "score": 100.0,
+    "success": true,
+    "milestones": {
+      "log1": 576,
+      "log3": 952,
+      "log5": 1288
+    },
+    "collected": {
+      "log": 5.0
+    },
+    "events": {},
+    "reward_parts": {
+      "alive": 0.0,
+      "damage": 0.0,
+      "death": 0.0,
+      "hunger": 0.0,
+      "night_exposed": 0.0,
+      "night_sheltered": 0.0,
+      "approach": 0.0,
+      "milestone": 24.0,
+      "achievement": 2.0
+    },
+    "shaft_depth": 0.0,
+    "max_dist": 4.490683866951936,
+    "achievements": {
+      "unhurt": 1288
+    },
+    "seed": 7402,
+    "survival_steps": 1288,
+    "decisions": 56,
+    "full_chain": true,
+    "died": false,
+    "death_cause": null,
+    "life": 20.0,
+    "food": 20.0,
+    "return_": 26.0,
+    "model": "prototype",
+    "sha256": "07f6f89c982af241b79c7aab718e908b74c8076ec855e3c5b7a38a06db82044f:2374a2d68d7ad93a15cbed7121f964f7564f2e658287dc8cde7470b3a85523d8",
+    "macro_hist": {
+      "turn_left": 6,
+      "forward_jump": 6,
+      "turn_right_big": 1,
+      "turn_right": 10,
+      "chop": 21,
+      "look_up": 6,
+      "look_down": 4,
+      "forward": 1,
+      "look_level": 1
+    },
+    "start": [
+      68.5,
+      63.0,
+      250.5
+    ],
+    "seconds": 105.2
+  },
+  {
+    "task": "wood",
+    "score": 100.0,
+    "success": true,
+    "milestones": {
+      "log1": 488,
+      "log3": 1136,
+      "log5": 1136
+    },
+    "collected": {
+      "log": 6.0,
+      "dirt": 1.0
+    },
+    "events": {},
+    "reward_parts": {
+      "alive": 0.0,
+      "damage": 0.0,
+      "death": 0.0,
+      "hunger": 0.0,
+      "night_exposed": 0.0,
+      "night_sheltered": 0.0,
+      "approach": 0.0,
+      "milestone": 24.0,
+      "achievement": 2.0
+    },
+    "shaft_depth": 0.0,
+    "max_dist": 10.255673976575304,
+    "achievements": {
+      "unhurt": 1136
+    },
+    "seed": 7403,
+    "survival_steps": 1136,
+    "decisions": 77,
+    "full_chain": true,
+    "died": false,
+    "death_cause": null,
+    "life": 20.0,
+    "food": 20.0,
+    "return_": 26.0,
+    "model": "trained",
+    "sha256": "1d16fe2d678cc3d1af71c75fe25405dceeecc7044ccbe8da8cf975e86a508e56",
+    "macro_hist": {
+      "turn_right": 15,
+      "turn_right_big": 10,
+      "turn_left": 7,
+      "forward_jump": 5,
+      "chop": 13,
+      "look_down": 6,
+      "look_up": 6,
+      "back": 1,
+      "turn_left_big": 6,
+      "look_level": 1,
+      "forward": 7
+    },
+    "start": [
+      -201.5,
+      72.0,
+      247.5
+    ]
+  },
+  {
+    "task": "wood",
+    "score": 100.0,
+    "success": true,
+    "milestones": {
+      "log1": 192,
+      "log3": 1288,
+      "log5": 1936
+    },
+    "collected": {
+      "log": 5.0,
+      "dirt": 3.0
+    },
+    "events": {},
+    "reward_parts": {
+      "alive": 0.0,
+      "damage": 0.0,
+      "death": 0.0,
+      "hunger": 0.0,
+      "night_exposed": 0.0,
+      "night_sheltered": 0.0,
+      "approach": 0.0,
+      "milestone": 24.0,
+      "achievement": 2.0
+    },
+    "shaft_depth": 0.0,
+    "max_dist": 10.200077987660631,
+    "achievements": {
+      "unhurt": 1936
+    },
+    "seed": 7403,
+    "survival_steps": 1936,
+    "decisions": 102,
+    "full_chain": true,
+    "died": false,
+    "death_cause": null,
+    "life": 20.0,
+    "food": 20.0,
+    "return_": 26.0,
+    "model": "prototype",
+    "sha256": "07f6f89c982af241b79c7aab718e908b74c8076ec855e3c5b7a38a06db82044f:2374a2d68d7ad93a15cbed7121f964f7564f2e658287dc8cde7470b3a85523d8",
+    "macro_hist": {
+      "forward_jump": 15,
+      "forward": 2,
+      "chop": 28,
+      "look_down": 11,
+      "turn_left": 7,
+      "look_up": 24,
+      "turn_right": 11,
+      "turn_right_big": 2,
+      "look_level": 2
+    },
+    "start": [
+      -201.5,
+      72.0,
+      248.5
+    ],
+    "seconds": 160.5
+  },
+  {
+    "task": "craft",
+    "score": 100.0,
+    "success": true,
+    "milestones": {
+      "log1": 336,
+      "log3": 648,
+      "planks": 656,
+      "stick": 672,
+      "table": 680,
+      "placed": 704
+    },
+    "collected": {
+      "log": 3.0,
+      "planks": 12.0,
+      "stick": 4.0,
+      "crafting_table": 1.0
+    },
+    "events": {
+      "table_placed": 1
+    },
+    "reward_parts": {
+      "alive": 0.0,
+      "damage": 0.0,
+      "death": 0.0,
+      "hunger": 0.0,
+      "night_exposed": 0.0,
+      "night_sheltered": 0.0,
+      "approach": 0.0,
+      "milestone": 28.0,
+      "achievement": 2.0
+    },
+    "shaft_depth": 0.0,
+    "max_dist": 2.3830650555549826,
+    "achievements": {
+      "speed": 704
+    },
+    "seed": 7402,
+    "survival_steps": 704,
+    "decisions": 42,
+    "full_chain": true,
+    "died": false,
+    "death_cause": null,
+    "life": 20.0,
+    "food": 20.0,
+    "return_": 30.0,
+    "model": "trained",
+    "sha256": "1d16fe2d678cc3d1af71c75fe25405dceeecc7044ccbe8da8cf975e86a508e56",
+    "macro_hist": {
+      "turn_left_big": 2,
+      "turn_right_big": 4,
+      "forward_jump": 3,
+      "turn_right": 7,
+      "look_up": 4,
+      "chop": 9,
+      "look_level": 2,
+      "turn_left": 5,
+      "craft_planks": 3,
+      "craft_stick": 1,
+      "craft_table": 1,
+      "place_table": 1
+    },
+    "start": [
+      66.5,
+      63.0,
+      246.5
+    ]
+  },
+  {
+    "task": "craft",
+    "score": 100.0,
+    "success": true,
+    "milestones": {
+      "log1": 312,
+      "log3": 696,
+      "planks": 704,
+      "stick": 728,
+      "table": 736,
+      "placed": 752
+    },
+    "collected": {
+      "log": 3.0,
+      "planks": 12.0,
+      "stick": 4.0,
+      "crafting_table": 1.0
+    },
+    "events": {
+      "table_placed": 1
+    },
+    "reward_parts": {
+      "alive": 0.0,
+      "damage": 0.0,
+      "death": 0.0,
+      "hunger": 0.0,
+      "night_exposed": 0.0,
+      "night_sheltered": 0.0,
+      "approach": 0.0,
+      "milestone": 28.0,
+      "achievement": 2.0
+    },
+    "shaft_depth": 0.0,
+    "max_dist": 1.350810196124321,
+    "achievements": {
+      "speed": 752
+    },
+    "seed": 7402,
+    "survival_steps": 752,
+    "decisions": 33,
+    "full_chain": true,
+    "died": false,
+    "death_cause": null,
+    "life": 20.0,
+    "food": 20.0,
+    "return_": 30.0,
+    "model": "prototype",
+    "sha256": "07f6f89c982af241b79c7aab718e908b74c8076ec855e3c5b7a38a06db82044f:2374a2d68d7ad93a15cbed7121f964f7564f2e658287dc8cde7470b3a85523d8",
+    "macro_hist": {
+      "turn_right_big": 1,
+      "turn_right": 9,
+      "chop": 12,
+      "forward_jump": 2,
+      "look_up": 3,
+      "craft_planks": 3,
+      "craft_stick": 1,
+      "craft_table": 1,
+      "place_table": 1
+    },
+    "start": [
+      68.5,
+      63.0,
+      249.5
+    ],
+    "seconds": 70.3
+  },
+  {
+    "task": "craft",
+    "score": 100.0,
+    "success": true,
+    "milestones": {
+      "log1": 1456,
+      "log3": 2248,
+      "planks": 2256,
+      "stick": 2272,
+      "table": 2280,
+      "placed": 2304
+    },
+    "collected": {
+      "log": 4.0,
+      "planks": 12.0,
+      "dirt": 1.0,
+      "stick": 4.0,
+      "crafting_table": 1.0
+    },
+    "events": {
+      "table_placed": 1
+    },
+    "reward_parts": {
+      "alive": 0.0,
+      "damage": 0.0,
+      "death": 0.0,
+      "hunger": 0.0,
+      "night_exposed": 0.0,
+      "night_sheltered": 0.0,
+      "approach": 0.0,
+      "milestone": 28.0,
+      "achievement": 0.0
+    },
+    "shaft_depth": 0.0,
+    "max_dist": 12.85076318541522,
+    "achievements": {},
+    "seed": 7403,
+    "survival_steps": 2304,
+    "decisions": 147,
+    "full_chain": true,
+    "died": false,
+    "death_cause": null,
+    "life": 20.0,
+    "food": 20.0,
+    "return_": 28.0,
+    "model": "trained",
+    "sha256": "1d16fe2d678cc3d1af71c75fe25405dceeecc7044ccbe8da8cf975e86a508e56",
+    "macro_hist": {
+      "chop": 28,
+      "turn_left_big": 14,
+      "turn_right_big": 16,
+      "forward_jump": 11,
+      "look_up": 8,
+      "turn_right": 22,
+      "turn_left": 10,
+      "look_level": 3,
+      "forward": 27,
+      "back": 2,
+      "craft_planks": 3,
+      "craft_stick": 1,
+      "craft_table": 1,
+      "place_table": 1
+    },
+    "start": [
+      -201.5,
+      72.0,
+      248.5
+    ]
+  },
+  {
+    "task": "craft",
+    "score": 100.0,
+    "success": true,
+    "milestones": {
+      "log1": 456,
+      "log3": 1328,
+      "planks": 1336,
+      "stick": 1360,
+      "table": 1368,
+      "placed": 1424
+    },
+    "collected": {
+      "log": 3.0,
+      "planks": 12.0,
+      "dirt": 1.0,
+      "stick": 4.0,
+      "crafting_table": 1.0
+    },
+    "events": {
+      "table_placed": 1
+    },
+    "reward_parts": {
+      "alive": 0.0,
+      "damage": 0.0,
+      "death": 0.0,
+      "hunger": 0.0,
+      "night_exposed": 0.0,
+      "night_sheltered": 0.0,
+      "approach": 0.0,
+      "milestone": 28.0,
+      "achievement": 2.0
+    },
+    "shaft_depth": 0.0,
+    "max_dist": 9.079553377207546,
+    "achievements": {
+      "speed": 1424
+    },
+    "seed": 7403,
+    "survival_steps": 1424,
+    "decisions": 90,
+    "full_chain": true,
+    "died": false,
+    "death_cause": null,
+    "life": 20.0,
+    "food": 20.0,
+    "return_": 30.0,
+    "model": "prototype",
+    "sha256": "07f6f89c982af241b79c7aab718e908b74c8076ec855e3c5b7a38a06db82044f:2374a2d68d7ad93a15cbed7121f964f7564f2e658287dc8cde7470b3a85523d8",
+    "macro_hist": {
+      "turn_right": 7,
+      "chop": 17,
+      "forward_jump": 12,
+      "turn_right_big": 4,
+      "turn_left": 6,
+      "look_down": 17,
+      "look_up": 17,
+      "look_level": 1,
+      "craft_planks": 3,
+      "craft_stick": 1,
+      "craft_table": 1,
+      "place_table": 3,
+      "back": 1
+    },
+    "start": [
+      -205.5,
+      72.0,
+      247.5
+    ],
+    "seconds": 127.0
+  },
+  {
+    "task": "tools",
+    "score": 100.0,
+    "success": true,
+    "milestones": {
+      "log3": 1568,
+      "table": 1608,
+      "placed": 1624,
+      "sword": 1640,
+      "wield": 1656,
+      "pickaxe": 1672
+    },
+    "collected": {
+      "log": 3.0,
+      "crafting_table": 1.0,
+      "planks": 12.0,
+      "stick": 4.0,
+      "wooden_sword": 1.0,
+      "wooden_pickaxe": 1.0
+    },
+    "events": {
+      "table_placed": 1,
+      "hold_sword": 3
+    },
+    "reward_parts": {
+      "alive": 0.0,
+      "damage": 0.0,
+      "death": 0.0,
+      "hunger": 0.0,
+      "night_exposed": 0.0,
+      "night_sheltered": 0.0,
+      "approach": 0.0,
+      "milestone": 34.0,
+      "achievement": 2.0
+    },
+    "shaft_depth": 0.0,
+    "max_dist": 9.931760759990844,
+    "achievements": {
+      "speed": 1672
+    },
+    "seed": 7402,
+    "survival_steps": 1672,
+    "decisions": 85,
+    "full_chain": true,
+    "died": false,
+    "death_cause": null,
+    "life": 20.0,
+    "food": 20.0,
+    "return_": 36.0,
+    "model": "bc",
+    "sha256": "1d16fe2d678cc3d1af71c75fe25405dceeecc7044ccbe8da8cf975e86a508e56",
+    "macro_hist": {
+      "turn_left_big": 5,
+      "chop": 24,
+      "look_down": 4,
+      "forward_jump": 8,
+      "turn_right": 7,
+      "look_up": 8,
+      "forward": 5,
+      "turn_left": 5,
+      "turn_right_big": 8,
+      "look_level": 2,
+      "craft_planks": 3,
+      "craft_stick": 1,
+      "craft_table": 1,
+      "place_table": 1,
+      "craft_sword": 1,
+      "equip_sword": 1,
+      "craft_pickaxe": 1
+    },
+    "start": [
+      66.5,
+      63.0,
+      247.5
+    ],
+    "seconds": 183.7
+  },
+  {
+    "task": "tools",
+    "score": 100.0,
+    "success": true,
+    "milestones": {
+      "log3": 680,
+      "table": 720,
+      "placed": 736,
+      "sword": 752,
+      "pickaxe": 768,
+      "wield": 784
+    },
+    "collected": {
+      "log": 3.0,
+      "crafting_table": 1.0,
+      "planks": 12.0,
+      "stick": 4.0,
+      "wooden_sword": 1.0,
+      "wooden_pickaxe": 1.0
+    },
+    "events": {
+      "table_placed": 1,
+      "hold_sword": 2
+    },
+    "reward_parts": {
+      "alive": 0.0,
+      "damage": 0.0,
+      "death": 0.0,
+      "hunger": 0.0,
+      "night_exposed": 0.0,
+      "night_sheltered": 0.0,
+      "approach": 0.0,
+      "milestone": 34.0,
+      "achievement": 2.0
+    },
+    "shaft_depth": 0.0,
+    "max_dist": 1.5830247234731871,
+    "achievements": {
+      "speed": 768
+    },
+    "seed": 7402,
+    "survival_steps": 784,
+    "decisions": 39,
+    "full_chain": true,
+    "died": false,
+    "death_cause": null,
+    "life": 20.0,
+    "food": 20.0,
+    "return_": 36.0,
+    "model": "prototype",
+    "sha256": "07f6f89c982af241b79c7aab718e908b74c8076ec855e3c5b7a38a06db82044f:2374a2d68d7ad93a15cbed7121f964f7564f2e658287dc8cde7470b3a85523d8",
+    "macro_hist": {
+      "turn_right": 6,
+      "chop": 11,
+      "look_down": 4,
+      "look_up": 7,
+      "forward_jump": 2,
+      "craft_planks": 3,
+      "craft_stick": 1,
+      "craft_table": 1,
+      "place_table": 1,
+      "craft_sword": 1,
+      "craft_pickaxe": 1,
+      "equip_sword": 1
+    },
+    "start": [
+      68.5,
+      63.0,
+      248.5
+    ],
+    "seconds": 133.5
+  },
+  {
+    "task": "tools",
+    "score": 0,
+    "success": false,
+    "milestones": {},
+    "collected": {
+      "log": 1.0
+    },
+    "events": {},
+    "reward_parts": {
+      "alive": 0.0,
+      "damage": 0.0,
+      "death": 0.0,
+      "hunger": 0.0,
+      "night_exposed": 0.0,
+      "night_sheltered": 0.0,
+      "approach": 0.0,
+      "milestone": 0.0,
+      "achievement": 0.0
+    },
+    "shaft_depth": 0.0,
+    "max_dist": 3.4194039258040285,
+    "achievements": {},
+    "seed": 7403,
+    "survival_steps": 6024,
+    "decisions": 133,
+    "full_chain": false,
+    "died": false,
+    "death_cause": null,
+    "life": 20.0,
+    "food": 20.0,
+    "return_": 0.0,
+    "model": "bc",
+    "sha256": "1d16fe2d678cc3d1af71c75fe25405dceeecc7044ccbe8da8cf975e86a508e56",
+    "macro_hist": {
+      "turn_left_big": 1,
+      "turn_right": 1,
+      "forward": 2,
+      "chop": 124,
+      "forward_jump": 1,
+      "look_down": 1,
+      "turn_left": 1,
+      "look_up": 2
+    },
+    "start": [
+      -204.5,
+      72.0,
+      249.5
+    ],
+    "seconds": 541.3
+  },
+  {
+    "task": "tools",
+    "score": 100.0,
+    "success": true,
+    "milestones": {
+      "log3": 1088,
+      "table": 1128,
+      "placed": 1144,
+      "sword": 1160,
+      "pickaxe": 1176,
+      "wield": 1192
+    },
+    "collected": {
+      "log": 3.0,
+      "crafting_table": 1.0,
+      "planks": 12.0,
+      "stick": 4.0,
+      "wooden_sword": 1.0,
+      "wooden_pickaxe": 1.0
+    },
+    "events": {
+      "table_placed": 1,
+      "hold_sword": 2
+    },
+    "reward_parts": {
+      "alive": 0.0,
+      "damage": 0.0,
+      "death": 0.0,
+      "hunger": 0.0,
+      "night_exposed": 0.0,
+      "night_sheltered": 0.0,
+      "approach": 0.0,
+      "milestone": 34.0,
+      "achievement": 2.0
+    },
+    "shaft_depth": 0.0,
+    "max_dist": 7.337897821440099,
+    "achievements": {
+      "speed": 1176
+    },
+    "seed": 7403,
+    "survival_steps": 1192,
+    "decisions": 70,
+    "full_chain": true,
+    "died": false,
+    "death_cause": null,
+    "life": 20.0,
+    "food": 20.0,
+    "return_": 36.0,
+    "model": "prototype",
+    "sha256": "07f6f89c982af241b79c7aab718e908b74c8076ec855e3c5b7a38a06db82044f:2374a2d68d7ad93a15cbed7121f964f7564f2e658287dc8cde7470b3a85523d8",
+    "macro_hist": {
+      "turn_right": 15,
+      "turn_left": 20,
+      "turn_right_big": 1,
+      "forward_jump": 7,
+      "chop": 15,
+      "look_up": 3,
+      "craft_planks": 3,
+      "craft_stick": 1,
+      "craft_table": 1,
+      "place_table": 1,
+      "craft_sword": 1,
+      "craft_pickaxe": 1,
+      "equip_sword": 1
+    },
+    "start": [
+      -202.5,
+      72.0,
+      246.5
+    ],
+    "seconds": 105.9
+  },
+  {
+    "task": "shelter",
+    "score": 100.0,
+    "success": true,
+    "milestones": {
+      "dig1": 64,
+      "dig2": 112,
+      "dig3": 112,
+      "sealed": 192,
+      "stay": 560
+    },
+    "collected": {
+      "dirt": 3.0
+    },
+    "events": {},
+    "reward_parts": {
+      "alive": 0.0,
+      "damage": 0.0,
+      "death": 0.0,
+      "hunger": 0.0,
+      "night_exposed": 0.0,
+      "night_sheltered": 0.0,
+      "approach": 0.0,
+      "milestone": 29.0,
+      "achievement": 4.0
+    },
+    "shaft_depth": 3.0,
+    "max_dist": 0.0,
+    "achievements": {
+      "quick": 192,
+      "unhurt": 2400
+    },
+    "seed": 7402,
+    "survival_steps": 2400,
+    "decisions": 282,
+    "full_chain": true,
+    "died": false,
+    "death_cause": null,
+    "life": 20.0,
+    "food": 20.0,
+    "return_": 33.0,
+    "model": "bc",
+    "sha256": "1d16fe2d678cc3d1af71c75fe25405dceeecc7044ccbe8da8cf975e86a508e56",
+    "macro_hist": {
+      "turn_left_big": 1,
+      "turn_right_big": 1,
+      "dig_down": 3,
+      "seal_above": 1,
+      "sneak": 276
+    },
+    "start": [
+      66.5,
+      63.0,
+      249.5
+    ],
+    "seconds": 139.8
+  },
+  {
+    "task": "shelter",
+    "score": 100.0,
+    "success": true,
+    "milestones": {
+      "dig1": 48,
+      "dig2": 96,
+      "dig3": 96,
+      "sealed": 128,
+      "stay": 496
+    },
+    "collected": {
+      "dirt": 3.0
+    },
+    "events": {},
+    "reward_parts": {
+      "alive": 0.0,
+      "damage": 0.0,
+      "death": 0.0,
+      "hunger": 0.0,
+      "night_exposed": 0.0,
+      "night_sheltered": 0.0,
+      "approach": 0.0,
+      "milestone": 29.0,
+      "achievement": 4.0
+    },
+    "shaft_depth": 3.0,
+    "max_dist": 0.0,
+    "achievements": {
+      "quick": 128,
+      "unhurt": 2400
+    },
+    "seed": 7402,
+    "survival_steps": 2400,
+    "decisions": 287,
+    "full_chain": true,
+    "died": false,
+    "death_cause": null,
+    "life": 20.0,
+    "food": 20.0,
+    "return_": 33.0,
+    "model": "prototype",
+    "sha256": "07f6f89c982af241b79c7aab718e908b74c8076ec855e3c5b7a38a06db82044f:2374a2d68d7ad93a15cbed7121f964f7564f2e658287dc8cde7470b3a85523d8",
+    "macro_hist": {
+      "dig_down": 2,
+      "seal_above": 1,
+      "sneak": 284
+    },
+    "start": [
+      70.5,
+      63.0,
+      250.5
+    ],
+    "seconds": 131.8
+  },
+  {
+    "task": "shelter",
+    "score": 100.0,
+    "success": true,
+    "milestones": {
+      "dig1": 64,
+      "dig2": 112,
+      "dig3": 112,
+      "sealed": 144,
+      "stay": 512
+    },
+    "collected": {
+      "dirt": 3.0
+    },
+    "events": {},
+    "reward_parts": {
+      "alive": 0.0,
+      "damage": 0.0,
+      "death": 0.0,
+      "hunger": 0.0,
+      "night_exposed": 0.0,
+      "night_sheltered": 0.0,
+      "approach": 0.0,
+      "milestone": 29.0,
+      "achievement": 4.0
+    },
+    "shaft_depth": 6.0,
+    "max_dist": 1.2165524923411233,
+    "achievements": {
+      "quick": 144,
+      "unhurt": 2400
+    },
+    "seed": 7403,
+    "survival_steps": 2400,
+    "decisions": 287,
+    "full_chain": true,
+    "died": false,
+    "death_cause": null,
+    "life": 20.0,
+    "food": 20.0,
+    "return_": 33.0,
+    "model": "bc",
+    "sha256": "1d16fe2d678cc3d1af71c75fe25405dceeecc7044ccbe8da8cf975e86a508e56",
+    "macro_hist": {
+      "turn_left_big": 1,
+      "forward": 1,
+      "dig_down": 2,
+      "seal_above": 1,
+      "sneak": 282
+    },
+    "start": [
+      -205.5,
+      72.0,
+      250.5
+    ],
+    "seconds": 188.2
+  },
+  {
+    "task": "shelter",
+    "score": 100.0,
+    "success": true,
+    "milestones": {
+      "dig1": 48,
+      "dig2": 96,
+      "dig3": 96,
+      "sealed": 128,
+      "stay": 496
+    },
+    "collected": {
+      "dirt": 3.0
+    },
+    "events": {},
+    "reward_parts": {
+      "alive": 0.0,
+      "damage": 0.0,
+      "death": 0.0,
+      "hunger": 0.0,
+      "night_exposed": 0.0,
+      "night_sheltered": 0.0,
+      "approach": 0.0,
+      "milestone": 29.0,
+      "achievement": 4.0
+    },
+    "shaft_depth": 3.0,
+    "max_dist": 0.0,
+    "achievements": {
+      "quick": 128,
+      "unhurt": 2400
+    },
+    "seed": 7403,
+    "survival_steps": 2400,
+    "decisions": 287,
+    "full_chain": true,
+    "died": false,
+    "death_cause": null,
+    "life": 20.0,
+    "food": 20.0,
+    "return_": 33.0,
+    "model": "prototype",
+    "sha256": "07f6f89c982af241b79c7aab718e908b74c8076ec855e3c5b7a38a06db82044f:2374a2d68d7ad93a15cbed7121f964f7564f2e658287dc8cde7470b3a85523d8",
+    "macro_hist": {
+      "dig_down": 2,
+      "seal_above": 1,
+      "sneak": 284
+    },
+    "start": [
+      -201.5,
+      72.0,
+      247.5
+    ],
+    "seconds": 137.2
+  },
+  {
+    "task": "survive_day",
+    "score": 95.0,
+    "success": true,
+    "milestones": {
+      "log1": 288,
+      "shelter": 3632,
+      "t6000": 6000,
+      "t12000": 12000,
+      "t18000": 18000,
+      "t24000": 23800,
+      "fed": 23977
+    },
+    "collected": {
+      "log": 2.0,
+      "crafting_table": 0.0,
+      "dirt": 3.0
+    },
+    "events": {
+      "torch_sealed": 0
+    },
+    "reward_parts": {
+      "alive": 29.971,
+      "damage": 0.0,
+      "death": 0.0,
+      "hunger": 0.0,
+      "night_exposed": 0.0,
+      "night_sheltered": 25.0,
+      "approach": 0.0,
+      "milestone": 107.0,
+      "achievement": 4.0
+    },
+    "shaft_depth": 3.0,
+    "max_dist": 2.2609434944018822,
+    "achievements": {
+      "flawless": 23977,
+      "well_fed": 23977
+    },
+    "seed": 7402,
+    "survival_steps": 23977,
+    "decisions": 2629,
+    "full_chain": false,
+    "died": false,
+    "death_cause": null,
+    "life": 20.0,
+    "food": 20.0,
+    "return_": 165.971,
+    "model": "bc",
+    "sha256": "1d16fe2d678cc3d1af71c75fe25405dceeecc7044ccbe8da8cf975e86a508e56",
+    "macro_hist": {
+      "turn_right": 2,
+      "chop": 69,
+      "look_down": 2,
+      "forward_jump": 1,
+      "turn_left": 1,
+      "look_up": 5,
+      "sneak": 2545,
+      "dig_down": 3,
+      "seal_above": 1
+    },
+    "start": [
+      68.5,
+      63.0,
+      246.5
+    ],
+    "seconds": 2017.3
+  },
+  {
+    "task": "survive_day",
+    "score": 100.0,
+    "success": true,
+    "milestones": {
+      "log1": 376,
+      "table": 1520,
+      "shelter": 1808,
+      "t6000": 6000,
+      "t12000": 12000,
+      "t18000": 18000,
+      "t24000": 23800,
+      "fed": 23985
+    },
+    "collected": {
+      "log": 3.0,
+      "crafting_table": 1.0,
+      "planks": 12.0,
+      "stick": 4.0,
+      "wooden_sword": 1.0,
+      "wooden_pickaxe": 1.0,
+      "dirt": 5.0,
+      "cobblestone": 1.0
+    },
+    "events": {
+      "torch_sealed": 0,
+      "table_placed": 1,
+      "hold_sword": 2
+    },
+    "reward_parts": {
+      "alive": 29.981,
+      "damage": 0.0,
+      "death": 0.0,
+      "hunger": 0.0,
+      "night_exposed": 0.0,
+      "night_sheltered": 25.0,
+      "approach": 0.0,
+      "milestone": 110.0,
+      "achievement": 4.0
+    },
+    "shaft_depth": 4.0,
+    "max_dist": 7.1856288174840195,
+    "achievements": {
+      "flawless": 23985,
+      "well_fed": 23985
+    },
+    "seed": 7402,
+    "survival_steps": 23985,
+    "decisions": 2896,
+    "full_chain": true,
+    "died": false,
+    "death_cause": null,
+    "life": 20.0,
+    "food": 20.0,
+    "return_": 168.981,
+    "model": "prototype",
+    "sha256": "07f6f89c982af241b79c7aab718e908b74c8076ec855e3c5b7a38a06db82044f:2374a2d68d7ad93a15cbed7121f964f7564f2e658287dc8cde7470b3a85523d8",
+    "macro_hist": {
+      "turn_right_big": 7,
+      "turn_right": 18,
+      "chop": 15,
+      "forward_jump": 14,
+      "turn_left": 13,
+      "look_down": 21,
+      "look_up": 20,
+      "look_level": 1,
+      "forward": 1,
+      "craft_planks": 3,
+      "craft_stick": 1,
+      "craft_table": 1,
+      "place_table": 1,
+      "craft_sword": 1,
+      "craft_pickaxe": 1,
+      "equip_pickaxe": 1,
+      "dig_down": 3,
+      "seal_above": 1,
+      "sneak": 2773
+    },
+    "start": [
+      66.5,
+      63.0,
+      249.5
+    ],
+    "seconds": 2700.9
+  },
+  {
+    "task": "survive_day",
+    "score": 100.0,
+    "success": true,
+    "milestones": {
+      "log1": 272,
+      "table": 808,
+      "t6000": 6040,
+      "shelter": 6360,
+      "t12000": 12000,
+      "t18000": 18000,
+      "t24000": 23800,
+      "fed": 23988
+    },
+    "collected": {
+      "log": 4.0,
+      "crafting_table": 1.0,
+      "planks": 16.0,
+      "stick": 4.0,
+      "wooden_sword": 1.0,
+      "dirt": 4.0
+    },
+    "events": {
+      "torch_sealed": 0,
+      "table_placed": 1,
+      "hold_sword": 2358
+    },
+    "reward_parts": {
+      "alive": 29.985,
+      "damage": 0.0,
+      "death": 0.0,
+      "hunger": 0.0,
+      "night_exposed": 0.0,
+      "night_sheltered": 25.0,
+      "approach": 0.0,
+      "milestone": 110.0,
+      "achievement": 4.0
+    },
+    "shaft_depth": 3.0,
+    "max_dist": 17.20740777210694,
+    "achievements": {
+      "flawless": 23988,
+      "well_fed": 23988
+    },
+    "seed": 7403,
+    "survival_steps": 23988,
+    "decisions": 2410,
+    "full_chain": true,
+    "died": false,
+    "death_cause": null,
+    "life": 20.0,
+    "food": 20.0,
+    "return_": 168.985,
+    "model": "bc",
+    "sha256": "1d16fe2d678cc3d1af71c75fe25405dceeecc7044ccbe8da8cf975e86a508e56",
+    "macro_hist": {
+      "turn_right": 20,
+      "turn_left": 10,
+      "forward_jump": 5,
+      "forward": 13,
+      "turn_right_big": 9,
+      "chop": 113,
+      "look_down": 2,
+      "look_up": 7,
+      "craft_planks": 4,
+      "craft_stick": 1,
+      "craft_table": 1,
+      "place_table": 3,
+      "back": 2,
+      "craft_sword": 1,
+      "look_level": 1,
+      "turn_left_big": 4,
+      "attack": 7,
+      "dig_down": 2,
+      "seal_above": 1,
+      "sneak": 2204
+    },
+    "start": [
+      -202.5,
+      72.0,
+      246.5
+    ],
+    "seconds": 1531.2
+  },
+  {
+    "task": "survive_day",
+    "score": 100.0,
+    "success": true,
+    "milestones": {
+      "log1": 728,
+      "table": 1640,
+      "shelter": 1880,
+      "t6000": 6000,
+      "t12000": 12000,
+      "t18000": 18000,
+      "t24000": 23800,
+      "fed": 23995
+    },
+    "collected": {
+      "log": 3.0,
+      "crafting_table": 1.0,
+      "planks": 12.0,
+      "stick": 4.0,
+      "wooden_sword": 1.0,
+      "wooden_pickaxe": 1.0,
+      "dirt": 3.0
+    },
+    "events": {
+      "torch_sealed": 0,
+      "table_placed": 1,
+      "hold_sword": 1
+    },
+    "reward_parts": {
+      "alive": 29.994,
+      "damage": 0.0,
+      "death": 0.0,
+      "hunger": 0.0,
+      "night_exposed": 0.0,
+      "night_sheltered": 25.0,
+      "approach": 0.0,
+      "milestone": 110.0,
+      "achievement": 4.0
+    },
+    "shaft_depth": 6.0,
+    "max_dist": 4.294740122061611,
+    "achievements": {
+      "flawless": 23995,
+      "well_fed": 23995
+    },
+    "seed": 7403,
+    "survival_steps": 23995,
+    "decisions": 2883,
+    "full_chain": true,
+    "died": false,
+    "death_cause": null,
+    "life": 20.0,
+    "food": 20.0,
+    "return_": 168.994,
+    "model": "prototype",
+    "sha256": "07f6f89c982af241b79c7aab718e908b74c8076ec855e3c5b7a38a06db82044f:2374a2d68d7ad93a15cbed7121f964f7564f2e658287dc8cde7470b3a85523d8",
+    "macro_hist": {
+      "turn_left": 16,
+      "forward_jump": 15,
+      "turn_right_big": 7,
+      "turn_right": 17,
+      "chop": 19,
+      "forward": 1,
+      "look_down": 2,
+      "look_up": 15,
+      "look_level": 13,
+      "craft_planks": 3,
+      "craft_stick": 1,
+      "craft_table": 1,
+      "place_table": 1,
+      "craft_sword": 1,
+      "craft_pickaxe": 1,
+      "equip_sword": 1,
+      "equip_pickaxe": 1,
+      "dig_down": 2,
+      "seal_above": 1,
+      "sneak": 2765
+    },
+    "start": [
+      -203.5,
+      73.0,
+      249.5
+    ],
+    "seconds": 1916.0
+  }
+]

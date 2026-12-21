@@ -57,6 +57,8 @@ class Expert:
         self.shaft_anchor = None
         self.committed = False
         self.ground_search = 0
+        self.escape_remaining = 0
+        self.escape_yaw = 0.0
 
     # ------------------------------------------------------------ 基础动作
     def _turn_towards(self, state, yaw_target):
@@ -106,19 +108,34 @@ class Expert:
             return False
         yaw = math.radians(state["yaw"])
         hazard = False
-        for dist in (1.2, 2.2):
+        # forward 一拍能走约 1.7 格，松开按键后还有惯性；仅检查 1.2 格
+        # 以内的深坑会在下一次决策前冲出悬崖。
+        for dist in (1.2, 2.2, 3.2):
             gx = int(math.floor(-math.sin(yaw) * dist + state["x"])) - int(math.floor(state["x"]))
             gz = int(math.floor(math.cos(yaw) * dist + state["z"])) - int(math.floor(state["z"]))
             column = [int(grid[grid_index(gx, gy, gz)]) for gy in (-3, -2, -1, 0)]
             if column[2] in (7, 8) or column[3] in (7, 8):
                 hazard = True
-            if dist < 2 and all(code == 1 for code in column):
+            if all(code == 1 for code in column):
                 hazard = True
         self.hazard_turns = self.hazard_turns + 1 if hazard else 0
         return hazard
 
     def go_home(self, state, mem):
         """在水里或掉到出生点以下太深：朝出生点方向边跳边走（跳可以游泳、爬坡）。"""
+        # 出生点可能在陡岸上，持续朝它跳会永远顶在同一面墙上。
+        # 卡住后沿侧向游一段，且跨越水面时保持脱困模式，避免立刻改回挖土。
+        if self.escape_remaining <= 0 and state["stuck"] >= 6:
+            self.escape_yaw = wrap(state["yaw"] + 90 * self.turn_dir)
+            self.escape_remaining = 24
+        if self.escape_remaining > 0:
+            self.escape_remaining -= 1
+            turn = self._turn_towards(state, self.escape_yaw)
+            if turn:
+                return turn
+            if abs(state["pitch"]) > 20:
+                return "look_level"
+            return "forward_jump"
         if mem is None or mem.spawn is None:
             return "forward_jump"
         dx, dz = mem.spawn[0] - state["x"], mem.spawn[2] - state["z"]
@@ -132,6 +149,8 @@ class Expert:
     def sprint_jump(self, state, priv):
         if self.in_danger(state) or self._hazard_ahead(state, priv):
             return self.go_home(state, self.mem) if self.in_danger(state) else "turn_right_big"
+        if state["stuck"] >= 2:
+            return self._go(state, priv)
         if abs(state["pitch"]) > 20:
             return "look_level"
         return "sprint_jump"
@@ -175,7 +194,9 @@ class Expert:
             self.attempts.clear()  # 拿到东西了：之前的尝试计数清零
         self.last_gain = gained
         points = (priv or {}).get("logs") if kinds == ("log",) else self._blocks(priv, kinds)
-        reachable = [p for p in (points or []) if -0.5 <= p[1] <= 3.6 and self._key(state, p) not in self.blacklist]
+        # 矿石可能就在脚下。沿用树干的高度过滤会看见煤却永远不挖它。
+        lowest = -0.5 if kinds == ("log",) else -2.5
+        reachable = [p for p in (points or []) if lowest <= p[1] <= 3.6 and self._key(state, p) not in self.blacklist]
         if not reachable:
             return self.wander(state, priv)
         best = min(reachable, key=lambda p: math.hypot(p[0], p[2]) + 0.6 * abs(p[1] - 1.0))
@@ -243,7 +264,7 @@ class Expert:
             return None
         if tracker.collected["log"] < 3 and state["planks"] < 6:
             return self.chop_toward(state, priv)
-        return self.craft_chain(state, want_tools=True, tracker=tracker) or self.chop_toward(state, priv)
+        return self.craft_chain(state, want_tools=True, tracker=tracker, sword_first=True) or self.chop_toward(state, priv)
 
     def hunt(self, state, priv):
         if state["wooden_sword"] >= 1 and state["hand"] != "wooden_sword":
@@ -459,7 +480,7 @@ class Expert:
     def act(self, state, priv, mem, tracker):
         name = self.task.name
         self.mem = mem
-        if state["air"] < 290 and name != "shelter":
+        if (state["air"] < 290 or self.escape_remaining > 0) and name != "shelter":
             return self.go_home(state, mem)
         hungry = state["food"] < self.eat_below and state["meat"] >= 1
         if name == "explore":
@@ -467,7 +488,10 @@ class Expert:
         if name == "wood":
             return self.chop_toward(state, priv)
         if name == "craft":
-            if tracker.collected["log"] < 3 and state["planks"] < 6 and state["crafting_table"] < 1 \
+            # Two logs already yield the six planks needed for sticks and a table.
+            # Late in the episode finish the recipe instead of chasing the bonus log.
+            ready = state["log"] * 4 + state["planks"] >= 6 and state.get("ticks", 0) >= 1800
+            if not ready and tracker.collected["log"] < 3 and state["planks"] < 6 and state["crafting_table"] < 1 \
                     and not tracker.events.get("table_placed"):
                 return self.chop_toward(state, priv)
             return self.craft_chain(state, tracker=tracker) or self.chop_toward(state, priv)
@@ -486,6 +510,9 @@ class Expert:
             if state["meat"] >= 1 and state["food"] < 20:
                 return self.eat(state)
             if state["meat"] >= 1:
+                # 饱食时拿回武器，饿了再装备食物，留下完整的装备—进食示范。
+                if state["wooden_sword"] >= 1 and state["hand"] != "wooden_sword":
+                    return "equip_sword"
                 return self.sprint_jump(state, priv)  # 满饥饿值吃不下：疾跑跳跃消耗饥饿值
             return self.get_sword(state, priv, tracker) or self.hunt(state, priv)
         if name == "shelter":
@@ -504,11 +531,16 @@ class Expert:
                 return step or self.chop_toward(state, priv)
             if state["coal"] >= 1 and state["stick"] >= 1 and state["torch"] < 1:
                 return "craft_torch"
+            if state["coal"] >= 1 and state["stick"] < 1:
+                if state["planks"] >= 2:
+                    return "craft_stick"
+                return "craft_planks" if state["log"] >= 1 else self.chop_toward(state, priv)
             if state["torch"] >= 1:
                 return "place_torch"
             if state["hand"] != "wooden_pickaxe":
                 return "equip_pickaxe"
-            if self._blocks(priv, ("coal_ore",)):
+            if any(-2.5 <= p[1] <= 3.6 and self._key(state, p) not in self.blacklist
+                   for p in self._blocks(priv, ("coal_ore",))):
                 return self.chop_toward(state, priv, kinds=("coal_ore",))
             return "dig_down"
         # nightfall / survive_day

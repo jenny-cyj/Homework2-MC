@@ -101,43 +101,82 @@ def cmd_demo(args):
         raise ValueError("--fixed-tasks must assign exactly one task per environment")
     _display_env(args)
     log = _log_to(args.run)
+    with open(os.path.join(args.run, "collection_config.json"), "w", encoding="utf-8") as handle:
+        json.dump({k: v for k, v in vars(args).items() if k != "fn"}, handle,
+                  ensure_ascii=False, indent=2)
     vec = _vec(args)
     try:
         weights = json.loads(args.task_weights) if args.task_weights else None
         _, episodes = collect(vec, None, args.steps, args.tasks.split(","), parse_seeds(args.train_seeds),
                               beta=1.0, seed=args.seed, out_path=os.path.join(args.run, f"demo_{args.seed}.npz"),
-                              run_dir=args.run, log_fn=log, task_weights=weights, per_env_tasks=assigned)
+                              run_dir=args.run, log_fn=log, task_weights=weights, per_env_tasks=assigned,
+                              save_every=args.save_every)
     finally:
         vec.close()
-    log(json.dumps(summarize_episodes(episodes), ensure_ascii=False, indent=1))
+    summary = summarize_episodes(episodes)
+    with open(os.path.join(args.run, "summary.json"), "w", encoding="utf-8") as handle:
+        json.dump(summary, handle, ensure_ascii=False, indent=2)
+    log(json.dumps(summary, ensure_ascii=False, indent=1))
     render_all_replays(args.run)
 
 
 def cmd_bc(args):
-    import torch
+    from contextlib import nullcontext
+    from tempfile import TemporaryDirectory
 
-    from mc_rl.imitation import load_demos, train_bc
+    from mc_rl.models import load_checkpoint
 
     log = _log_to(args.run)
-    drop = [t for t in (args.drop_tasks or "").split(",") if t]
-    data = load_demos(args.demos + list(args.drop_from or []), drop_tasks=drop, drop_from=args.drop_from or [])
-    if args.pov_size is not None and data["pov"].shape[1:3] != (args.pov_size, args.pov_size):
-        raise ValueError("--pov-size differs from the demonstration image size")
-    log(f"示范样本 {len(data['labels'])}")
-    init = None
-    if args.init:
-        from mc_rl.models import load_checkpoint
+    init = load_checkpoint(args.init, "cpu", upgrade=True)[0] if args.init else None
+    if init is not None and init.arch == "hd_cnn":
+        args.arch = init.arch
+    hd = args.arch == "hd_cnn"
+    cache = TemporaryDirectory(dir=args.run, prefix="frames_") if hd else nullcontext()
+    with cache as frame_dir:
+        _train_bc(args, log, frame_dir, init)
 
-        init, _ = load_checkpoint(args.init, _device(args), upgrade=True)
-        if init.pov_size != data["pov"].shape[1]:
-            raise ValueError("BC initialization checkpoint and demonstrations use different resolutions")
-    model, history = train_bc(data, model=init, arch=args.arch, epochs=args.epochs, device=_device(args), log_fn=log,
-                              balance=args.balance, lr=args.lr, seed=args.seed)
-    best = next((h for h in reversed(history) if h.get("best")), history[-1])
+
+def _train_bc(args, log, frame_dir, init):
+    import torch
+    from mc_rl.imitation import load_demos, train_bc
     from mc_rl.models import save_checkpoint
+
+    device = _device(args)
+    hd = args.arch == "hd_cnn"
+    batch_size = args.batch_size if args.batch_size is not None else (16 if hd else 256)
+    if batch_size < 1:
+        raise ValueError("--batch-size must be positive")
+    torch.manual_seed(args.seed)
+    drop = [t for t in (args.drop_tasks or "").split(",") if t]
+    data = load_demos(args.demos + list(args.drop_from or []), drop_tasks=drop,
+                      drop_from=args.drop_from or [], frame_dir=frame_dir)
+    size = int(data["pov"].shape[1])
+    if args.pov_size is not None and size != args.pov_size:
+        raise ValueError("--pov-size differs from the demonstration image size")
+    amp = False
+    if hd:
+        from mc_rl.hd_vision import build_hd
+        init = build_hd(init, size, freeze_base=not args.tune_base)
+        if torch.device(device).type == "cuda":
+            amp = not args.no_amp and torch.cuda.is_bf16_supported()
+            torch.cuda.reset_peak_memory_stats(device)
+        init.hd.use_amp = amp
+    elif init is not None and init.pov_size != size:
+        raise ValueError("BC initialization checkpoint and demonstrations use different resolutions")
+    log(f"示范样本 {len(data['labels'])} 分辨率 {size} 批量 {batch_size} BF16={amp} 磁盘分批={hd}")
+    model, history = train_bc(data, model=init, arch=args.arch, epochs=args.epochs, device=device, log_fn=log,
+                              balance=args.balance, lr=args.lr, seed=args.seed, batch_size=batch_size,
+                              task_weights=json.loads(args.task_weights) if args.task_weights else None)
+    if hd and torch.device(device).type == "cuda":
+        log(f"训练及验证峰值显存 {torch.cuda.max_memory_allocated(device)/2**20:.1f} MiB")
+    best = next((h for h in reversed(history) if h.get("best")), history[-1])
     save_checkpoint(os.path.join(args.run, "bc.pt"), model,
                     {"bc": best, "cfg": {"env_kind": args.env, "seed": args.seed,
-                                          "pov_size": model.pov_size}})
+                                          "pov_size": model.pov_size, "batch_size": batch_size,
+                                          "bf16": amp, "init": args.init, "arch": model.arch,
+                                          "freeze_base": bool(hd and args.init and not args.tune_base),
+                                          "balance": args.balance, "lr": args.lr,
+                                          "task_weights": json.loads(args.task_weights) if args.task_weights else None}})
     with open(os.path.join(args.run, "bc_history.json"), "w") as handle:
         json.dump(history, handle, indent=1, ensure_ascii=False)
 
@@ -151,8 +190,13 @@ def cmd_dagger(args):
     from mc_rl.render import render_all_replays
     from mc_rl.tasks import TASKS
 
+    assigned = args.fixed_tasks.split(",") if args.fixed_tasks else None
+    if assigned is not None and len(assigned) != args.num_envs:
+        raise ValueError("--fixed-tasks must assign exactly one task per environment")
     _display_env(args)
     log = _log_to(args.run)
+    with open(os.path.join(args.run, "training_config.json"), "w", encoding="utf-8") as handle:
+        json.dump({k:v for k,v in vars(args).items() if k != "fn"}, handle, ensure_ascii=False, indent=2)
     device = _device(args)
     if args.init:
         model, _ = load_checkpoint(args.init, device, upgrade=True)
@@ -165,6 +209,7 @@ def cmd_dagger(args):
         run_dagger(vec, model, args.rounds, args.steps, args.tasks.split(","), parse_seeds(args.train_seeds),
                    args.run, device=device, epochs=args.epochs, beta0=args.beta0, beta_decay=args.beta_decay,
                    demo_paths=args.demos or (), log_fn=log, lr=args.lr,
+                   balance=args.balance, per_env_tasks=assigned, save_every=args.save_every,
                    task_weights=json.loads(args.task_weights) if args.task_weights else None)
     finally:
         vec.close()
@@ -184,6 +229,7 @@ def cmd_ppo(args):
         init, _ = load_checkpoint(args.init, device, upgrade=True)
         _model_resolution(args, init)
         log(f"从 {args.init} 初始化")
+        args.arch = init.arch  # 记录实际加载的结构，防止沿用命令行默认 cnn
     cfg = {k: getattr(args, k) for k in ("num_envs", "rollout_steps", "epochs", "minibatch", "gamma", "lam", "clip",
                                          "lr", "ent_coef", "vf_coef", "bc_coef", "bc_decay", "bc_min", "total_ticks",
                                          "tasks", "arch", "seed", "train_seeds", "replay_every", "action_repeat",
@@ -275,6 +321,7 @@ def main(argv=None):
     common(p)
     p.add_argument("--run", required=True)
     p.add_argument("--steps", type=int, default=500, help="每个环境的决策步")
+    p.add_argument("--save-every", type=int, default=100, help="每环境约多少步保存一次示范")
     p.add_argument("--task-weights", help="任务采样权重 JSON")
     p.add_argument("--fixed-tasks", help="固定每个 worker 的任务（逗号分隔）；重置后仍保持该任务")
     p.set_defaults(fn=cmd_demo)
@@ -283,10 +330,14 @@ def main(argv=None):
     common(p, envs=False)
     p.add_argument("--run", required=True)
     p.add_argument("--demos", nargs="+", required=True)
-    p.add_argument("--arch", default="cnn")
+    p.add_argument("--arch", default="cnn", help="hd_cnn enables disk-backed high-resolution BC")
+    p.add_argument("--batch-size", type=int, help="HD defaults to 16, other models to 256")
+    p.add_argument("--no-amp", action="store_true", help="Disable BF16 in the HD vision branch")
+    p.add_argument("--tune-base", action="store_true", help="Also update the migrated 64px policy")
     p.add_argument("--epochs", type=int, default=20)
     p.add_argument("--lr", type=float, default=3e-4)
     p.add_argument("--balance", type=float, default=0.5)
+    p.add_argument("--task-weights", help='BC 损失任务倍率 JSON，未指定任务为 1，例如 {"survive_day": 2}')
     p.add_argument("--init", help="从已有检查点继续训练")
     p.add_argument("--drop-from", nargs="*", help="这些示范文件里去掉 --drop-tasks 的样本（也会被加载）")
     p.add_argument("--drop-tasks", help="逗号分隔的任务名")
@@ -304,6 +355,9 @@ def main(argv=None):
     p.add_argument("--lr", type=float, default=3e-4)
     p.add_argument("--beta0", type=float, default=1.0)
     p.add_argument("--beta-decay", type=float, default=0.5)
+    p.add_argument("--balance", type=float, default=0.5)
+    p.add_argument("--fixed-tasks", help="按环境固定任务，逗号分隔")
+    p.add_argument("--save-every", type=int, default=100)
     p.add_argument("--task-weights", help="任务采样权重 JSON")
     p.set_defaults(fn=cmd_dagger)
 

@@ -12,18 +12,19 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class InfrastructureTest(unittest.TestCase):
-    def test_repository_contains_exactly_five_assignment_todos(self):
+    def test_repository_contains_assignment_entrypoints(self):
+        # 学生完成实现后可删除 TODO 标记；检查接口而不是模板注释数量。
+        import ast
         expected = {
-            "mc_rl/agents.py": 1,
-            "mc_rl/ppo.py": 2,
-            "mc_rl/imitation.py": 1,
-            "mc_rl/expert.py": 1,
+            "mc_rl/agents.py": {"choose"},
+            "mc_rl/ppo.py": {"compute_gae", "ppo_loss"},
+            "mc_rl/imitation.py": {"bc_step"},
+            "mc_rl/expert.py": {"survival_strategy"},
         }
-        self.assertEqual(
-            {relative: (ROOT / relative).read_text(encoding="utf-8").count("TODO(学生)")
-             for relative in expected},
-            expected,
-        )
+        for relative, names in expected.items():
+            tree = ast.parse((ROOT / relative).read_text(encoding="utf-8"))
+            functions = {node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}
+            self.assertTrue(names <= functions, relative)
         self.assertIn(".ta_local/", (ROOT / ".gitignore").read_text(encoding="utf-8"))
 
         required = (

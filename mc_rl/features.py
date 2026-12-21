@@ -88,6 +88,18 @@ class EpisodeMemory:
         self.dig_anchor = None
         self.meals = 0
         self.last_macro = "noop"
+        self.empty_chops = 0
+        self.forward_run = 0
+        self.failed_places = 0
+
+    def finish_macro(self, macro, before, after):
+        """Update once per decision, never once per raw game frame."""
+        self.last_macro = macro
+        failed = macro == "place_table" and after.get("crafting_table", 0) >= before.get("crafting_table", 0)
+        self.failed_places = self.failed_places + 1 if failed else 0
+        gained = any(after[k] > before[k] for k in ("log", "coal", "cobblestone"))
+        self.empty_chops = self.empty_chops + 1 if macro == "chop" and not gained else 0
+        self.forward_run = self.forward_run + 1 if macro == "forward" and not gained else 0
 
     def observe(self, state):
         pos = (state["x"], state["y"], state["z"])
@@ -186,6 +198,9 @@ def snapshot(observation, memory=None):
         state["table_offset"] = offset
         state["damage_recent"] = memory.damage_recent
         state["stuck"] = float(memory.stuck)
+        state["empty_chops"] = memory.empty_chops
+        state["forward_run"] = memory.forward_run
+        state["failed_places"] = memory.failed_places
         furnace = memory._offset(memory.furnace_pos, state)
         state["furnace_offset"] = furnace
         state["furnace_near"] = float(memory._near(furnace))
@@ -237,14 +252,17 @@ def core_vector_size():
             len(VECTOR_HAND_ITEMS) + _task_counts()[0])
 
 
+MOTION_HISTORY = ("empty_chops", "forward_run", "failed_places")
+
+
 def vector_size(num_tasks=None):
     """完整向量长度（num_tasks 参数只为兼容旧调用，忽略）。
 
-    布局：核心 | 扩展特征 | 扩展任务 one-hot | 追加的肉类维度（v1.1.0）。
+    布局：核心 | 扩展特征 | 扩展任务 one-hot | 追加的肉类维度（v1.1.0） | 连续动作计数。
     新增维度放在最后，老模型只读前 vec_dim 维，天然兼容。
     """
     return (core_vector_size() + len(EXTRA_NAMES) + _task_counts()[1] +
-            len(APPENDED_MEAT_ITEMS))
+            len(APPENDED_MEAT_ITEMS) + len(MOTION_HISTORY))
 
 
 def task_of_vectors(vec):
@@ -293,6 +311,9 @@ def vectorize(state, task_index, num_tasks=None):
     values += ext
     # v1.1.0 追加：羊/鸡肉计数。放最后，老 checkpoint 的列语义不变。
     values += [math.log1p(max(state[item], 0.0)) / 3.0 for item in APPENDED_MEAT_ITEMS]
+    values += [min(state.get("empty_chops", 0), 8) / 8,
+               min(state.get("forward_run", 0), 32) / 32,
+               min(state.get("failed_places", 0), 2) / 2]
     return np.asarray(values, dtype=np.float32)
 
 

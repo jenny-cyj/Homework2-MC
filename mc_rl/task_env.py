@@ -127,8 +127,8 @@ class TaskEnv:
                 break
         self.mem.ticks = int(info.get("survival_steps", ticks_before + executed * self.action_repeat))
         self.mem.decisions += 1
-        self.mem.last_macro = macro
         current = snapshot(raw, self.mem)
+        self.mem.finish_macro(macro, prev, current)
         if macro == "place_table" and "crafting_table" in placed:
             self.mem.place_table(prev)
         if macro == "place_furnace" and "furnace" in placed:

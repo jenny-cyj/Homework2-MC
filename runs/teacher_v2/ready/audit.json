@@ -1,0 +1,11 @@
+{
+  "files": 872,
+  "bytes": 3928403426,
+  "raw": 68475,
+  "successes": 113,
+  "episodes": 160,
+  "train": 24394,
+  "val": 15353,
+  "frames": 39747,
+  "shared_images": 0
+}

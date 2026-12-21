@@ -1,0 +1,35 @@
+{
+  "device": "cuda",
+  "base_sha256": "2b9c08fd89674108fa1bd3ea3ebdd007c3fd3abc53d065a93d91abced864933c",
+  "n": 16,
+  "tasks": [
+    "explore",
+    "wood",
+    "craft",
+    "tools",
+    "hunt",
+    "eat",
+    "shelter",
+    "nightfall",
+    "survive_day",
+    "torch"
+  ],
+  "extra_actions": [
+    "attack",
+    "equip_meat",
+    "eat",
+    "craft_torch",
+    "place_torch",
+    "craft_pickaxe"
+  ],
+  "train_seeds": [
+    1356,
+    1547,
+    1932,
+    6103,
+    6104,
+    6105
+  ],
+  "loss": 0.7525464296340942,
+  "delta": 0.0002999998687300831
+}
