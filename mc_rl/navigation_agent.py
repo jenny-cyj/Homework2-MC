@@ -168,6 +168,27 @@ class TimedNavigation(IntegratedAgent):
     """N1.1+B keeps the stall budget of three eight-tick movement commands."""
     min_move_ticks = 24
 
+    def reset(self):
+        super().reset()
+        self.dry_exits = deque(maxlen=4)
+
+    def _release(self, p, success):
+        # A two-block escape can lead back to the same pocket over and over.
+        # Count only successful dry, blocked-hunt exits, never water recovery.
+        dry = (success and self.stage=='hunt' and not p.swimming and
+               self.rescue['reason']=='blocked')
+        action = super()._release(p,success)
+        if not dry:
+            self.dry_exits.clear()
+            return action
+        self.dry_exits.append(p)
+        if (len(self.dry_exits)==4 and p.t-self.dry_exits[0].t<=640 and
+                all(p.distance(q)<=3.5 and abs(p.y-q.y)<=2 for q in self.dry_exits)):
+            self.retired = True
+            self.risk_reason = 'route_cycle'
+            self.nav_log['event'] = self.risk_reason
+        return action
+
 
 def build(version='N1+B', weights=None):
     folder = Path(weights) if weights else Path(__file__).resolve().parents[1]/'weights'

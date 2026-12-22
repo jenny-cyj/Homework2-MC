@@ -89,12 +89,14 @@ def day_result(folder, v, seed, output, verify):
     out = dict(seed=seed, version=v, start=start, ticks=t, complete=d['completed'], score=d['score'],
                hp=d['life'], min_hp=d['min_hp'], food=d['food'], logs=d['collected'].get('log',0),
                tools=next((r['t'] for r in rows if r['wooden_pickaxe'] and r['wooden_sword']),None),
-               attack=sum(r['macro']=='attack' and r['stage']=='hunt' for r in rows),
+               attack_orders=sum(r['macro']=='attack' and r['stage']=='hunt' for r in rows),
                meat=d['collected'].get('meat',0), ate=d['events'].get('ate',0),
                shelter=ms.get('shelter'), reason=d['reason'],
                probes=sum(r['probe'].get('event')=='start' for r in rows),
-               scan_segments=sum(r['phase']=='route_scan' and (not i or rows[i-1]['phase']!='route_scan')
-                                 for i,r in enumerate(rows)))
+               route_ends=sum(r['phase']=='route_end' for r in rows),
+               hunt_ticks=sum(r['planned'] for r in rows if r['stage']=='hunt'),
+               hunt_check_ticks=sum(r['planned'] for r in rows if r['stage']=='hunt' and
+                                    (r['phase']=='inspect' or r['phase'].startswith('route_'))))
     output.append(out)
     return dict(out, directory=str(folder.relative_to(BASE)), stages=first, milestones=ms,
                 frames=timeline(folder,rows,t,False,verify), spawn=d['spawn'])
@@ -117,7 +119,8 @@ def course_result(folder, v, lane, limit, output, verify):
     check(ok==d['passed'],folder)
     rows = d['rows']
     out = {k:d[k] for k in ('lane','version','passed','elapsed','meat','log','min_y','min_life','min_air','phase')}
-    out.update(attacks=sum(r['attack'] for r in rows), jumps=sum(r['jump'] for r in rows))
+    out.update(attack_orders=sum(r['macro']=='attack' for r in rows),
+               jump_orders=sum(r['jump'] for r in rows))
     output.append(out)
     return dict(out, directory=str(folder.relative_to(BASE)), start=d['start'],
                 frames=timeline(folder,rows,d['elapsed'],True,verify))

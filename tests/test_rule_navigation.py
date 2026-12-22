@@ -194,3 +194,27 @@ class TimingTests(unittest.TestCase):
         from mc_rl.navigation_agent import TimedNavigation
         h = [Step(t,0,64,0,0,0,'bank','turn_left_big') for t in range(0,32,8)]
         self.assertEqual(stuck_reason(h,Step(32,0,64,0,0,0),TimedNavigation.min_move_ticks),'spin')
+
+    def test_successful_short_escapes_can_still_form_a_cycle(self):
+        from mc_rl.day_navigation import Step
+        from mc_rl.navigation_agent import TimedNavigation
+        a=TimedNavigation(None,None)
+        a.reset()
+        a.stage='hunt'
+
+        def finish(t,x,reason='blocked'):
+            a.rescue=dict(reason=reason)
+            a._release(Step(t,x,69,0,0,0),True)
+
+        for i in range(4):
+            finish(120*i,3*i)
+            self.assertFalse(a.retired)
+        finish(480,9,'swim')
+        for i in range(3):
+            finish(600+120*i,9+i%2*3)
+            self.assertFalse(a.retired)
+        finish(960,12)
+        self.assertTrue(a.retired)
+        self.assertEqual(a.risk_reason,'route_cycle')
+        a.reset()
+        self.assertFalse(a.dry_exits)
