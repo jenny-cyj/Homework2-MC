@@ -1,0 +1,10 @@
+version,seed,tick,hazard,visible_evidence,contact_or_fall_evidence,warning_evidence,timing,notes
+day_guard,193502,1176,drop,1176,1168-1184,1120/1152/1168,unknown,转向前有三次ledge但原朝向和下落朝向不同且报警帧缺失
+day_guard,193502,1176,water,1224,1192-1200,1192,unknown,水面报警在下落之后但不能断定与入水先后
+day_guard,193506,928,drop,928,904-928,,miss,落地前已低于门槛无断坡报警记录
+day_guard,193511,992,water,800,,832,unknown,最早岸边信号与992同一沙岸但朝向变化未确认入水
+day_guard,193512,2544,water,2464,,2528,unknown,临水重复转向没有同向前进结果
+day_guard,193502,1464,water,1224,1192-1200,1304,late,选址阶段首次换位在已经落水后
+day_guard,193510,1760,water,1760,1824-1872,,miss,1736曾换向但最终井位放行后空气降至254
+day_dry,193603,2368,lava,2368,2416-2440,,miss,移动前可见岩浆后续进入
+day_terrain,193603,4880,water,4880,4880-4944,,miss,最终井位未拦住下挖
