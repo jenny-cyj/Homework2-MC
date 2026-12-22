@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>追击实验 · 路线四</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1120px;background:#f2f5f4;color:#16332f;font:15px/1.6 system-ui,sans-serif;padding:24px;font-variant-numeric:tabular-nums}
+header,.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between}
+h1,h2,p{margin:0 0 10px}h1{font-size:25px} h2{font-size:19px}
+a{color:#056c5c}small,p{color:#536863}small{font-size:13px}
+section{border:1px solid #d8e4de;background:white;border-radius:15px;padding:16px;overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:right;white-space:nowrap}
+th,td{padding:5px 10px;border-bottom:1px solid #edf1ef}
+th{font-weight:500;color:#4c6763}td:first-child,th:first-child{text-align:left}
+tr.active{background:#e1f5ef}tbody tr{cursor:pointer}
+button{font:inherit;background:#fff;color:#126253;border:1px solid #b7d2ca;border-radius:7px;padding:3px 12px;cursor:pointer}
+button:hover,button.on,.active button{color:white;background:#126253}
+button:disabled{opacity:.44;cursor:default}
+main{display:grid;grid-template-columns:minmax(320px,544px) 1fr;gap:16px;margin-top:16px}
+figure{position:relative;margin:0 auto;max-width:512px;aspect-ratio:1}
+img,svg{width:100%;position:absolute;inset:0;border-radius:8px}
+input{accent-color:#126253}input[type=range]{width:100%;margin:14px 0}
+#tick{margin-left:auto}#attacks{display:flex;flex-wrap:wrap;gap:7px;max-height:200px;overflow:auto;margin-bottom:12px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:7px;padding:12px;background:#f3f8f6;border-radius:8px}
+dt{color:#546b65}dd{margin:0;text-align:right;overflow-wrap:anywhere}b{color:#ad4711}
+@media(max-width:820px){body{padding:10px}main{display:block}section{padding:10px;margin-bottom:10px}}
+</style>
+<header><h1>追击实验 · 出手回放</h1><div class="controls"><a href="__CSV__" download>逐局数据 CSV ↓</a><a href="__WINDOWS__" download>连续追击片段 CSV ↓</a></div></header>
+<p id="intro">H0 原节奏　·　H1 每 2 刻重新决策　·　H2 每 2 刻决策并按偏差转向。点击任意一局查看。</p>
+<section>
+<table><thead><tr><th>地图 / 版本</th><th>首次锁定</th><th id="metric">决策间隔</th><th>出手</th><th>出手偏差</th><th>肉入包</th><th>最低血量</th><th>停止原因</th></tr></thead><tbody id="rows"></tbody></table>
+<small>开发图短测，同图出生点和猎物可能不同。偏差取出手时准星到检测框中心的中位距离。空项表示没有对应事件。</small>
+</section>
+<main>
+<section>
+<figure>
+<img id="scene" alt="游戏原始采样帧">
+<svg id="overlay" viewBox="0 0 512 512" fill="none" stroke-width="2">
+<rect id="old" stroke="#ffb153" stroke-dasharray="5 4"/>
+<rect id="offline" stroke="#ff85e3" stroke-dasharray="5 4"/>
+<rect id="box" stroke="#59ffc7"/>
+<path d="M246 256h20M256 246v20" stroke="#13201c" stroke-width="4"/>
+<path d="M246 256h20M256 246v20" stroke="#fff"/>
+</svg>
+</figure>
+<input type="range" id="progress" min="0" value="0" aria-label="采样帧">
+<div class="controls"><button id="prev">上一帧</button><button id="play">播放</button><button id="next">下一帧</button><a id="link">本帧链接</a><span id="tick"></span></div>
+</section>
+<section>
+<h2 id="name"></h2>
+<div class="controls"><button id="track">跳到追击</button><button id="strike">跳到首击</button><label><input id="show" type="checkbox" checked>准星和目标框</label></div>
+<div id="moves" class="controls" hidden></div>
+<dl id="stats"></dl>
+<h2>出手时刻</h2>
+<div id="attacks"></div>
+<p>只按攻击键的起始刻计次。重点看下一帧有无受击迹象，最终以肉入包为准。</p>
+<small>绿色框是实机选择。H3 中的橙色虚线是旧规则在同一时刻会选择的不同目标。H2M 羊群片段的粉色虚线是 H3 在相同画面中的离线选择。<br>每 32 刻采一帧，出手时及之后第 4、8、16 刻加采，另含部分风险帧。本轮新增实验还记录每次选中目标时的画面。播放按采样帧等速前进。跳转时显示对应时刻或之后首个采样帧。</small>
+</section>
+</main>
+<script>
+const clips=__CLIPS__, el=id=>document.getElementById(id)
+const motion='joint_ticks' in clips[0].summary
+const handoff='handoff' in clips[0].summary
+const paired=handoff && clips.some(c=>c.summary.version==='H4')
+const fresh=handoff && clips[0].summary.version==='H5.1'
+const adaptive=fresh || (paired && clips.some(c=>c.summary.version==='H5'))
+const signals={red_flash:'受击色变',extend:'延长追击',possible_kill:'疑似击杀',drop_hint:'疑似掉落物',relocked:'重新选框',edge_search:'边缘找回',search_expired:'找回超时'}
+if(adaptive)Object.assign(signals,{acquire:'新锁定',released:'放弃锁定',reject_other:'拒绝候选',ambiguous:'难以区分',climb_try:'尝试上坡',flank:'斜向绕行'})
+const budgetLabel={cap:'达到上限',unsafe:'安全退出',stalled:'无进展',lost:'无目标',pickup:'拾取',impact:'近期变红',visible:'仍锁定',swing:'近期出手',closer:'目标框变大'}
+if(handoff){
+ const all=clips.map(c=>c.summary), live=all.filter(s=>s.animal)
+ document.title=document.querySelector('h1').textContent='H3 近距离接管 · 开发实验'
+ el('intro').textContent=all.length+' 局引导 · '+live.length+' 局交接 · '+live.filter(s=>s.strikes).length+' 局出手 · '+live.filter(s=>s.meat).length+' 局获肉，共 '+live.reduce((n,s)=>n+s.meat,0)+' 块。点击地图查看接管首帧。'
+ document.querySelectorAll('header a')[1].textContent='逐次决策 CSV ↓'
+ const titles=['地图','交接目标','水平距离','专家用时','首框','首剑','出手','肉入包','最低血量','接管用时','停止原因']
+ if(adaptive)titles.splice(7,1,'600 刻内获肉','最终获肉')
+ document.querySelector('thead tr').replaceChildren(...titles.map(t=>{const th=document.createElement('th');th.textContent=t;return th}))
+ document.querySelector('section small').textContent='时间单位为游戏刻。专家使用特权观测接近自然刷新的动物，接管后仅用标准观测。交接目标是专家记录，可能被遮挡。未交接局只显示引导结束画面。'
+ document.querySelector('main small').textContent='第 0 刻是交接画面，绿框为当时选中的目标。每次决策采一帧，按采样帧等速播放。预置工具，结果仅用于局部诊断。'
+ if(fresh){
+  document.title=document.querySelector('h1').textContent='H5.1 · 新地图近距离接管'
+  el('intro').textContent=all.length+' 张地图 · '+live.length+' 局接管 · '+live.filter(s=>s.strikes).length+' 局出手 · 600 刻内 '+live.filter(s=>s.meat600).length+' 局获肉 · 最终 '+live.filter(s=>s.meat).length+' 局获肉，共 '+live.reduce((n,s)=>n+s.meat,0)+' 块'
+  document.querySelector('section small').textContent='专家最多用 1200 刻接近动物，不攻击。未交接的地图可回放专家每 80 刻的采样画面。其余地图从交接时刻开始，表中获肉量以块为单位。'
+  document.querySelector('main small').textContent='专家记录的动物可能被遮挡。接管后仅用标准观测。绿框表示控制器选择的目标，同一编号仍可能认错动物。受击色变仅作参考，最终以背包为准。'
+  document.querySelector('section').style.maxHeight='340px'
+ }
+ if(paired){
+  document.title=document.querySelector('h1').textContent=adaptive?'H4 与 H5 · 近距离接管对照':'H3 与 H4 · 近距离接管对照'
+  el('intro').textContent=(adaptive?['H4','H5']:['H3','H4']).map(v=>{
+   const group=all.filter(s=>s.version===v), live=group.filter(s=>s.handoff)
+   if(adaptive)return v+'　'+live.length+' 局接管，600 刻内 '+live.filter(s=>s.meat600).length+' 局获肉，最终 '+live.filter(s=>s.meat).length+' 局获肉，共 '+live.reduce((n,s)=>n+s.meat,0)+' 块'
+   return v+'　'+group.length+' 局引导，'+live.length+' 局接管，'+live.filter(s=>s.strikes).length+' 局出手，'+live.filter(s=>s.meat).length+' 局获肉，共 '+live.reduce((n,s)=>n+s.meat,0)+' 块'
+  }).join('　｜　')
+  document.querySelector('section small').textContent+=' 相同地图可能遇到不同猎物。两版独立开局，不能按相同帧数推断动作效果。'
+  document.querySelector('main small').textContent+=' 色变、疑似击杀和疑似掉落物是视觉线索，以背包为准。'
+  if(adaptive)document.querySelector('main small').textContent+=' 锁定编号由控制器分配，同一编号不保证始终是同一只动物。续时按钮跳到检查时刻或之后的第一次决策。'
+  document.querySelector('section').style.maxHeight='340px'
+ }
+ el('moves').hidden=false
+}else if(clips[0].summary.holdout){
+ const all=clips.map(c=>c.summary)
+ document.title=el('name').textContent='H3 新图狩猎验证'
+ document.querySelector('h1').textContent=document.title
+ el('intro').textContent='已完成 '+all.length+' / 10 局　·　'+all.filter(s=>s.first_hunt!=null).length+' 局进入狩猎　·　'+all.filter(s=>s.strikes).length+' 局出手　·　'+all.filter(s=>s.meat).length+' 局获肉，共 '+all.reduce((n,s)=>n+s.meat,0)+' 块。仅测试白天前 3600 刻，未启用背景过滤。'
+ el('metric').textContent='边走边瞄 / 锁定刻数'
+ el('moves').hidden=false
+}else if(motion){
+ el('intro').textContent='H2 精细瞄准　·　H2M 允许边走边瞄　·　H3 增加持续跟踪。三版都每 2 刻调整一次。点击任意一局查看。'
+ el('metric').textContent='边走边瞄 / 锁定刻数'
+ el('moves').hidden=false
+}
+const fmt=(x,unit='')=>x==null?'—':x+unit
+const reason={damage:'受伤',dark:'暗处',ledge:'断坡',water:'水面',blocked:'受阻',no_safe_path:'无安全路径',dark_descent:'深入暗处',repeated_path:'路径重复'}
+let clip,idx,timer
+clips.forEach(({summary:s},i)=>{
+ const row=el('rows').insertRow()
+ row.insertCell().innerHTML='<button>'+s.seed+' · '+s.version+'</button>'
+ if(handoff){
+  for(const v of [s.animal,fmt(s.distance,' 格'),s.search,s.first_target,s.first_strike,s.strikes,...(adaptive?[s.meat600]:[]),s.meat,s.min_hp,s.ticks,reason[s.stop]||s.stop])row.insertCell().textContent=fmt(v)
+ }else for(const v of [fmt(s.first_target,' 刻'),motion?s.joint_ticks+' / '+s.locked_ticks:fmt(s.interval,' 刻'),s.strikes,fmt(s.strike_px,' px'),s.meat,s.min_hp,reason[s.stop]||s.stop])row.insertCell().textContent=v
+ row.onclick=()=>select(i)
+})
+function stop(){clearInterval(timer);timer=null;el('play').textContent='播放'}
+function draw(i){
+ idx=Math.min(clip.frames.length-1,Math.max(0,i))
+ const f=clip.frames[idx],s=clip.summary
+ el('progress').value=idx
+ el('scene').src=f.img
+ el('link').href='#'+[s.version,s.seed,f.t].join('/')
+ el('tick').textContent=s.ticks==null?(fresh?'专家 '+f.t+' / '+s.search+' 刻':'未交接'):f.t+' / '+s.ticks+' 刻'
+ el('prev').disabled=idx===0;el('next').disabled=idx===clip.frames.length-1
+ const previous=f.association?.changed?f.association.ordinary:null
+ for(const [id,box] of [['box',f.box],['old',previous],['offline',f.offline]]){
+  el(id).style.display=box?'':'none'
+  if(!box)continue
+  const [x,y,w,h]=box
+  for(const [key,v] of Object.entries({x:x-w/2,y:y-h/2,width:w,height:h}))el(id).setAttribute(key,512*v)
+ }
+ let gap=null
+ if(f.box){
+  const [x,y]=f.box
+  gap=Math.round(512*Math.hypot(x-.5,y-.5))
+ }
+ el('stats').replaceChildren()
+ if(paired || (fresh && s.handoff)){
+  const dt=document.createElement('dt'),dd=document.createElement('dd')
+  dt.textContent='反馈信号'
+  dd.textContent=(f.events||[]).map(k=>signals[k]).join('、')||'—'
+  el('stats').append(dt,dd)
+  if(s.version==='H5' || fresh){
+   const label=document.createElement('dt'), value=document.createElement('dd')
+   label.textContent='锁定编号 / 移动'
+   value.textContent=fmt(f.lock)+' / '+(f.side<0?'左绕':f.side>0?'右绕':f.jump?'跳进':'—')
+   el('stats').append(label,value)
+  }
+ }
+ const detail=f.joint?'边走边瞄':f.phase+' / '+f.macro
+ for(const [label,value] of [['当前动作',detail],['攻击起始',f.strike?'本刻出手':'—'],['当前中心偏差',fmt(gap,' px')],['下次决策前俯仰 / 水平变化',f.rotation?f.rotation.join('° / ')+'°':'—'],['生命 / 肉',f.hp+' / '+f.meat],['出生坐标',s.spawn],[handoff?'选框决策次数':'锁定期决策次数',fmt(s.visible_decisions)],['单次耗时 中位 / P95',fmt(s.median_ms)+' / '+fmt(s.p95_ms,' ms')]]){
+  if(handoff && ['出生坐标','单次耗时 中位 / P95'].includes(label))continue
+  const dt=document.createElement('dt'),dd=document.createElement('dd')
+  dt.textContent=label;dd.textContent=value
+  if(value==='本刻出手')dd.style.color='#b2410b'
+  el('stats').append(dt,dd)
+ }
+ for(const b of el('attacks').children)b.classList.toggle('on',+b.dataset.t===f.t)
+ if(el('next').disabled)stop()
+}
+function jump(t){stop();draw(clip.frames.findIndex(f=>f.t>=t))}
+function select(i){
+ stop();clip=clips[i]
+ const s=clip.summary
+ Array.from(el('rows').rows).forEach((r,j)=>r.classList.toggle('active',i===j))
+ el('name').textContent=s.seed+' · '+s.version+'  /  '+(reason[s.stop]||s.stop)
+ el('progress').max=clip.frames.length-1
+ el('track').disabled=s.first_target==null;el('track').onclick=()=>jump(s.first_target)
+ el('strike').disabled=!s.strikes;el('strike').onclick=()=>jump(s.first_strike)
+ el('moves').replaceChildren()
+ if(handoff && s.animal){
+  const b=document.createElement('button')
+  b.textContent='回到交接时刻'
+  b.onclick=()=>jump(0)
+  el('moves').append(b,s.animal+' · '+s.distance+' 格 · 避险报警 '+s.hazards+' 次')
+ }
+ if(paired){
+  const alt=clips.findIndex(c=>c.summary.seed===s.seed && c.summary.version!==s.version)
+  const toggle=document.createElement('button')
+  toggle.textContent='切至同图 '+clips[alt].summary.version
+  toggle.onclick=()=>select(alt)
+  el('moves').append(toggle)
+ }
+ if(paired || fresh){
+  if(s.pitch_loop){
+   const b=document.createElement('button')
+   b.textContent='原地反复看地面 · '+s.pitch_loop.ticks+' 刻'
+   b.onclick=()=>jump(s.pitch_loop.start)
+   el('moves').append(b)
+  }
+  for(const check of s.checks||[]){
+   const b=document.createElement('button')
+   b.textContent=check.t+' 刻 · '+budgetLabel[check.reason]+(check.granted?' +100':' · 停止')
+   b.onclick=()=>jump(check.t)
+   el('moves').append(b)
+  }
+  for(const [key,label] of Object.entries(signals)){
+   const frames=clip.frames.filter(f=>f.events?.includes(key))
+   if(!frames.length)continue
+   const b=document.createElement('button')
+   b.textContent=label+' × '+frames.length
+   b.onclick=()=>jump((frames.find(f=>f.t>clip.frames[idx].t)||frames[0]).t)
+   el('moves').append(b)
+  }
+ }
+ if(s.holdout && s.first_near!=null){
+  const b=document.createElement('button')
+  b.textContent='首次近框 · '+s.first_near+' 刻'
+  b.onclick=()=>jump(s.first_near)
+  const outcome=s.near_meat==null?'观察不足':s.near_meat?'已获肉':'未获肉'
+  el('moves').append(b,'之后 '+s.near_ticks+' 刻出手 '+s.near_strikes+' 次，'+outcome+'。近框可能误报。')
+ }
+ if(motion)for(const [label,filter] of [['边走边瞄',f=>f.joint],['选择有变化',f=>f.association?.changed],['离线选框差异',f=>f.offline]]){
+  const frames=clip.frames.filter(filter)
+  if(!frames.length)continue
+  const b=document.createElement('button')
+  b.textContent='下一处'+label+' ('+frames.length+')'
+  b.onclick=()=>jump((frames.find(f=>f.t>clip.frames[idx].t)||frames[0]).t)
+  el('moves').append(b)
+ }
+ el('attacks').textContent=s.strikes?'':s.handoff===false?'专家阶段结束，未交接':'这一局没有出手'
+ for(const f of clip.frames.filter(f=>f.strike)){
+  const b=document.createElement('button');b.dataset.t=f.t;b.textContent=f.t+' 刻';b.onclick=()=>jump(f.t)
+  el('attacks').append(b)
+ }
+ jump(handoff?0:(s.first_strike??s.first_target??s.first_hunt??0))
+}
+el('show').onchange=e=>el('overlay').style.display=e.target.checked?'':'none'
+el('progress').oninput=e=>{stop();draw(+e.target.value)}
+el('prev').onclick=()=>{stop();draw(idx-1)}
+el('next').onclick=()=>{stop();draw(idx+1)}
+el('play').onclick=()=>{
+ if(timer)return stop()
+ if(el('next').disabled)draw(0)
+ timer=setInterval(()=>draw(idx+1),300);el('play').textContent='暂停'
+}
+const rank=({summary:s})=>100*(s.meat>0)+10*(s.strikes>0)+(s.version===(motion?'H3':'H2'))+(s.first_target!=null)
+function locate(){
+ const [version,seed,t]=location.hash.slice(1).split('/')
+ const i=clips.findIndex(c=>c.summary.version===version&&c.summary.seed===Number(seed))
+ if(i<0)return select(clips.reduce((a,c,j)=>rank(c)>rank(clips[a])?j:a,0))
+ select(i)
+ if(clip.frames.some(f=>f.t===Number(t)))jump(Number(t))
+}
+window.onhashchange=locate
+locate()
+</script>
+</html>
