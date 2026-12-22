@@ -3,6 +3,8 @@ import argparse
 import csv
 from hashlib import sha256
 import json
+import re
+import subprocess
 from pathlib import Path
 from collections import Counter
 
@@ -22,8 +24,22 @@ def check(value, detail):
 def check_plan(folder):
     plan = read(folder/'plan.json')
     check(plan['repeat']==1 and plan['resolution']==512, folder)
+    archived = []
     for name, digest in plan['files'].items():
-        check(sha256((ROOT/name).read_bytes()).hexdigest()==digest, f'Version mismatch: {name}')
+        if sha256((ROOT/name).read_bytes()).hexdigest()==digest:
+            continue
+        # Archived runs may predate the timing fix. Verify the exact bytes
+        # in the recorded Git tree without importing or running old code.
+        rev = plan['git']
+        check(re.fullmatch('[a-f0-9]{40}',rev) and name.endswith('.py'),name)
+        if name=='scripts/navigation_course.py' and rev.startswith('a34d3c5'):
+            # This file entered Git one commit after the policies were frozen.
+            rev = 'b6344c7'
+        source = subprocess.check_output(['git','show',rev+':'+name],cwd=ROOT)
+        check(sha256(source).hexdigest()==digest, f'Version mismatch: {name}')
+        archived.append(rev[:7]+'/'+name)
+    if archived:
+        print(folder.name,'verified at',*archived)
     return plan
 
 
@@ -94,6 +110,7 @@ def course_result(folder, v, lane, limit, output, verify):
     elif lane=='wood':
         ok = d['log']>0
     elif lane=='wade':
+        check(abs(d['start'][1]-62)<.02 and d['rows'][0]['air']==300,folder)
         ok = d['end'][2]>3.35 and 63<=d['end'][1]<63.02
     else:
         ok = d['end'][2]>=2.4 and (lane.startswith('canopy') or d['end'][1]>=65)
@@ -114,16 +131,17 @@ def write_table(name, rows):
             writer.writerows(rows)
 
 
-def report(day, course, ablation, partial=False, verify=False):
+def report(day, course, ablation, timing, partial=False, verify=False):
     days, courses = [], []
     data = {}
     dp, cp = check_plan(day), check_plan(course)
     plans = [(day, dp)]
-    if not partial or (ablation/'plan.json').exists():
-        plans.append((ablation,check_plan(ablation)))
+    for path in (ablation,timing):
+        if not partial or (path/'plan.json').exists():
+            plans.append((path,check_plan(path)))
     episodes = [(seed,v,root) for root,p in plans for v,seed in p['episodes']]
     episodes.sort(key=lambda item: (item[0]!=dp['episodes'][0][1],item[0],
-                                    ['guard','N1','N1+B'].index(item[1])))
+                                    ['guard','N1','N1+B','N1.1+B'].index(item[1])))
     starts = {}
     for seed,v,root in episodes:
         folder = root/f'{v}_{seed}'
@@ -137,8 +155,18 @@ def report(day, course, ablation, partial=False, verify=False):
         d['same_start'] = counts[d['seed'],tuple(d['start'])]>1
         data[f"{d['version']}_{d['seed']}"]['same_start'] = d['same_start']
     for lane,limit in cp['lanes'].items():
+        root = course
+        if lane=='wade' and any((course/f'wade_{v}/result.json').exists() and
+              abs(read(course/f'wade_{v}/result.json')['start'][1]-62)>=.02 for v in cp['versions']):
+            print('Excluded invalid water depth for all arms. Using fixed floor rerun.')
+            root = BASE/'wade_fixed'
+            if partial and not (root/'plan.json').exists():
+                continue
+            fixed = check_plan(root)
+            check(fixed['seed']==cp['seed'] and fixed['versions']==cp['versions'] and
+                  fixed['lanes']=={'wade':limit},root)
         for v in cp['versions']:
-            folder = course/f'{lane}_{v}'
+            folder = root/f'{lane}_{v}'
             if partial and not (folder/'result.json').exists():
                 continue
             result = course_result(folder,v,lane,limit,courses,verify)
@@ -162,7 +190,8 @@ if __name__=='__main__':
     p.add_argument('--day',default='day_v1')
     p.add_argument('--course',default='course_v1')
     p.add_argument('--ablation',default='ablation_v1')
+    p.add_argument('--timing',default='timing_v1')
     p.add_argument('--partial',action='store_true',help='show finished cases only')
     p.add_argument('--verify',action='store_true',help='check PNG size and integrity')
     a=p.parse_args()
-    report(BASE/a.day,BASE/a.course,BASE/a.ablation,a.partial,a.verify)
+    report(BASE/a.day,BASE/a.course,BASE/a.ablation,BASE/a.timing,a.partial,a.verify)

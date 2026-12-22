@@ -172,3 +172,25 @@ class IntegrationTests(unittest.TestCase):
         self.assertIsNone(self.a.motion_policy.origin)
         self.assertIsNone(self.a.lock)
         self.assertEqual(self.a.mem.ticks,0)
+
+
+class TimingTests(unittest.TestCase):
+    def stall(self, movement_ticks, cadence):
+        from mc_rl.day_navigation import Step, stuck_reason
+        from mc_rl.navigation_agent import TimedNavigation
+        history = [Step(t,0,64,0,0,0,action='forward' if t<movement_ticks else 'look_level')
+                   for t in range(0,80,cadence)]
+        p = Step(80,0,64,0,0,0)
+        return stuck_reason(history,p), stuck_reason(history,p,TimedNavigation.min_move_ticks)
+
+    def test_three_short_moves_do_not_cost_three_long_moves(self):
+        self.assertEqual(self.stall(6,2),('blocked',None))
+        self.assertEqual(self.stall(22,2),('blocked',None))
+        self.assertEqual(self.stall(24,2),('blocked','blocked'))
+        self.assertEqual(self.stall(24,8),('blocked','blocked'))
+
+    def test_short_moves_do_not_disable_spin_recovery(self):
+        from mc_rl.day_navigation import Step, stuck_reason
+        from mc_rl.navigation_agent import TimedNavigation
+        h = [Step(t,0,64,0,0,0,'bank','turn_left_big') for t in range(0,32,8)]
+        self.assertEqual(stuck_reason(h,Step(32,0,64,0,0,0),TimedNavigation.min_move_ticks),'spin')

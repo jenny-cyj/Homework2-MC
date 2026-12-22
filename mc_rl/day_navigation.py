@@ -57,7 +57,7 @@ class Step:
         return math.hypot(other.x-self.x, other.z-self.z)
 
 
-def stuck_reason(history, here):
+def stuck_reason(history, here, min_move_ticks=0):
     """Check executed actions only. Normal surveys and aiming do not count."""
     recent = [p for p in history if 0 < here.t-p.t <= 80]
     turns = []
@@ -77,6 +77,13 @@ def stuck_reason(history, here):
     if (recent and here.t-recent[0].t >= 80 and
             sum(p.action in MOVES for p in recent) >= 3 and
             max(recent[0].distance(p) for p in recent+[here]) < 2):
+        # A high-frequency pursuit decision may cover only two of the
+        # original eight ticks. Count only actual time spent advancing.
+        if min_move_ticks:
+            moving = sum(q.t-p.t for p,q in zip(recent,recent[1:]+[here])
+                         if p.action in MOVES)
+            if moving < min_move_ticks:
+                return None
         return 'blocked'
     return None
 
@@ -157,6 +164,8 @@ def route_score(view, pov, p, swimming):
 
 class NavigationDay(LookDownDay):
     """V1 plus landing checks, shallow-water escape and bounded local replanning."""
+    min_move_ticks = 0
+
     def reset(self):
         super().reset()
         self.water_state = WaterState()
@@ -194,7 +203,7 @@ class NavigationDay(LookDownDay):
         self.nav_log = dict(mode=mode)
         speed = self.motion(p, last)
         if self.rescue is None and p.t >= self.retry_at:
-            reason = 'swim' if mode == 'water' else stuck_reason(self.trail, p)
+            reason = 'swim' if mode == 'water' else stuck_reason(self.trail, p, self.min_move_ticks)
             if reason:
                 self._start(p, reason)
         if self.rescue is not None:

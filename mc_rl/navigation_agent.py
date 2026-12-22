@@ -164,9 +164,14 @@ class IntegratedAgent(NavigationDay, RuleAgent):
         return action
 
 
+class TimedNavigation(IntegratedAgent):
+    """N1.1+B keeps the stall budget of three eight-tick movement commands."""
+    min_move_ticks = 24
+
+
 def build(version='N1+B', weights=None):
     folder = Path(weights) if weights else Path(__file__).resolve().parents[1]/'weights'
     cls = {'guard': GuardedDayController, 'H5.1': SidePathAim,
-           'N1': RuleAgent, 'N1+B': IntegratedAgent}[version]
+           'N1': RuleAgent, 'N1+B': IntegratedAgent, 'N1.1+B': TimedNavigation}[version]
     return cls(DayVision(folder/'trunk.torchscript'),
                GuardedPrey(DayVision(folder/'prey.torchscript')))

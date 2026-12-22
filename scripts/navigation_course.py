@@ -45,7 +45,8 @@ class NavCourse(Course):
             xml += cuboid(-4,63,2,4,63,6,self.lane)
         elif self.lane=='wade':
             xml += cuboid(-18,62,-18,18,62,18,'grass')
-            xml += cuboid(-7,61,-7,7,61,2,'sand')
+            # FlatWorld has air below the fixture, so sand would fall away.
+            xml += cuboid(-7,61,-7,7,61,2,'stone')
             xml += cuboid(-7,62,-7,7,62,2,'water')
             xml += cuboid(-7,63,-7,7,63,2,'air')
             xml += cuboid(-18,63,3,18,63,18,'air')
@@ -75,6 +76,8 @@ def trial(env, lane, version, folder):
         assert not done
     s=snapshot(obs)
     assert not s['meat'] and abs(s['x']-.5)<.1 and abs(s['z']-.5)<.1
+    if lane=='wade':
+        assert abs(s['y']-62)<.02 and s['air']==300, (s['y'],s['air'])
     view=AgentEnvView(env)
     if lane in ('wood','cow','sheep'):
         agent=build(version)
@@ -146,15 +149,17 @@ def trial(env, lane, version, folder):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run',default='course_v1')
+    parser.add_argument('--only',choices=list(LIMITS),nargs='+')
     args=parser.parse_args()
     dest=OUT/args.run
-    freeze(dest,dict(versions=list(ARMS),lanes=LIMITS,seed=SEED),['navigation_course.py','h5_course.py'])
+    lanes = {k:LIMITS[k] for k in args.only} if args.only else LIMITS
+    freeze(dest,dict(versions=list(ARMS),lanes=lanes,seed=SEED),['navigation_course.py','h5_course.py'])
     torch.set_num_threads(1)
     require_java8()
     ensure_display()
     env=SurviveDayWrapper(NavCourse(SEED,resolution=(512,512)).make(),action_repeat=1,strip_reward=True)
     try:
-        for lane in LIMITS:
+        for lane in lanes:
             for arm in ARMS:
                 folder=dest/f'{lane}_{arm}'
                 if not (folder/'result.json').exists():
