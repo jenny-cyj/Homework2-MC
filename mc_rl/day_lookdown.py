@@ -34,6 +34,9 @@ class ShoreDay(GuardedDayController):
         self.shore_log = {}
         return super().choose(observation, state)
 
+    def navigation_stage(self):
+        return self.stage == 'hunt'
+
     def _near_shore(self, s):
         if self.shore is None:
             return False
@@ -64,7 +67,7 @@ class ShoreDay(GuardedDayController):
             self.detour = max(self.detour, 1)
             self.avoid = max(self.avoid, 1)
         action = super().decide(pov, s)
-        if self.stage != 'hunt':
+        if not self.navigation_stage():
             self.shore = None
         elif self.phase == 'bank' and water_ahead(pov):
             # The parent also uses 'bank' for a dry drop. Leave those turns alone.
@@ -125,7 +128,7 @@ class LookDownDay(ShoreDay):
             return self._observe(pov, s)
 
         action = super().decide(pov, s)
-        if self.stage != 'hunt' or action not in ('forward', 'forward_jump') or self._interrupt(s):
+        if not self.navigation_stage() or action not in ('forward', 'forward_jump') or self._interrupt(s):
             return action
         reason = probe_reason(pov, s)
         if not reason or self._recent(s, reason):

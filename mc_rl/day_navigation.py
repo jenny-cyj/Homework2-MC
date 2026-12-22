@@ -170,10 +170,13 @@ class NavigationDay(LookDownDay):
         self.last_failure = None
         self.nav_log = {}
 
+    def navigation_active(self):
+        return self.hunting
+
     def decide(self, pov, s):
         self.nav_log = {}
         self.probe_log = {}
-        if not self.hunting or self._interrupt(s):
+        if not self.navigation_active() or self._interrupt(s):
             self.inspection = self.checked_pose = self.rescue = None
             self.trail.clear()
             if s['air'] < 292:
@@ -204,7 +207,7 @@ class NavigationDay(LookDownDay):
             action = self._normal(pov, s, p, view, speed)
 
         p.phase, p.action = self.phase, action
-        if self.stage == 'hunt':
+        if self.navigation_stage():
             self.trail.append(p)
         return action
 
@@ -238,7 +241,7 @@ class NavigationDay(LookDownDay):
                     self.verdict = self.probe_log['verdict'] = 'water'
         elif event == 'resume' and self.probe_jump:
             self.checked_pose = Step.here(s)
-        if self.stage != 'hunt' or action not in MOVES or self._interrupt(s):
+        if not self.navigation_stage() or action not in MOVES or self._interrupt(s):
             return action
         return self.check_landing(s, p, view, speed, action)
 
@@ -317,7 +320,8 @@ class NavigationDay(LookDownDay):
         return 'look_up' if start.pitch > 0 else 'look_level'
 
     def _start(self, p, reason):
-        self.stage = 'hunt'
+        if not self.navigation_stage():
+            self.stage = 'hunt'
         self.origin = self.inspection = self.checked_pose = self.shore = None
         self.second_turn = self.last_xz = None
         self.no_progress = self.scan_left = self.slow_steps = 0
