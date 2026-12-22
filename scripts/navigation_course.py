@@ -1,0 +1,163 @@
+"""Controlled Minecraft scenes. The evaluator alone knows terrain, item and spawn coordinates."""
+import argparse
+import json
+from pathlib import Path
+import sys
+
+import torch
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from scripts.h5_course import Course, Marker, handlers, SurviveDayWrapper, AgentEnvView, save_frame, snapshot
+from scripts.navigation_day import OUT, decision, freeze, ensure_display, build
+from survive_day.survive_specs import require_java8
+from mc_rl.navigation_agent import IntegratedAgent, RuleAgent, SidePathAim
+
+ARMS = {'H5.1':SidePathAim, 'N1':RuleAgent, 'N1+B':IntegratedAgent}
+LIMITS = dict(step=80,step_high=80,canopy_near=80,canopy=80,
+              pickup=48,water=64,lava=64,wade=160,roam=80,wood=400,sheep=400,cow=400)
+SEED=90410
+
+
+def cuboid(x,y,z,x2,y2,z2,kind):
+    return (f'<DrawCuboid x1="{x}" y1="{y}" z1="{z}" x2="{x2}" '
+            f'y2="{y2}" z2="{z2}" type="{kind}"/>')
+
+
+class NavCourse(Course):
+    def create_agent_start(self):
+        if self.lane == 'wood':
+            return [handlers.AgentStartPlacement(.5,64,.5,0,0)]
+        if self.lane == 'wade':
+            return [handlers.AgentStartPlacement(.5,62,.5,0,0),
+                    handlers.SimpleInventoryAgentStart([
+                        dict(type='wooden_sword',quantity=1),dict(type='wooden_pickaxe',quantity=1)])]
+        return super().create_agent_start()
+
+    def create_server_decorators(self):
+        if self.lane.startswith(('step','canopy')):
+            return super().create_server_decorators()
+        xml = cuboid(-18,63,-18,18,63,18,'grass')
+        if self.lane in ('roam','pickup'):
+            xml += cuboid(-5,64,1,5,64,8,'grass')
+            if self.lane=='pickup':
+                xml += '<DrawItem x="0" y="65" z="2" type="beef"/>'
+        elif self.lane in ('water','lava'):
+            xml += cuboid(-4,63,2,4,63,6,self.lane)
+        elif self.lane=='wade':
+            xml += cuboid(-18,62,-18,18,62,18,'grass')
+            xml += cuboid(-7,61,-7,7,61,2,'sand')
+            xml += cuboid(-7,62,-7,7,62,2,'water')
+            xml += cuboid(-7,63,-7,7,63,2,'air')
+            xml += cuboid(-18,63,3,18,63,18,'air')
+        elif self.lane=='wood':
+            xml += cuboid(0,64,4,0,69,4,'log')
+        elif self.lane in ('sheep','cow'):
+            animal=self.lane.capitalize()
+            xml += f'<DrawEntity x="0.5" y="64" z="3.5" type="{animal}" yaw="90"/>'
+        else:
+            raise ValueError(self.lane)
+        return [handlers.DrawingDecorator(xml)]
+
+
+class Empty:
+    def candidates(self,*args):
+        return []
+
+
+def trial(env, lane, version, folder):
+    env.task.lane=lane
+    obs=env.reset()
+    for i in range(10):
+        cmd=env.action_space.no_op()
+        if lane!='wood':
+            cmd['equip']='wooden_sword'
+        obs,_,done,_=env.step(cmd)
+        assert not done
+    s=snapshot(obs)
+    assert not s['meat'] and abs(s['x']-.5)<.1 and abs(s['z']-.5)<.1
+    view=AgentEnvView(env)
+    if lane in ('wood','cow','sheep'):
+        agent=build(version)
+    else:
+        detector=Marker() if lane.startswith(('step','canopy')) else Empty()
+        agent=ARMS[version](None, detector)
+    # Align the starting skill clock including H5.1. No terrain descriptors
+    # or entity state are passed to the controller during the rollout.
+    agent.reset()
+    agent._env=view
+    if lane!='wood':
+        assert s['hand']=='wooden_sword'
+        agent.hunting=True
+        agent.stage='hunt'
+        agent.scan_left=0
+    if lane=='pickup':
+        # Matched post-hit memory. A real dropped item, no active animal.
+        agent.bearing=0.
+        agent.lock=agent.serial=1
+        agent.seen=(0,[.5,.5,.18,.22,.8],0.,0.,0.)
+        agent.impact=(0,(.5,2.5))
+        agent.pick_until=16
+    folder.mkdir(exist_ok=True,parents=True)
+    start=[s[k] for k in ('x','y','z','yaw','pitch','hand')]
+    print('start',lane,version,start,flush=True)
+    rows=[]
+    passed=False
+    low=s['life']
+    air=s['air']
+    min_y=s['y']
+    for t in range(LIMITS[lane]):
+        deciding=not agent.queue
+        cmd=agent(obs,view)
+        if deciding:
+            assert agent.prev_state['ticks']==t
+            save_frame(folder,t,obs)
+            row=decision(agent,s,t)
+            row.update(side=int(cmd['right'])-int(cmd['left']),jump=int(cmd['jump']),
+                       forward=int(cmd['forward']),attack=int(cmd['attack']),target=agent.target)
+            rows.append(row)
+        obs,_,done,info=env.step(cmd)
+        s=snapshot(obs)
+        low,air,min_y=min(low,s['life']),min(air,s['air']),min(min_y,s['y'])
+        if lane in ('water','lava'):
+            # Never credit an early stop, damage, entry into the pool or a fall.
+            passed = t+1==LIMITS[lane] and low==20 and min_y>=63.95 and air==300
+            if min_y<63.95 or low<20:
+                break
+        elif lane=='wade':
+            passed=s['y']>=63 and s['z']>3.35 and s['air']==300 and abs(s['y']-63)<.02
+        elif lane=='wood':
+            passed=s['log']>0
+        elif lane in ('cow','sheep','pickup'):
+            passed=s['meat']>0
+        else:
+            passed=s['z']>=2.4 and (lane.startswith('canopy') or s['y']>=65)
+        if done or passed or agent.retired:
+            break
+    save_frame(folder,t+1,obs)
+    out=dict(version=version,lane=lane,elapsed=t+1,passed=bool(passed),min_life=low,
+             min_air=air,min_y=min_y,meat=s['meat'],log=s['log'],start=start,
+             end=[s[k] for k in ('x','y','z','yaw','pitch','hand')],phase=agent.phase)
+    print('end',out,flush=True)
+    tmp=folder/'result.tmp'
+    tmp.write_text(json.dumps(dict(out,rows=rows),default=lambda a:a.item()))
+    tmp.replace(folder/'result.json')
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--run',default='course_v1')
+    args=parser.parse_args()
+    dest=OUT/args.run
+    freeze(dest,dict(versions=list(ARMS),lanes=LIMITS,seed=SEED),['navigation_course.py','h5_course.py'])
+    torch.set_num_threads(1)
+    require_java8()
+    ensure_display()
+    env=SurviveDayWrapper(NavCourse(SEED,resolution=(512,512)).make(),action_repeat=1,strip_reward=True)
+    try:
+        for lane in LIMITS:
+            for arm in ARMS:
+                folder=dest/f'{lane}_{arm}'
+                if not (folder/'result.json').exists():
+                    trial(env,lane,arm,folder)
+    finally:
+        env.close()
