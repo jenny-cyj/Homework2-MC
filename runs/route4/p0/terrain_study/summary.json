@@ -1,0 +1,62 @@
+{
+  "regression": {
+    "control_day_guard": {
+      "n": 4,
+      "completed": 3,
+      "median_ticks": 23956.0,
+      "mean_score": 81.25,
+      "log3_tick": 3,
+      "tools": 3,
+      "attacks": 2,
+      "meat": 2,
+      "meals": 0,
+      "timely_seal": 1,
+      "inside_end": 1,
+      "died": 1
+    },
+    "control_day_terrain": {
+      "n": 4,
+      "completed": 4,
+      "median_ticks": 23946.0,
+      "mean_score": 100.0,
+      "log3_tick": 4,
+      "tools": 4,
+      "attacks": 3,
+      "meat": 3,
+      "meals": 0,
+      "timely_seal": 4,
+      "inside_end": 4,
+      "died": 0
+    }
+  },
+  "new": {
+    "control_day_guard": {
+      "n": 4,
+      "completed": 3,
+      "median_ticks": 23956.5,
+      "mean_score": 80.0,
+      "log3_tick": 4,
+      "tools": 4,
+      "attacks": 3,
+      "meat": 3,
+      "meals": 1,
+      "timely_seal": 4,
+      "inside_end": 4,
+      "died": 1
+    },
+    "control_day_terrain": {
+      "n": 4,
+      "completed": 3,
+      "median_ticks": 23965.0,
+      "mean_score": 72.5,
+      "log3_tick": 3,
+      "tools": 3,
+      "attacks": 2,
+      "meat": 2,
+      "meals": 0,
+      "timely_seal": 2,
+      "inside_end": 2,
+      "died": 1
+    }
+  }
+}

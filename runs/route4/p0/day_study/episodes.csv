@@ -1,0 +1,6 @@
+﻿model,guard_tick,risk,task,seed,score,success,ticks,life,min_life,food,log,crafting_table,wooden_sword,wooden_pickaxe,meat,attacks,meals,hunt,site,dig,seal,depth,longest,inside_end,cause
+control_day,,,nightfall,8205,100.0,True,16000,20.0,20.0,20.0,4,1,1,1,0,0,0,656,2920,3024,3136,8.0,12864,True,
+control_day,1120,damage,nightfall,8207,100.0,True,16000,20.0,16.0,20.0,3,1,1,1,3,6,0,536,4104,4192,4288,4.0,11712,True,
+control_day,,,survive_day,8205,100.0,True,23839,20.0,20.0,20.0,3,1,1,1,3,5,0,640,2440,2528,2608,4.0,21231,True,
+control_day,3016,damage,survive_day,8207,10.0,False,5730,0.0,0.0,17.0,3,1,1,1,0,3,0,616,5592,5696,,2.0,0,False,cave
+control_day_guard,,,survive_day,8207,100.0,True,23974,20.0,20.0,20.0,3,1,1,1,2,5,0,616,1536,1624,1704,4.0,22270,True,

@@ -1,0 +1,35 @@
+{
+  "games": 12,
+  "completed": 11,
+  "median_ticks": 23982.0,
+  "mean_score": 93.75,
+  "perfect": 9,
+  "stop_reasons": {
+    "damage": 2,
+    "bank": 8,
+    "meat": 2
+  },
+  "deaths": {
+    "cave": 1
+  },
+  "skills": {
+    "dist32_tick": 10,
+    "log1_tick": 11,
+    "log3_tick": 11,
+    "table_tick": 11,
+    "table_placed": 11,
+    "wooden_sword": 11,
+    "wooden_pickaxe": 11,
+    "tools": 11,
+    "wielded": 11,
+    "attacks": 3,
+    "meat": 3,
+    "food_window": 0,
+    "meals": 0,
+    "timely_seal": 9,
+    "inside_end": 9,
+    "fed": 11,
+    "risk": 2
+  },
+  "early_wood": 11
+}

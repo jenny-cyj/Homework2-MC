@@ -1,0 +1,118 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>树干定位对照 · 路线四</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif;color:#1b342e;background:#f5f6ef;margin:0}
+main{max-width:1100px;margin:0 auto;padding:24px}h1{font-size:clamp(22px,4vw,32px);margin:0 0 10px}h2{font-size:19px;margin:22px 0 6px}
+p{margin:5px 0;color:#4d655f}button,select{font:inherit;border:1px solid #b3c6ba;border-radius:8px;background:white;color:inherit;cursor:pointer;padding:6px 12px}
+button.active{background:#125e50;color:white}button:hover{border-color:#125e50}button:disabled{opacity:.4}
+.flex{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+table{border-collapse:collapse;background:white;border-radius:12px;overflow:hidden;font-variant-numeric:tabular-nums;width:100%;white-space:nowrap}
+th,td{padding:10px 14px;text-align:center}th{background:#dce9dd}td:first-child{text-align:left;font-weight:bold}tr+tr{border-top:1px solid #e0e9de}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}article{background:#fff;border-radius:12px;padding:12px}
+canvas{display:block;width:100%;aspect-ratio:1;background:#132f28;border-radius:6px}b{font-weight:650}
+.bar{display:flex;justify-content:space-between;margin:0 0 8px;gap:8px;flex-wrap:wrap}.ok{color:#176248}.err{color:#af4328}
+input[type=range]{accent-color:#125e50;min-width:130px;flex:1}small{color:#546862}a{color:#125e50}
+@media(max-width:600px){main{padding:10px}.grid{gap:6px}article{padding:6px}td,th{padding:7px}.bar{font-size:14px}p,small{font-size:13px}}
+</style>
+<main><h1>树干定位对照</h1>
+<p>同一帧，两个模型各选一个目标。判断的是准星应该往哪里移。</p>
+<div class="flex"><button id="val">示范验证图 · 60 帧</button><button id="field">采木回放 · 60 帧</button>
+<label>YOLO 门槛 <select id="conf"><option>0.10</option><option selected>0.25</option><option>0.40</option><option>0.50</option><option>0.65</option></select></label>
+<label><input type="checkbox" id="strict"> 严格按原框计分</label></div>
+<div style="overflow:auto"><table><thead><tr><th>模型</th><th>有标注命中</th><th>选错</th><th>漏检</th><th>无标注误报</th><th>单帧 CPU 中位</th></tr></thead><tbody id="stats"></tbody></table></div>
+<div class="flex"><select id="mode"><option value="all">全部画面</option><option value="diff">结论不同</option><option value="cnn">只有 CNN 正确</option><option value="yolo">只有 YOLO 正确</option><option value="bad">两者都错</option><option value="blank">无树干标注</option></select>
+<button id="prev">←</button><b id="pos"></b><button id="next">→</button>
+<input type="range" id="slide" min="0" value="0" aria-label="选择画面">
+<label><input id="mark" type="checkbox" checked> 人工标注</label></div>
+<div class="grid"><article><div class="bar"><b>CNN</b><b id="cnnTitle"></b></div><canvas id="cnn" width="512" height="512"></canvas></article>
+<article><div class="bar"><b>YOLOv8n</b><b id="yoloTitle"></b></div><canvas id="yolo" width="512" height="512"></canvas></article></div>
+<p id="source"></p><small>青色框为人工标注，黄色十字为预测中心，虚线为模型估算的目标范围。可用键盘左右键切换。</small>
+<h2>如何读这组结果</h2>
+<p>有树干标注时，中心落在任一标注框内算命中，落在框外算选错，没有输出算漏检。默认把每条边向外扩展画面宽度的 1/36，和原 CNN 校验一致。未标注的小树可能被计为误报。两边的置信度含义不同，不能直接比较数值。</p>
+<p>输入均为 512×512 的 RGB 画面。CNN 内部缩到 256，YOLOv8n 用 512，默认置信度门槛 0.25。其他门槛用于探索，不改变耗时统计。CPU 单线程预热后以 120 帧各跑 3 遍，包含预处理和选目标。回放来自导航版控制器的 6 张开发图，每图 10 帧。离线定位结果不能直接推算采木成功率。</p>
+<p><a href="metrics.json">指标明细</a> · <a href="predictions.json">逐帧输出</a></p>
+</main><script>
+const M=/*METRICS*/, data=/*DATA*/, $=id=>document.getElementById(id);
+const labels={hit:'命中',wrong:'选错',miss:'漏检',false:'误报',negative:'正确拒绝'};
+let split='val',rows=[],idx=0,version=0;
+function result(r,k){return r[k+($('strict').checked?'_strict':'_result')]}
+function ok(t){return t==='hit'||t==='negative'}
+function frac(a,n){return a+'/'+n+' · '+(100*a/n).toFixed(1)+'%'}
+function updateThreshold(){
+ const threshold=Number($('conf').value)
+ for(const r of data){
+  let top=null,score=0
+  for(const b of r.candidates){
+   const [u,v,w,h,c]=b
+   if(c<threshold)continue
+   const weight=c*Math.min(1,Math.sqrt(w*h*4096/280))/(1+4*Math.abs(u-.5)+1.5*Math.abs(v-.5))
+   if(weight>score){top=b;score=weight}
+  }
+  r.yolo=top
+  for(const [k,m] of [['_strict',0],['_result',r.margin]]){
+   let t='negative'
+   if(!top)t=r.boxes.length?'miss':'negative'
+   else if(!r.boxes.length)t='false'
+   else {
+    const x=Math.floor(top[0]*r.size),y=Math.floor(top[1]*r.size)
+    t=r.boxes.some(([l,a,b,d])=>x>=l-m&&x<=b+m&&y>=a-m&&y<=d+m)?'hit':'wrong'
+   }
+   r['yolo'+k]=t
+  }
+ }
+ for(const key of ['val','field'])for(const metric of ['yolo_result','yolo_strict']){
+  const counts={}
+  for(const r of data.filter(t=>t.split===key))counts[r[metric]]=(counts[r[metric]]||0)+1
+  M[key][metric].counts=counts
+ }
+ refresh(false)
+}
+$('conf').onchange=updateThreshold
+function refresh(reset=true){
+ for(const k of ['field','val']) $(k).classList.toggle('active',split===k)
+ $('stats').innerHTML=['cnn','yolo'].map(k=>{
+ const s=result(M[split],k),c=s.counts
+ return '<tr><td>'+(k==='cnn'?'CNN':'YOLOv8n')+'</td><td>'+frac(c.hit||0,s.positive)+'</td><td>'+(c.wrong||0)+'</td><td>'+(c.miss||0)+'</td><td>'+frac(c.false||0,s.negative)+'</td><td>'+M.cpu[k].median_ms.toFixed(1)+' ms</td></tr>'
+ }).join('')
+ const selected=rows[idx]
+ rows=data.filter(r=>{
+ if(r.split!==split)return false
+ const a=result(r,'cnn'),b=result(r,'yolo')
+ return {all:true,diff:a!==b,cnn:ok(a)&&!ok(b),yolo:!ok(a)&&ok(b),bad:!ok(a)&&!ok(b),blank:!r.boxes.length}[$('mode').value]
+ })
+ $('slide').max=Math.max(0,rows.length-1)
+ show(reset?0:Math.max(0,rows.indexOf(selected)))
+}
+function show(i){
+ const id=++version,n=rows.length
+ idx=n?(i+n)%n:0;$('slide').value=idx;$('pos').textContent=(n?idx+1:0)+' / '+n
+ for(const el of ['prev','next','slide'])$(el).disabled=n<2
+ const r=rows[idx]
+ $('source').textContent=r?'编号 '+r.i+'　'+r.src:'此筛选下没有画面'
+ for(const k of ['cnn','yolo']){$(k).getContext('2d').clearRect(0,0,512,512);$(k+'Title').textContent=''}
+ if(!r)return
+ const img=new Image()
+ img.onload=()=>{
+ if(version!==id)return
+ for(const k of ['cnn','yolo']){
+ const ctx=$(k).getContext('2d'),t=r[k],v=result(r,k),title=$(k+'Title')
+ title.textContent=labels[v]+(t?' · '+t[4].toFixed(2):'');title.className=ok(v)?'ok':'err'
+ ctx.drawImage(img,0,0)
+ ctx.strokeStyle='#36ffe5';ctx.lineWidth=2
+ if($('mark').checked)for(const [x,y,u,w] of r.boxes){const scale=512/r.size;ctx.strokeRect(x*scale,y*scale,(u+1-x)*scale,(w+1-y)*scale)}
+ if(!t)continue
+ const [x,y,w,h]=t.slice(0,4).map(z=>z*512)
+ ctx.strokeStyle='#ffd354';ctx.setLineDash([6,4]);ctx.strokeRect(x-w/2,y-h/2,w,h);ctx.setLineDash([])
+ ctx.beginPath();ctx.moveTo(x-11,y);ctx.lineTo(x+11,y);ctx.moveTo(x,y-11);ctx.lineTo(x,y+11)
+ ctx.strokeStyle='#111';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='#ffdd49';ctx.lineWidth=3;ctx.stroke()
+ }
+ }
+ img.src=r.file
+}
+for(const k of ['field','val']) $(k).onclick=()=>{split=k;refresh()}
+$('strict').onchange=()=>refresh(false);$('mode').onchange=()=>refresh();$('mark').onchange=()=>show(idx)
+$('prev').onclick=()=>show(idx-1);$('next').onclick=()=>show(idx+1);$('slide').oninput=e=>show(+e.target.value)
+document.onkeydown=e=>{if(['SELECT','INPUT'].includes(e.target.tagName))return;if(e.key==='ArrowRight')show(idx+1);if(e.key==='ArrowLeft')show(idx-1)}
+refresh()
+</script></html>
