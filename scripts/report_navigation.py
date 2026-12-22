@@ -1,0 +1,168 @@
+"""Audit the frozen navigation runs and write local, browser-readable sampled replays."""
+import argparse
+import csv
+from hashlib import sha256
+import json
+from pathlib import Path
+from collections import Counter
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = ROOT/'runs/route4/nav'
+
+
+def read(path):
+    return json.loads(path.read_text())
+
+
+def check(value, detail):
+    if not value:
+        raise ValueError(detail)
+
+
+def check_plan(folder):
+    plan = read(folder/'plan.json')
+    check(plan['repeat']==1 and plan['resolution']==512, folder)
+    for name, digest in plan['files'].items():
+        check(sha256((ROOT/name).read_bytes()).hexdigest()==digest, f'Version mismatch: {name}')
+    return plan
+
+
+def timeline(folder, rows, ticks, course, verify):
+    t = 0
+    frames = []
+    for row in rows:
+        check(row['t']==t and row['planned']>0, (folder, t))
+        if course or row.get('frame'):
+            frames.append(dict(t=t, stage=row['stage'], phase=row['phase'], action=row['macro'],
+                               goal=(row['goal'] or {}).get('skill'), reason=row['hazard'] or
+                               row['probe'].get('reason') or (row['stride'] or {}).get('reason'),
+                               hp=row['life'], food=row['food'], air=row['air'], meat=row['meat']))
+        t += row['planned']
+    check(rows and rows[-1]['t']<ticks<=t and frames and frames[0]['t']==0, folder)
+    frames.append(dict(t=ticks, stage='结束', phase='', action=''))
+    for f in frames:
+        path = folder/f"{f['t']}.png"
+        check(path.is_file(), path)
+        if verify:
+            from PIL import Image
+            with Image.open(path) as im:
+                check(im.size==(512,512), path)
+                im.verify()
+    return frames
+
+
+def day_result(folder, v, seed, output, verify):
+    d = read(folder/'result.json')
+    rows = [json.loads(line) for line in (folder/'decisions.jsonl').read_text().splitlines()]
+    t = d['ticks']
+    check((v,seed)==(d['version'],d['seed']), folder)
+    check(d['success']==d['completed']==bool(t>=23800 and d['alive']), folder)
+    check(sum(d['stage_counts'].values())==len(rows), folder)
+    check(rows[0]['t']==0 and all(not rows[0][k] for k in
+          ('log','wooden_pickaxe','wooden_sword','crafting_table','meat')), folder)
+    points = dict(log1=5, table=5, shelter=10, t6000=10, t12000=15, t18000=20, t24000=25, fed=10)
+    ms = d['milestones']
+    check(d['score']==sum(points[k] for k in ms) and all(0<=i<=t for i in ms.values()), folder)
+    for tick in (6000,12000,18000,24000):
+        check((f't{tick}' in ms)==(min(tick,23800)<t or (min(tick,23800)==t and d['alive'])), folder)
+    first = {}
+    for r in rows:
+        first.setdefault(r['stage'],r['t'])
+    start = [rows[0][key] for key in ('x','y','z','yaw','pitch')]
+    check(start[:3]==d['spawn'],folder)
+    out = dict(seed=seed, version=v, start=start, ticks=t, complete=d['completed'], score=d['score'],
+               hp=d['life'], min_hp=d['min_hp'], food=d['food'], logs=d['collected'].get('log',0),
+               tools=next((r['t'] for r in rows if r['wooden_pickaxe'] and r['wooden_sword']),None),
+               attack=sum(r['macro']=='attack' and r['stage']=='hunt' for r in rows),
+               meat=d['collected'].get('meat',0), ate=d['events'].get('ate',0),
+               shelter=ms.get('shelter'), reason=d['reason'],
+               probes=sum(r['probe'].get('event')=='start' for r in rows),
+               scan_segments=sum(r['phase']=='route_scan' and (not i or rows[i-1]['phase']!='route_scan')
+                                 for i,r in enumerate(rows)))
+    output.append(out)
+    return dict(out, directory=str(folder.relative_to(BASE)), stages=first, milestones=ms,
+                frames=timeline(folder,rows,t,False,verify), spawn=d['spawn'])
+
+
+def course_result(folder, v, lane, limit, output, verify):
+    d = read(folder/'result.json')
+    check((v,lane)==(d['version'],d['lane']) and 0<d['elapsed']<=limit,folder)
+    if lane in ('water','lava'):
+        ok = d['elapsed']==limit and d['min_life']==20 and d['min_y']>=63.95 and d['min_air']==300
+    elif lane in ('cow','sheep','pickup'):
+        ok = d['meat']>0
+    elif lane=='wood':
+        ok = d['log']>0
+    elif lane=='wade':
+        ok = d['end'][2]>3.35 and 63<=d['end'][1]<63.02
+    else:
+        ok = d['end'][2]>=2.4 and (lane.startswith('canopy') or d['end'][1]>=65)
+    check(ok==d['passed'],folder)
+    rows = d['rows']
+    out = {k:d[k] for k in ('lane','version','passed','elapsed','meat','log','min_y','min_life','min_air','phase')}
+    out.update(attacks=sum(r['attack'] for r in rows), jumps=sum(r['jump'] for r in rows))
+    output.append(out)
+    return dict(out, directory=str(folder.relative_to(BASE)), start=d['start'],
+                frames=timeline(folder,rows,d['elapsed'],True,verify))
+
+
+def write_table(name, rows):
+    if rows:
+        with (BASE/name).open('w',newline='') as f:
+            writer = csv.DictWriter(f,fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+
+
+def report(day, course, ablation, partial=False, verify=False):
+    days, courses = [], []
+    data = {}
+    dp, cp = check_plan(day), check_plan(course)
+    plans = [(day, dp)]
+    if not partial or (ablation/'plan.json').exists():
+        plans.append((ablation,check_plan(ablation)))
+    episodes = [(seed,v,root) for root,p in plans for v,seed in p['episodes']]
+    episodes.sort(key=lambda item: (item[0]!=dp['episodes'][0][1],item[0],
+                                    ['guard','N1','N1+B'].index(item[1])))
+    starts = {}
+    for seed,v,root in episodes:
+        folder = root/f'{v}_{seed}'
+        if partial and not (folder/'result.json').exists():
+            continue
+        result = day_result(folder,v,seed,days,verify)
+        data[folder.name] = result
+    counts = Counter((d['seed'],tuple(d['start'])) for d in days)
+    for d in days:
+        # MineRL can change player placement on a fresh reset with the same seed.
+        d['same_start'] = counts[d['seed'],tuple(d['start'])]>1
+        data[f"{d['version']}_{d['seed']}"]['same_start'] = d['same_start']
+    for lane,limit in cp['lanes'].items():
+        for v in cp['versions']:
+            folder = course/f'{lane}_{v}'
+            if partial and not (folder/'result.json').exists():
+                continue
+            result = course_result(folder,v,lane,limit,courses,verify)
+            check(result['start']==starts.setdefault(lane,result['start']),folder)
+            data[folder.name] = result
+    # Only replace the visible page once all completed runs pass the checks.
+    page = Path(__file__).with_name('navigation_view.html').read_text()
+    payload = dict(day=[[v,seed] for seed,v,_ in episodes],
+                   arms=cp['versions'],lanes=list(cp['lanes']),trials=data)
+    encoded = json.dumps(payload,separators=(',',':')).replace('<',r'\u003c')
+    tmp = BASE/'index.tmp'
+    tmp.write_text(page.replace('/*DATA*/',encoded))
+    write_table('day.csv',days)
+    write_table('course.csv',courses)
+    tmp.replace(BASE/'index.html')
+    print(len(days),'days,',len(courses),'trials,',sum(len(r['frames']) for r in data.values()),'frames')
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--day',default='day_v1')
+    p.add_argument('--course',default='course_v1')
+    p.add_argument('--ablation',default='ablation_v1')
+    p.add_argument('--partial',action='store_true',help='show finished cases only')
+    p.add_argument('--verify',action='store_true',help='check PNG size and integrity')
+    a=p.parse_args()
+    report(BASE/a.day,BASE/a.course,BASE/a.ablation,a.partial,a.verify)
