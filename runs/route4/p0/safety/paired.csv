@@ -1,0 +1,9 @@
+﻿seed,version,spawn,ticks,death,min_hp,min_air,sword_pick,hunt_steps,track_steps,attacks,meat,reversals,repeated,checks,wet_sites,lava,ledge,shelter,stop,replay
+193701,guard,"808.5,69.0,723.5",1272,False,20.0,300.0,True,31,1,0,0,5,5,7,0,0,0,1112,bank,guard/replays/prefix_193701.html
+193701,safety,"806.5,69.0,721.5",2672,False,18.0,300.0,True,170,2,0,0,0,4,10,2,0,0,2512,no_safe_path,safety/replays/prefix_193701.html
+193702,guard,"-238.5,82.0,242.5",1920,False,17.0,300.0,True,76,11,0,0,0,0,0,0,0,0,1760,damage,guard/replays/prefix_193702.html
+193702,safety,"-240.5,77.0,242.5",3600,False,18.0,300.0,True,341,74,5,0,0,0,5,0,0,3,,,safety/replays/prefix_193702.html
+193703,guard,"-228.5,70.0,222.5",3240,False,20.0,300.0,True,235,83,14,2,0,0,0,0,0,0,3080,site,guard/replays/prefix_193703.html
+193703,safety,"-225.5,70.0,222.5",3600,False,19.0,300.0,True,348,72,6,2,0,0,6,0,0,6,3536,site,safety/replays/prefix_193703.html
+193704,guard,"70.5,62.0,244.5",3376,False,20.0,300.0,True,28,0,0,0,5,5,6,0,0,0,3216,bank,guard/replays/prefix_193704.html
+193704,safety,"71.5,63.0,245.5",3600,False,20.0,300.0,True,300,62,0,0,0,0,5,0,0,0,,,safety/replays/prefix_193704.html

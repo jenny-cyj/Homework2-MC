@@ -1,0 +1,15 @@
+﻿version,seed,reversals,bank,bank_frames,central_water,forward_frames,lava_ticks,ledge_ticks,dig,y,old_water,new_wet
+guard,193501,0,0,0,0,7,[],[],1304,70.0,False,False
+guard,193502,3,6,0,0,7,[],[],1704,61.0,True,True
+guard,193503,5,8,0,0,12,[],[4504],5080,61.0,False,True
+guard,193504,8,11,3,3,8,[],[],1712,69.0,False,True
+guard,193505,0,0,0,0,13,[],[],1792,70.0,False,False
+guard,193506,0,0,0,0,2,[],[928],992,64.0,False,False
+guard,193507,5,7,0,0,23,[],[],2592,67.0,False,True
+guard,193508,5,7,2,2,6,[],[],1328,64.0,False,True
+guard,193509,0,0,0,0,18,[],[],3272,64.0,False,False
+guard,193510,5,6,0,0,12,[],[],1760,63.0,False,True
+guard,193511,5,10,2,2,4,[],[],1112,64.0,False,True
+guard,193512,5,6,2,2,0,[],[],2696,63.0,False,True
+terrain,193603,0,1,0,0,32,[],[],4880,63.0,False,True
+dry,193603,0,0,0,0,5,"[2368, 2416]",[],,,,

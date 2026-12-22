@@ -1,0 +1,23 @@
+{
+  "seed": 193701,
+  "version": "memory",
+  "spawn": "808.5,69.0,723.5",
+  "ticks": 3600,
+  "death": false,
+  "min_hp": 18.0,
+  "min_air": 300.0,
+  "sword_pick": true,
+  "hunt_steps": 291,
+  "track_steps": 67,
+  "attacks": 3,
+  "meat": 2,
+  "reversals": 0,
+  "repeated": 0,
+  "checks": 13,
+  "wet_sites": 17,
+  "lava": 0,
+  "ledge": 2,
+  "shelter": "",
+  "stop": "site",
+  "replay": "memory/replays/prefix_193701.html"
+}
