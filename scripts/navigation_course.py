@@ -19,6 +19,12 @@ LIMITS = dict(step=80,step_high=80,canopy_near=80,canopy=80,
 SEED=90410
 
 
+def platform_ready(pov):
+    # Sky and fog can have visible texture before the ground loads.
+    r,g,b=pov[360:].astype('int16').transpose(2,0,1)
+    return ((g>r+10)&(g>b+10)).mean()>.5
+
+
 def cuboid(x,y,z,x2,y2,z2,kind):
     return (f'<DrawCuboid x1="{x}" y1="{y}" z1="{z}" x2="{x2}" '
             f'y2="{y2}" z2="{z2}" type="{kind}"/>')
@@ -87,7 +93,7 @@ def trial(env, lane, version, folder):
             warmup+=1
     if lane in PREY:
         # Wait for the grass platform to render, without conditioning on the detector.
-        while obs['pov'][300:].std(axis=(0,1)).mean()<1:
+        while not platform_ready(obs['pov']):
             if warmup>=50:
                 raise RuntimeError(f'{lane}: sky-only observation at reset')
             obs,_,done,_=env.step(env.action_space.no_op())
