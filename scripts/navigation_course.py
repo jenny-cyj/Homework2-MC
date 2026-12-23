@@ -74,6 +74,16 @@ def trial(env, lane, version, folder):
             cmd['equip']='wooden_sword'
         obs,_,done,_=env.step(cmd)
         assert not done
+    # MineRL may return only sky at the first reset while loading the arena.
+    # Do not score wandering over the finish line without seeing the marker.
+    warmup=10
+    if lane.startswith(('step','canopy')):
+        while not Marker().candidates(obs['pov'],.16):
+            if warmup>=50:
+                raise RuntimeError(f'{lane}: missing marker at reset')
+            obs,_,done,_=env.step(env.action_space.no_op())
+            assert not done
+            warmup+=1
     s=snapshot(obs)
     assert not s['meat'] and abs(s['x']-.5)<.1 and abs(s['z']-.5)<.1
     if lane=='wade':
@@ -137,7 +147,7 @@ def trial(env, lane, version, folder):
         if done or passed or agent.retired:
             break
     save_frame(folder,t+1,obs)
-    out=dict(version=version,lane=lane,elapsed=t+1,passed=bool(passed),min_life=low,
+    out=dict(version=version,lane=lane,warmup=warmup,elapsed=t+1,passed=bool(passed),min_life=low,
              min_air=air,min_y=min_y,meat=s['meat'],log=s['log'],start=start,
              end=[s[k] for k in ('x','y','z','yaw','pitch','hand')],phase=agent.phase)
     print('end',out,flush=True)
