@@ -176,7 +176,7 @@ class WoodlandV4(WoodlandV3):
         turn = steer(angle(self.heading-s['yaw']))
         if turn:
             return turn
-        if s['y'] >= 76 and exposed_drop(pov):
+        if not getattr(self, 'external_navigation', False) and s['y'] >= 76 and exposed_drop(pov):
             return self.recover(s)
         self.phase = 'approach'
         self.approach_from = s['x'], s['z']

@@ -86,6 +86,8 @@ class SafetyDay(GuardedDayController):
             self.dig_tries = self.seal_tries = 0
             self.inland = 5
         action = super().decide(pov, s)
+        if self.external_navigation:
+            return action
         if self.stage == 'wood' and action in MOVES:
             view = GroundView(pov)
             if view.lava():

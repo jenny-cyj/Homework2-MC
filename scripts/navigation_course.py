@@ -72,7 +72,7 @@ class Empty:
         return []
 
 
-def trial(env, lane, version, folder):
+def trial(env, lane, version, folder, *, marker=False):
     env.task.lane=lane
     obs=env.reset()
     for i in range(10):
@@ -84,7 +84,8 @@ def trial(env, lane, version, folder):
     # MineRL may return only sky at the first reset while loading the arena.
     # Do not score wandering over the finish line without seeing the marker.
     warmup=10
-    if lane.startswith(('step','canopy')):
+    marker = marker or lane.startswith(('step','canopy'))
+    if marker:
         while not Marker().candidates(obs['pov'],.16):
             if warmup>=50:
                 raise RuntimeError(f'{lane}: missing marker at reset')
@@ -107,7 +108,7 @@ def trial(env, lane, version, folder):
     if lane=='wood' or lane in PREY:
         agent=build(version)
     else:
-        detector=Marker() if lane.startswith(('step','canopy')) else Empty()
+        detector=Marker() if marker else Empty()
         agent=ARMS[version](None, detector)
     # Align the starting skill clock including H5.1. No terrain descriptors
     # or entity state are passed to the controller during the rollout.

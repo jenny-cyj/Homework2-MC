@@ -404,6 +404,10 @@ class NavigationDay(LookDownDay):
         return 'look_level' if abs(p.pitch) > 3 else 'turn_right_big'
 
     def _escape_route(self, p, view, wide):
+        return self._escape_observed(p, view.lava(), wide or view.water_path(),
+                                     max(fraction(view,.52,.98), landing_water(view,p.pitch,1.75)))
+
+    def _escape_observed(self, p, hot, wet, landing):
         r = self.rescue
         self.phase = 'route_scan'
         self.nav_log.update(reason=r['reason'], event='scan', attempt=r['attempts'])
@@ -439,7 +443,7 @@ class NavigationDay(LookDownDay):
                 return 'turn_right' if delta > 0 else 'turn_left'
             return 'turn_right_big' if delta > 0 else 'turn_left_big'
 
-        if view.lava() or (abs(p.pitch) <= 3 and p.score is None):
+        if hot or (abs(p.pitch) <= 3 and p.score is None):
             return self._retry(p)
         if r['steps'] >= 3 and p.distance(r['start_move']) < .6:
             return self._retry(p)
@@ -449,11 +453,10 @@ class NavigationDay(LookDownDay):
         if not p.swimming:
             # Inspect the narrow route between side water before committing.
             # Walking keeps the escape controllable. Never jump a dry gap here.
-            if p.pitch < 27 and (wide or view.water_path() or p.pitch > 3):
+            if p.pitch < 27 and (wet or p.pitch > 3):
                 self.nav_log['event'] = 'check_lane'
                 return 'look_down'
-            if p.pitch >= 27 and (fraction(view,.52,.98) > .08 or
-                                  landing_water(view,p.pitch,1.75) > .08):
+            if p.pitch >= 27 and landing > .08:
                 return self._retry(p)
         elif abs(p.pitch) > 3:
             return 'look_level'

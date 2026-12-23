@@ -33,6 +33,15 @@ class RuleMotion:
         self.slow = self.until = 0
 
     def plan(self, goal, pov, s):
+        def clear(side):
+            mid = pov.shape[1]//2
+            return side_clear(pov[:,:mid] if side=='left' else pov[:,mid:], s)
+
+        view = GroundView(pov)
+        return self.propose(goal, s, clear, view.turn, view.danger(pov,s))
+
+    def propose(self, goal, s, clear, turn, danger=None):
+        """Motion without image access. N2 handles forward hazards separately."""
         key = (goal.skill, goal.lock)
         x,z,t = s['x'],s['z'],s['ticks']
         if self.key != key:
@@ -46,23 +55,19 @@ class RuleMotion:
                 self.slow = self.slow+1 if math.hypot(x-a,z-b) < limit else 0
                 self.origin = None
         self.key = key
-        view = GroundView(pov)
-        danger = view.danger(pov,s)
         if danger:
-            return Stride('look_level' if danger=='blind' else view.turn(), reason=danger)
+            return Stride('look_level' if danger=='blind' else turn(), reason=danger)
         if self.slow >= 3:
             return Stride('turn_left_big' if goal.offset < 0 else 'turn_right_big', reason='blocked')
         if self.slow >= 2 and not self.diagonal and abs(s['pitch']) <= 12:
             self.diagonal = 'left' if goal.offset < 0 else 'right'
             self.until = t+8
         if self.diagonal and t < self.until and abs(s['pitch']) <= 12:
-            mid = pov.shape[1]//2
             for side in (self.diagonal, 'right' if self.diagonal=='left' else 'left'):
-                sector = pov[:,:mid] if side=='left' else pov[:,mid:]
-                if side_clear(sector,s):
+                if clear(side):
                     self.diagonal = side
                     return Stride('forward_jump',side,'flank')
-            return Stride(view.turn(), reason='unsafe_side')
+            return Stride(turn(), reason='unsafe_side')
         if self.slow:
             return Stride('forward_jump',reason='step')
         if goal.elevated or goal.far:

@@ -7,6 +7,7 @@ from mc_rl.woodland_v6 import WoodlandV6
 
 
 class DayController(Forager):
+    external_navigation = False
     WOOD_LIMIT = 4000
     RETURN_AT = 8000
 
@@ -77,7 +78,7 @@ class DayController(Forager):
             self.best_distance = s['dist']
         self.stage = 'hunt'
         action = Hunter.decide(self, pov, s)
-        if action in ('forward', 'forward_jump') and abs(s['pitch']) <= 12:
+        if not self.external_navigation and action in ('forward', 'forward_jump') and abs(s['pitch']) <= 12:
             if water_ahead(pov) or (s['y'] >= 76 and exposed_drop(pov)):
                 # At a shore abandon the target instead of chasing it into water.
                 self.forget()

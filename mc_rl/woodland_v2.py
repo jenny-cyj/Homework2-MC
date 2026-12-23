@@ -60,7 +60,8 @@ class WoodlandV2(Woodland):
             self.phase = "swim"
             return "forward_jump"
 
-        high_edge = (s["air"] >= 292 and s["y"] >= 76 and abs(s["pitch"]) < 10
+        high_edge = (not getattr(self, "external_navigation", False) and
+                     s["air"] >= 292 and s["y"] >= 76 and abs(s["pitch"]) < 10
                      and exposed_drop(pov))
         # Two short detours can cancel each other in a corner. Count time
         # since a distance record, including turns. Take a wider exit after
