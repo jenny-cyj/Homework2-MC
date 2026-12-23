@@ -1,6 +1,7 @@
 """N2: hazard severity is independent of the skill and of lock management."""
 import math
 from collections import deque
+from functools import partial
 
 from mc_rl.day_navigation import MOVES, Step, stuck_reason
 from mc_rl.focus import FocusedAim
@@ -18,6 +19,8 @@ def grade(terrain, pose):
         return 'block', 'blind'
     if terrain.path or terrain.wide or terrain.landing > .10:
         return 'block', 'water'
+    if terrain.open_below:
+        return 'block', 'ledge'
     if abs(pose.pitch) <= 12:
         if terrain.edge or (pose.y >= 67 and terrain.detail > .395):
             return 'block', 'ledge'
@@ -169,3 +172,8 @@ class GradedAgent(TimedNavigation):
             if self.shift:
                 commands = [dict(c, **{self.shift:1}) for c in commands]
         return commands
+
+
+class RGBNavigation(GradedAgent):
+    """N2 control with the experimental RGB water and sky distinction."""
+    sensor = staticmethod(partial(observe, rgb=True))

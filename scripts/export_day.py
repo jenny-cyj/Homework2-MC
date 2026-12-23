@@ -26,7 +26,7 @@ def export(checkpoint, name, threshold):
     path.parent.mkdir(exist_ok=True)
     temp = path.with_suffix('.tmp')
     torch.jit.save(script, str(temp))
-    detector = DayVision(temp)
+    detector = DayVision(temp, device='cpu')
     # Separate reference instance to avoid relying on modified export flags.
     reference = YoloTrunk(checkpoint)
     reference.candidates(np.zeros((512, 512, 3), dtype=np.uint8))

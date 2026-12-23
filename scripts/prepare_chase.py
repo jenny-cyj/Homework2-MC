@@ -12,7 +12,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from mc_rl.chase_features import ACTIONS, FEATURES, chase_features
-from mc_rl.day_vision import DayVision, decode
+from mc_rl.day_vision import DayVision
 from mc_rl.features import VECTOR_NAMES
 from mc_rl.hunter import choose_prey
 from mc_rl.macros import MACROS
@@ -21,17 +21,6 @@ from mc_rl.prey_guard import GuardedPrey
 READY = ROOT/'runs/teacher_v2/ready'
 OUT = ROOT/'runs/route4/p0/safety/chase'
 WEIGHT = ROOT/'weights/prey.torchscript'
-
-
-class CudaVision:
-    # Optional offline acceleration; match the CPU preprocessing and NMS.
-    def __init__(self):
-        self.model = torch.jit.load(str(WEIGHT),map_location='cuda').eval()
-
-    @torch.inference_mode()
-    def candidates(self, pov, threshold):
-        t = torch.from_numpy(np.ascontiguousarray(pov.transpose(2,0,1)))
-        return decode(self.model(t.cuda().unsqueeze(0).float()/255)[0].cpu().numpy(),threshold)
 
 
 def prepare(manifest, split, detector):
@@ -100,7 +89,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cuda',action='store_true')
     args = parser.parse_args()
-    detector=GuardedPrey(CudaVision() if args.cuda else DayVision(WEIGHT))
+    detector=GuardedPrey(DayVision(WEIGHT, device='cuda' if args.cuda else 'cpu'))
     summary={s:prepare(manifest,s,detector) for s in ('train','val')}
     assert not set(summary['train']['maps']).intersection(summary['val']['maps'])
     summary['device']='cuda' if args.cuda else 'cpu'

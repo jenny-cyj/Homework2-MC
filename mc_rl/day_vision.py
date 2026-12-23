@@ -1,4 +1,7 @@
-"""CPU inference for fixed 512-square, single-class YOLO exports."""
+"""CUDA or CPU inference for fixed 512-square, single-class YOLO exports."""
+import os
+import warnings
+
 import numpy as np
 import torch
 
@@ -25,13 +28,46 @@ def decode(pred, threshold):
 
 
 class DayVision:
-    def __init__(self, path):
-        self.model = torch.jit.load(str(path), map_location='cpu').eval()
+    """Load once. An explicit device overrides MC_YOLO_DEVICE (default auto)."""
+
+    def __init__(self, path, device=None):
+        self.path = str(path)
+        requested = os.environ.get('MC_YOLO_DEVICE', 'auto') if device is None else device
+        self.auto = requested == 'auto'
+        if self.auto:
+            requested = 'cuda' if torch.cuda.is_available() else 'cpu'
+        self.device = torch.device(requested)
+        if self.device.type not in ('cuda', 'cpu'):
+            raise ValueError('YOLO device must be auto, cpu, cuda or cuda:N')
+        try:
+            self.model = self._load()
+        except (RuntimeError, torch.jit.Error) as exc:
+            self._fallback(exc)
+
+    def _load(self):
+        return torch.jit.load(self.path, map_location=self.device).eval()
+
+    def _fallback(self, exc):
+        if not self.auto or self.device.type != 'cuda':
+            raise exc
+        self.device = torch.device('cpu')
+        self.model = self._load()
+        warnings.warn(f'YOLO switched to CPU for {self.path}: {exc}', RuntimeWarning)
+
+    def _predict(self, image):
+        # Transfer uint8 first. Keep normalization and the model in FP32.
+        tensor = image.to(self.device).float().div_(255.)
+        return self.model(tensor)[0].cpu().numpy()
 
     @torch.inference_mode()
     def candidates(self, pov, threshold=.25):
         if pov.shape != (512, 512, 3):
             raise ValueError(f'Expected 512x512 RGB, got {pov.shape}')
-        image = np.ascontiguousarray(pov.transpose(2, 0, 1))
-        tensor = torch.from_numpy(image).unsqueeze(0).float().div_(255.)
-        return decode(self.model(tensor)[0].numpy(), threshold)
+        rgb = np.ascontiguousarray(pov.transpose(2, 0, 1))
+        image = torch.from_numpy(rgb).unsqueeze(0)
+        try:
+            pred = self._predict(image)
+        except (RuntimeError, torch.jit.Error) as exc:
+            self._fallback(exc)
+            pred = self._predict(image)
+        return decode(pred, threshold)

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 source runs/bc_plus/env.sh
-export LP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 CUDA_VISIBLE_DEVICES=-1
+export LP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 run=${1:-hunt_series_v1}
 d="runs/route4/nav/$run"
 mkdir -p "$d"

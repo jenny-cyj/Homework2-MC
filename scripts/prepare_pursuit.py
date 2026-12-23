@@ -12,7 +12,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.collect_pursuit import OUT as DEMOS, SEEDS
-from scripts.prepare_chase import CudaVision, READY, WEIGHT
+from scripts.prepare_chase import READY, WEIGHT
 from mc_rl.chase_features import ACTIONS, FEATURES, chase_features
 from mc_rl.day_vision import DayVision
 from mc_rl.features import VECTOR_NAMES
@@ -96,7 +96,7 @@ def main():
     parser.add_argument('--cuda',action='store_true')
     args = parser.parse_args()
     torch.set_num_threads(1)
-    detector = GuardedPrey(CudaVision() if args.cuda else DayVision(WEIGHT))
+    detector = GuardedPrey(DayVision(WEIGHT, device='cuda' if args.cuda else 'cpu'))
     key = sha256(WEIGHT.read_bytes() + str(args.cuda).encode())
     for name in [Path(__file__), *(ROOT/'mc_rl'/n for n in
                  ('chase_features.py','day_vision.py','hunter.py','day_safety.py','prey_guard.py'))]:

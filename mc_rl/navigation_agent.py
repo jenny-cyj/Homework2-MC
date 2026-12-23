@@ -190,10 +190,11 @@ class TimedNavigation(IntegratedAgent):
         return action
 
 
-def build(version='N1+B', weights=None):
+def build(version='N1+B', weights=None, *, device=None):
     folder = Path(weights) if weights else Path(__file__).resolve().parents[1]/'weights'
-    from mc_rl.graded_agent import GradedAgent
-    cls = {'N2': GradedAgent, 'guard': GuardedDayController, 'H5.1': SidePathAim,
+    from mc_rl.graded_agent import GradedAgent, RGBNavigation
+    cls = {'N2': GradedAgent, 'N2-RGB': RGBNavigation,
+           'guard': GuardedDayController, 'H5.1': SidePathAim,
            'N1': RuleAgent, 'N1+B': IntegratedAgent, 'N1.1+B': TimedNavigation}[version]
-    return cls(DayVision(folder/'trunk.torchscript'),
-               GuardedPrey(DayVision(folder/'prey.torchscript')))
+    return cls(DayVision(folder/'trunk.torchscript', device=device),
+               GuardedPrey(DayVision(folder/'prey.torchscript', device=device)))
