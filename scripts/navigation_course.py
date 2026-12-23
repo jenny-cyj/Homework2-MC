@@ -13,8 +13,9 @@ from survive_day.survive_specs import require_java8
 from mc_rl.navigation_agent import IntegratedAgent, RuleAgent, SidePathAim, TimedNavigation
 
 ARMS = {'H5.1':SidePathAim, 'N1':RuleAgent, 'N1+B':IntegratedAgent}
+PREY = dict(sheep='mutton',cow='beef',chicken='chicken',pig='porkchop')
 LIMITS = dict(step=80,step_high=80,canopy_near=80,canopy=80,
-              pickup=48,water=64,lava=64,wade=160,roam=80,wood=400,sheep=400,cow=400)
+              pickup=48,water=64,lava=64,wade=160,roam=80,wood=400,**{lane:400 for lane in PREY})
 SEED=90410
 
 
@@ -52,7 +53,7 @@ class NavCourse(Course):
             xml += cuboid(-18,63,3,18,63,18,'air')
         elif self.lane=='wood':
             xml += cuboid(0,64,4,0,69,4,'log')
-        elif self.lane in ('sheep','cow'):
+        elif self.lane in PREY:
             animal=self.lane.capitalize()
             xml += f'<DrawEntity x="0.5" y="64" z="3.5" type="{animal}" yaw="90"/>'
         else:
@@ -84,12 +85,20 @@ def trial(env, lane, version, folder):
             obs,_,done,_=env.step(env.action_space.no_op())
             assert not done
             warmup+=1
+    if lane in PREY:
+        # Wait for the grass platform to render, without conditioning on the detector.
+        while obs['pov'][300:].std(axis=(0,1)).mean()<1:
+            if warmup>=50:
+                raise RuntimeError(f'{lane}: sky-only observation at reset')
+            obs,_,done,_=env.step(env.action_space.no_op())
+            assert not done
+            warmup+=1
     s=snapshot(obs)
     assert not s['meat'] and abs(s['x']-.5)<.1 and abs(s['z']-.5)<.1
     if lane=='wade':
         assert abs(s['y']-62)<.02 and s['air']==300, (s['y'],s['air'])
     view=AgentEnvView(env)
-    if lane in ('wood','cow','sheep'):
+    if lane=='wood' or lane in PREY:
         agent=build(version)
     else:
         detector=Marker() if lane.startswith(('step','canopy')) else Empty()
@@ -140,7 +149,9 @@ def trial(env, lane, version, folder):
             passed=s['y']>=63 and s['z']>3.35 and s['air']==300 and abs(s['y']-63)<.02
         elif lane=='wood':
             passed=s['log']>0
-        elif lane in ('cow','sheep','pickup'):
+        elif lane in PREY:
+            passed=s[PREY[lane]]>0
+        elif lane=='pickup':
             passed=s['meat']>0
         else:
             passed=s['z']>=2.4 and (lane.startswith('canopy') or s['y']>=65)
@@ -150,6 +161,8 @@ def trial(env, lane, version, folder):
     out=dict(version=version,lane=lane,warmup=warmup,elapsed=t+1,passed=bool(passed),min_life=low,
              min_air=air,min_y=min_y,meat=s['meat'],log=s['log'],start=start,
              end=[s[k] for k in ('x','y','z','yaw','pitch','hand')],phase=agent.phase)
+    if lane in PREY:
+        out.update(item=PREY[lane],quantity=s[PREY[lane]])
     print('end',out,flush=True)
     tmp=folder/'result.tmp'
     tmp.write_text(json.dumps(dict(out,rows=rows),default=lambda a:a.item()))
@@ -160,8 +173,12 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run',default='course_v1')
     parser.add_argument('--only',choices=list(LIMITS),nargs='+')
-    parser.add_argument('--timing-only',action='store_true',help='test the corrected controller separately')
+    versions=parser.add_mutually_exclusive_group()
+    versions.add_argument('--all-versions',action='store_true')
+    versions.add_argument('--timing-only',action='store_true',help='test the corrected controller separately')
     args=parser.parse_args()
+    if args.all_versions:
+        ARMS['N1.1+B']=TimedNavigation
     if args.timing_only:
         ARMS = {'N1.1+B':TimedNavigation}
     dest=OUT/args.run
