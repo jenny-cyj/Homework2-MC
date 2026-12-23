@@ -63,6 +63,10 @@ for(const [v,seed] of data.day){
 for(const v of data.arms){
   const cell=document.createElement('th');cell.textContent=v;$('arms').append(cell);
 }
+if(data.rgbHunt){
+  $('seriesLink').hidden=false;
+  $('seriesLink').textContent='N2-RGB 为本次实测，N2 为历史对照。下方同帧比较只替换当前一步的地形判断，不预测后续结果。';
+}
 if(data.graded){
   $('seriesLink').hidden=false;
   $('seriesLink').innerHTML=data.rounds?
@@ -111,7 +115,7 @@ function seek(i){
   $('clock').textContent='第 '+f.t+' 刻 / '+frames.at(-1).t;
   $('state').textContent=i===frames.length-1?'本局结束':
     [stages[f.stage]||f.stage,f.phase,f.action,f.goal,f.reason,f.level].filter(Boolean).join(' · ')+
-    ' ｜ 生命 '+f.hp+'　饥饿 '+f.food+'　氧气 '+f.air+'　肉 '+f.meat;
+    ' ｜ 生命 '+f.hp+'　饥饿 '+f.food+'　氧气 '+f.air+'　肉 '+f.meat+(f.contrast?' ｜ '+f.contrast:'');
   if(i===frames.length-1)stop();
 }
 function select(key,tick=0){
