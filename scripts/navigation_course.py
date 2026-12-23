@@ -10,7 +10,7 @@ sys.path.insert(0,str(ROOT))
 from scripts.h5_course import Course, Marker, handlers, SurviveDayWrapper, AgentEnvView, save_frame, snapshot
 from scripts.navigation_day import OUT, decision, freeze, ensure_display, build
 from survive_day.survive_specs import require_java8
-from mc_rl.navigation_agent import IntegratedAgent, RuleAgent, SidePathAim
+from mc_rl.navigation_agent import IntegratedAgent, RuleAgent, SidePathAim, TimedNavigation
 
 ARMS = {'H5.1':SidePathAim, 'N1':RuleAgent, 'N1+B':IntegratedAgent}
 LIMITS = dict(step=80,step_high=80,canopy_near=80,canopy=80,
@@ -150,7 +150,10 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run',default='course_v1')
     parser.add_argument('--only',choices=list(LIMITS),nargs='+')
+    parser.add_argument('--timing-only',action='store_true',help='test the corrected controller separately')
     args=parser.parse_args()
+    if args.timing_only:
+        ARMS = {'N1.1+B':TimedNavigation}
     dest=OUT/args.run
     lanes = {k:LIMITS[k] for k in args.only} if args.only else LIMITS
     freeze(dest,dict(versions=list(ARMS),lanes=lanes,seed=SEED),['navigation_course.py','h5_course.py'])
