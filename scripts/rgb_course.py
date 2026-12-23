@@ -11,7 +11,7 @@ from mc_rl.graded_agent import GradedAgent, RGBNavigation
 
 
 class BlueCourse(NavCourse):
-    scene = ''
+    scene = 'side'
 
     def create_server_decorators(self):
         if self.scene in ('chicken','wood'):
@@ -33,7 +33,7 @@ class BlueCourse(NavCourse):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--run',default='rgb_course_v1')
+    parser.add_argument('--run',default='rgb_course_v2')
     args = parser.parse_args()
     ARMS.update({'N2':GradedAgent, 'N2-RGB':RGBNavigation})
     cases = [('side','canopy','N2'),('side','canopy','N2-RGB'),
