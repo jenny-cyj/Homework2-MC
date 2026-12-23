@@ -135,6 +135,15 @@ def course_result(folder, v, lane, limit, output, verify):
                 frames=timeline(folder,rows,d['elapsed'],True,verify))
 
 
+def has_marker(folder):
+    """Use the same visible wool criterion as h5_course.Marker, independent of the action."""
+    import numpy as np
+    from PIL import Image
+    with Image.open(folder/'0.png') as image:
+        r,g,b=np.asarray(image,dtype=np.int16).transpose(2,0,1)
+    return ((r>g+33)&(b>g+28)&(r>70)&(b>70)).sum()>=100
+
+
 def write_table(name, rows):
     if rows:
         with (BASE/name).open('w',newline='') as f:
@@ -187,6 +196,15 @@ def report(day, course, ablation, timing, partial=False, verify=False, timing_co
             folder = (root if v in cp['versions'] else timing_course)/f'{lane}_{v}'
             if partial and not (folder/'result.json').exists():
                 continue
+            if lane.startswith(('step','canopy')) and not has_marker(folder):
+                check(folder==BASE/'course_timing/step_N1.1+B',folder)
+                print('Excluded sky-only initial observation. Using marker-checked rerun.')
+                folder = BASE/'step_ready'/folder.name
+                if partial and not (folder/'result.json').exists():
+                    continue
+                fixed = check_plan(folder.parent)
+                check(fixed['seed']==cp['seed'] and fixed['versions']==[v] and
+                      fixed['lanes']=={lane:limit} and has_marker(folder),folder)
             result = course_result(folder,v,lane,limit,courses,verify)
             check(result['start']==starts.setdefault(lane,result['start']),folder)
             data[folder.name] = result

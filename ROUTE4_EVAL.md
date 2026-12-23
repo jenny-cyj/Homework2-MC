@@ -1,5 +1,7 @@
 # 路线四评测规范
 
+**[规则导航与 B 模块整合](ROUTE4_RULE_NAV.md)**　分支 `route4/navigation`。以 N1+B 作为规则导航对照，N1 关闭 B 的 V2，N1.1+B 单列脱困修正。全天旧对照和提交默认仍为 guard，局部旧对照为 H5.1。
+
 [分支与协作规范](ROUTE4_COLLAB.md) · [三人交接](ROUTE4_HANDOFF.md)
 
 本规范供三人组内复现和写报告使用。开发图和实验次数是组内安排。正式口径以 [作业 README](README.md)、[任务定义](mc_rl/tasks.py) 和 [官方汇总代码](survive_day/scoring.py) 为准。
