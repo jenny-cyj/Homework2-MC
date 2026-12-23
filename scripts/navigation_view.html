@@ -23,7 +23,7 @@ button.bad{color:#9a3f0a;background:#fff1e8}button.active,button:hover{backgroun
 <section><h2>空背包全天生存</h2><table><thead><tr><th>地图 / 控制器</th><th>结束刻</th><th>任务分</th><th>获肉 / 吃</th><th>封顶刻</th></tr></thead><tbody id="days"></tbody></table>
 <p>任务分为本地 survive_day 里程碑分，满分 100。* 代表没有同地图、同出生位置和视角的对照局，单列参考。</p></section>
 <section><h2>固定场景 · 用时（刻）</h2>
-<table><thead><tr><th>场景</th><th>H5.1</th><th>N1</th><th>N1+B</th></tr></thead><tbody id="courses"></tbody></table>
+<table><thead><tr id="arms"><th>场景</th></tr></thead><tbody id="courses"></tbody></table>
 <p>一格一局。前四项用紫色标记测移动。水、岩浆只检查 64 刻内无入池、无伤。羊、牛按背包增肉判定。</p>
 </section></div>
 <section id="player">
@@ -31,7 +31,7 @@ button.bad{color:#9a3f0a;background:#fff1e8}button.active,button:hover{backgroun
 <img id="scene" alt="决策前的游戏画面或本局最后一帧">
 <input type="range" id="bar" min="0" value="0" aria-label="抽帧位置">
 <div id="controls"><button id="play">播放</button><button id="prev">上一帧</button><button id="next">下一帧</button><span id="clock"></span></div>
-<div id="state"></div><div id="jumps"></div>
+<div id="state"></div><p id="stats"></p><div id="jumps"></div>
 </section>
 </main>
 <script>
@@ -54,6 +54,9 @@ for(const [v,seed] of data.day){
   result(tr.insertCell(),key,d?.ticks+(d?.complete?' ✓':' ×'),d?.complete);
   for(const s of [d?.score,d?d.meat+' / '+d.ate:null,d?.shelter])tr.insertCell().textContent=s??'—';
 }
+for(const v of data.arms){
+  const cell=document.createElement('th');cell.textContent=v;$('arms').append(cell);
+}
 for(const lane of data.lanes){
   const tr=$('courses').insertRow();tr.insertCell().textContent=names[lane];
   for(const v of data.arms){
@@ -73,17 +76,24 @@ function seek(i){
     ' ｜ 生命 '+f.hp+'　饥饿 '+f.food+'　氧气 '+f.air+'　肉 '+f.meat;
   if(i===frames.length-1)stop();
 }
-function select(key){
+function select(key,tick=0){
   if(!trials[key])return;
   stop();cur=trials[key];frames=cur.frames;
   for(const [k,b] of Object.entries(buttons))b.classList.toggle('active',k===key);
   $('name').textContent=(cur.seed?'全天生存 '+cur.seed:names[cur.lane])+' · '+cur.version;
+  $('stats').textContent=cur.seed?
+    '狩猎 '+cur.hunt_ticks+' 刻，低头检查和重新找路 '+cur.hunt_check_ticks+
+    ' 刻，攻击指令 '+cur.attack_orders+' 次。点击下方事件查看当时或之后的第一张存图。':'';
   $('bar').max=frames.length-1;$('jumps').replaceChildren();
   const marks=Object.entries(cur.stages||{}).map(([k,t])=>[stages[k]||k,t]);
+  marks.push(...Object.entries(cur.markers||{}));
   for(const [k,t] of Object.entries(cur.milestones||{}))marks.push([k==='shelter'?'封顶':stages[k]||k,t]);
   for(const [k,t] of marks.sort((a,b)=>a[1]-b[1]))
-    button($('jumps'),k+' '+t,()=>{stop();seek(frames.findIndex(f=>f.t>=t))});
-  seek(0);
+    button($('jumps'),k+' '+t,()=>{
+      stop();seek(frames.findIndex(f=>f.t>=t));
+      history.replaceState(null,'','#'+key+'@'+t);
+    });
+  seek(frames.findIndex(f=>f.t>=tick));
 }
 $('play').onclick=()=>{
   if(timer)return stop();
@@ -94,8 +104,11 @@ $('play').onclick=()=>{
 $('bar').oninput=()=>{stop();seek(+$('bar').value)};
 $('prev').onclick=()=>{stop();seek(+$('bar').value-1)};
 $('next').onclick=()=>{stop();seek(+$('bar').value+1)};
-onhashchange=()=>select(decodeURIComponent(location.hash.slice(1)));
-const key=decodeURIComponent(location.hash.slice(1));
-select(trials[key]?key:Object.keys(trials)[0]);
+function fromHash(){
+  const [key,tick]=location.hash.slice(1).split('@');
+  select(Object.hasOwn(trials,key)?key:Object.keys(trials)[0],Number(tick)||0);
+}
+onhashchange=fromHash;
+fromHash();
 </script>
 </html>

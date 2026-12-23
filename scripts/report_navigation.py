@@ -82,8 +82,17 @@ def day_result(folder, v, seed, output, verify):
     for tick in (6000,12000,18000,24000):
         check((f't{tick}' in ms)==(min(tick,23800)<t or (min(tick,23800)==t and d['alive'])), folder)
     first = {}
+    markers = {}
     for r in rows:
         first.setdefault(r['stage'],r['t'])
+        if r['phase']=='route_scan':
+            markers.setdefault('首次脱困找路',r['t'])
+        if r['stage']=='hunt' and r['macro']=='attack':
+            markers.setdefault('首次攻击',r['t'])
+        if r['meat']>0:
+            markers.setdefault('首次获肉',r['t'])
+        if r['life']<20:
+            markers.setdefault('首次掉血',r['t'])
     start = [rows[0][key] for key in ('x','y','z','yaw','pitch')]
     check(start[:3]==d['spawn'],folder)
     out = dict(seed=seed, version=v, start=start, ticks=t, complete=d['completed'], score=d['score'],
@@ -98,7 +107,7 @@ def day_result(folder, v, seed, output, verify):
                hunt_check_ticks=sum(r['planned'] for r in rows if r['stage']=='hunt' and
                                     (r['phase']=='inspect' or r['phase'].startswith('route_'))))
     output.append(out)
-    return dict(out, directory=str(folder.relative_to(BASE)), stages=first, milestones=ms,
+    return dict(out, directory=str(folder.relative_to(BASE)), stages=first, milestones=ms, markers=markers,
                 frames=timeline(folder,rows,t,False,verify), spawn=d['spawn'])
 
 
@@ -134,10 +143,16 @@ def write_table(name, rows):
             writer.writerows(rows)
 
 
-def report(day, course, ablation, timing, partial=False, verify=False):
+def report(day, course, ablation, timing, partial=False, verify=False, timing_course=None):
     days, courses = [], []
     data = {}
     dp, cp = check_plan(day), check_plan(course)
+    arms = list(cp['versions'])
+    if timing_course is not None:
+        tp = check_plan(timing_course)
+        check(tp['versions']==['N1.1+B'] and tp['seed']==cp['seed'] and
+              tp['lanes']==cp['lanes'],timing_course)
+        arms.extend(tp['versions'])
     plans = [(day, dp)]
     for path in (ablation,timing):
         if not partial or (path/'plan.json').exists():
@@ -168,8 +183,8 @@ def report(day, course, ablation, timing, partial=False, verify=False):
             fixed = check_plan(root)
             check(fixed['seed']==cp['seed'] and fixed['versions']==cp['versions'] and
                   fixed['lanes']=={'wade':limit},root)
-        for v in cp['versions']:
-            folder = root/f'{lane}_{v}'
+        for v in arms:
+            folder = (root if v in cp['versions'] else timing_course)/f'{lane}_{v}'
             if partial and not (folder/'result.json').exists():
                 continue
             result = course_result(folder,v,lane,limit,courses,verify)
@@ -178,7 +193,7 @@ def report(day, course, ablation, timing, partial=False, verify=False):
     # Only replace the visible page once all completed runs pass the checks.
     page = Path(__file__).with_name('navigation_view.html').read_text()
     payload = dict(day=[[v,seed] for seed,v,_ in episodes],
-                   arms=cp['versions'],lanes=list(cp['lanes']),trials=data)
+                   arms=arms,lanes=list(cp['lanes']),trials=data)
     encoded = json.dumps(payload,separators=(',',':')).replace('<',r'\u003c')
     tmp = BASE/'index.tmp'
     tmp.write_text(page.replace('/*DATA*/',encoded))
@@ -194,7 +209,11 @@ if __name__=='__main__':
     p.add_argument('--course',default='course_v1')
     p.add_argument('--ablation',default='ablation_v1')
     p.add_argument('--timing',default='timing_v1')
+    p.add_argument('--timing-course',help='companion fixed scenes with --timing-only')
     p.add_argument('--partial',action='store_true',help='show finished cases only')
     p.add_argument('--verify',action='store_true',help='check PNG size and integrity')
     a=p.parse_args()
-    report(BASE/a.day,BASE/a.course,BASE/a.ablation,BASE/a.timing,a.partial,a.verify)
+    extra = BASE/a.timing_course if a.timing_course else None
+    if extra is None and a.course=='course_v1' and (BASE/'course_timing/plan.json').exists():
+        extra = BASE/'course_timing'
+    report(BASE/a.day,BASE/a.course,BASE/a.ablation,BASE/a.timing,a.partial,a.verify,extra)
