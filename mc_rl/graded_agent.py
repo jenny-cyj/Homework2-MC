@@ -28,6 +28,8 @@ def grade(terrain, pose):
             return 'caution', 'texture'
         if pose.y >= 70:
             return 'caution', 'height'
+    if terrain.open_side:
+        return 'caution', 'side_edge'
     return 'clear', None
 
 

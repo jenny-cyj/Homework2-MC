@@ -33,7 +33,7 @@ class BlueCourse(NavCourse):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--run',default='rgb_course_v2')
+    parser.add_argument('--run',default='rgb_course_v3')
     args = parser.parse_args()
     ARMS.update({'N2':GradedAgent, 'N2-RGB':RGBNavigation})
     cases = [('side','canopy','N2'),('side','canopy','N2-RGB'),

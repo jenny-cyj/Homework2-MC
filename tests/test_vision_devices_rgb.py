@@ -78,6 +78,10 @@ class RGBTests(unittest.TestCase):
         self.pov[:390,:216] = [175,205,255]
         self.assertEqual(self.risk(),('clear',None))
 
+    def test_edge_at_one_foot_slows_but_does_not_cancel(self):
+        self.pov[394:,290:] = [175,205,255]
+        self.assertEqual(self.risk(),('caution','side_edge'))
+
     def test_low_central_sky_still_blocks_forward(self):
         self.pov[306:428,210:296] = [147,172,214]
         self.assertEqual(self.risk(),('block','ledge'))

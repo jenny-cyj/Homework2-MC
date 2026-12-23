@@ -13,6 +13,7 @@ class Terrain:
     mode: str = 'land'
     hot: bool = False
     open_below: bool = False
+    open_side: bool = False
     wide: bool = False
     path: bool = False
     landing: float = 0.
@@ -43,20 +44,24 @@ def blue_evidence(pov, view):
     # Low central sky can indicate missing ground. Far or lateral sky alone
     # must not interrupt a chase. Keep the conservative lateral checks.
     gap = (view.region(pale,.60,.87,.45,.55).mean() > .12 or
-           view.region(pale,.77,1,.36,.64).mean() > .12)
-    return bool(view.region(wide,.625,.875,.25,.75).mean() > .18), bool(gap)
+           view.region(pale,.77,1,.45,.55).mean() > .12)
+    side = view.region(pale,.77,1,.36,.64).mean() > .12
+    return bool(view.region(wide,.625,.875,.25,.75).mean() > .18), bool(gap), bool(side)
 
 
 def observe(pov, s, pose, previous, water_state, distance, *, rgb=False):
     """Update B's immersion history once. Keep route estimates on the observation."""
     view = GroundView(pov)
-    wide, gap = blue_evidence(pov,view) if rgb else (bool(water_ahead(pov)),False)
+    if rgb:
+        wide, gap, side = blue_evidence(pov,view)
+    else:
+        wide, gap, side = bool(water_ahead(pov)), False, False
     mode = water_state.update(pose, view, wide, s['air'], previous)
     sample = replace(pose)
     score = route_score(view, pov, sample, mode == 'water')
     mid = pov.shape[1]//2
     return Terrain(
-        mode=mode, open_below=gap, hot=bool(view.lava()), wide=wide, path=bool(view.water_path()),
+        mode=mode, open_below=gap, open_side=side, hot=bool(view.lava()), wide=wide, path=bool(view.water_path()),
         landing=max(landing_water(view, pose.pitch, distance),
                     landing_water(view, pose.pitch, 1.75), fraction(view,.77,1,.36,.64)),
         escape_wet=max(fraction(view,.52,.98), landing_water(view,pose.pitch,1.75)),
