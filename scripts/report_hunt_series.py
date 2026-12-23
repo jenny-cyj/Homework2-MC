@@ -56,10 +56,10 @@ def metrics(case, result):
     return stats,markers
 
 
-def summarize(rows):
+def summarize(rows, arms=ARMS):
     groups=[]
     for lane in ('all',*SPECIES):
-        for arm in ARMS:
+        for arm in arms:
             items=[r for r in rows if r['version']==arm and lane in ('all',r['lane'])]
             n=len(items)
             if not n:

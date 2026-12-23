@@ -42,8 +42,9 @@ button.bad{color:#9a3f0a;background:#fff1e8}button.active,button:hover{backgroun
 <script>
 const data=/*DATA*/;
 const $=id=>document.getElementById(id), trials=data.trials;
-const names={step:'单格台阶',step_high:'高目标台阶',canopy_near:'近处树冠',canopy:'低树冠',pickup:'台阶捡肉',water:'水池前',lava:'岩浆前',wade:'浅水上岸',roam:'探索上坡',wood:'采原木',sheep:'羊',cow:'牛',chicken:'鸡',pig:'猪'};
+const names={bank:'隔水追踪',cliff:'断崖追踪',plateau:'高处平地',lava_target:'岩浆对岸',step:'单格台阶',step_high:'高目标台阶',canopy_near:'近处树冠',canopy:'低树冠',pickup:'台阶捡肉',water:'水池前',lava:'岩浆前',wade:'浅水上岸',roam:'探索上坡',wood:'采原木',sheep:'羊',cow:'牛',chicken:'鸡',pig:'猪'};
 const stages={wood:'采木',craft:'制作',hunt:'狩猎',site:'选址',shelter:'挖掘',inside:'庇护所内',log1:'首根原木',table:'工作台',t6000:'正午',t12000:'日落',t18000:'午夜',t24000:'全天',fed:'饱食达标'};
+for(const lane of ['bank','cliff','plateau','lava_target'])names[lane+'_small']=names[lane]+'（小标记）';
 let timer=null, frames=[], cur, buttons={};
 function button(parent,label,fn,style=''){
   const b=document.createElement('button');b.textContent=label;b.onclick=fn;b.className=style;parent.append(b);return b;
@@ -62,7 +63,18 @@ for(const [v,seed] of data.day){
 for(const v of data.arms){
   const cell=document.createElement('th');cell.textContent=v;$('arms').append(cell);
 }
-if(!data.rounds && location.protocol.startsWith('http')){
+if(data.graded){
+  $('seriesLink').hidden=false;
+  $('seriesLink').innerHTML=data.rounds?
+    '<a href="safety.html">查看地形对照</a> · N2 为新测，其他三版为历史实测。相同轮次的动物行动可能不同。':
+    '<a href="./">查看狩猎对照</a> · <a href="safety.csv">下载地形结果</a>';
+  if(!data.rounds){
+    document.title=document.querySelector('h1').textContent='N2 分级避险 · 地形对照';
+    $('daySection').hidden=true;
+    $('casesTip').textContent='前四项使用两格紫色标记。中间八项的旧版来自历史测试。末四项使用小标记，可能未触发追击。危险场景要求 64 刻内不跌落、不入池、无伤。';
+  }
+}
+if(!data.graded && !data.rounds && location.protocol.startsWith('http')){
   fetch('hunt_series_v1/index.html',{method:'HEAD'}).then(res=>{
     if(res.ok)$('seriesLink').hidden=false;
   }).catch(()=>{});
@@ -98,7 +110,7 @@ function seek(i){
   $('scene').src=cur.directory+'/'+f.t+'.png';
   $('clock').textContent='第 '+f.t+' 刻 / '+frames.at(-1).t;
   $('state').textContent=i===frames.length-1?'本局结束':
-    [stages[f.stage]||f.stage,f.phase,f.action,f.goal,f.reason].filter(Boolean).join(' · ')+
+    [stages[f.stage]||f.stage,f.phase,f.action,f.goal,f.reason,f.level].filter(Boolean).join(' · ')+
     ' ｜ 生命 '+f.hp+'　饥饿 '+f.food+'　氧气 '+f.air+'　肉 '+f.meat;
   if(i===frames.length-1)stop();
 }
