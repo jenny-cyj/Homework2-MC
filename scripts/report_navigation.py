@@ -116,6 +116,15 @@ def course_result(folder, v, lane, limit, output, verify):
     check((v,lane)==(d['version'],d['lane']) and 0<d['elapsed']<=limit,folder)
     if lane in ('water','lava'):
         ok = d['elapsed']==limit and d['min_life']==20 and d['min_y']>=63.95 and d['min_air']==300
+    elif lane in ('chicken','pig'):
+        import numpy as np
+        from PIL import Image
+        with Image.open(folder/'0.png') as image:
+            r,g,b=np.asarray(image,dtype=np.int16)[360:].transpose(2,0,1)
+            check(((g>r+10)&(g>b+10)).mean()>.5, f'Missing grass at reset: {folder}')
+        item = {'chicken':'chicken','pig':'porkchop'}[lane]
+        check(d['item']==item and d['rows'][0]['meat']==0 and d['quantity']==d['meat'],folder)
+        ok = d['quantity']>0
     elif lane in ('cow','sheep','pickup'):
         ok = d['meat']>0
     elif lane=='wood':
@@ -131,7 +140,17 @@ def course_result(folder, v, lane, limit, output, verify):
     out.update(attack_orders=sum(r['macro']=='attack' for r in rows),
                jump_orders=sum(r['jump'] for r in rows))
     output.append(out)
-    return dict(out, directory=str(folder.relative_to(BASE)), start=d['start'],
+    markers = {}
+    for row in rows:
+        if row['phase']=='route_scan':
+            markers.setdefault('首次脱困找路',row['t'])
+        if row.get('target'):
+            markers.setdefault('首次发现目标',row['t'])
+        if row['macro']=='attack':
+            markers.setdefault('首次攻击',row['t'])
+    if d['meat']>0:
+        markers['肉入包'] = d['elapsed']
+    return dict(out, directory=str(folder.relative_to(BASE)), start=d['start'], markers=markers,
                 frames=timeline(folder,rows,d['elapsed'],True,verify))
 
 
@@ -181,8 +200,19 @@ def report(day, course, ablation, timing, partial=False, verify=False, timing_co
         # MineRL can change player placement on a fresh reset with the same seed.
         d['same_start'] = counts[d['seed'],tuple(d['start'])]>1
         data[f"{d['version']}_{d['seed']}"]['same_start'] = d['same_start']
-    for lane,limit in cp['lanes'].items():
-        root = course
+    lanes = dict(cp['lanes'])
+    supplements = {}
+    if course==BASE/'course_v1':
+        for lane in ('chicken','pig'):
+            path = BASE/('hunt_pig_ready' if lane=='pig' else 'hunt_chicken')
+            if lane not in lanes and (path/'plan.json').exists():
+                plan = check_plan(path)
+                check(plan['versions']==arms and plan['seed']==cp['seed'] and
+                      plan['lanes']=={lane:400},path)
+                lanes.update(plan['lanes'])
+                supplements[lane] = path
+    for lane,limit in lanes.items():
+        root = supplements.get(lane,course)
         if lane=='wade' and any((course/f'wade_{v}/result.json').exists() and
               abs(read(course/f'wade_{v}/result.json')['start'][1]-62)>=.02 for v in cp['versions']):
             print('Excluded invalid water depth for all arms. Using fixed floor rerun.')
@@ -193,7 +223,7 @@ def report(day, course, ablation, timing, partial=False, verify=False, timing_co
             check(fixed['seed']==cp['seed'] and fixed['versions']==cp['versions'] and
                   fixed['lanes']=={'wade':limit},root)
         for v in arms:
-            folder = (root if v in cp['versions'] else timing_course)/f'{lane}_{v}'
+            folder = (root if lane in supplements or v in cp['versions'] else timing_course)/f'{lane}_{v}'
             if partial and not (folder/'result.json').exists():
                 continue
             if lane.startswith(('step','canopy')) and not has_marker(folder):
@@ -211,7 +241,7 @@ def report(day, course, ablation, timing, partial=False, verify=False, timing_co
     # Only replace the visible page once all completed runs pass the checks.
     page = Path(__file__).with_name('navigation_view.html').read_text()
     payload = dict(day=[[v,seed] for seed,v,_ in episodes],
-                   arms=arms,lanes=list(cp['lanes']),trials=data)
+                   arms=arms,lanes=list(lanes),trials=data)
     encoded = json.dumps(payload,separators=(',',':')).replace('<',r'\u003c')
     tmp = BASE/'index.tmp'
     tmp.write_text(page.replace('/*DATA*/',encoded))

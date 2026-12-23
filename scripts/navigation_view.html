@@ -24,7 +24,7 @@ button.bad{color:#9a3f0a;background:#fff1e8}button.active,button:hover{backgroun
 <p>任务分为本地 survive_day 里程碑分，满分 100。* 代表没有同地图、同出生位置和视角的对照局，单列参考。</p></section>
 <section><h2>固定场景 · 用时（刻）</h2>
 <table><thead><tr id="arms"><th>场景</th></tr></thead><tbody id="courses"></tbody></table>
-<p>一格一局。前四项用紫色标记测移动。水、岩浆只检查 64 刻内无入池、无伤。羊、牛按背包增肉判定。</p>
+<p>一格一局。前四项用紫色标记测移动。水、岩浆只检查 64 刻内无入池、无伤。羊、牛、鸡、猪按背包增肉判定。</p>
 </section></div>
 <section id="player">
 <h2 id="name">等待结果</h2>
@@ -37,7 +37,7 @@ button.bad{color:#9a3f0a;background:#fff1e8}button.active,button:hover{backgroun
 <script>
 const data=/*DATA*/;
 const $=id=>document.getElementById(id), trials=data.trials;
-const names={step:'单格台阶',step_high:'高目标台阶',canopy_near:'近处树冠',canopy:'低树冠',pickup:'台阶捡肉',water:'水池前',lava:'岩浆前',wade:'浅水上岸',roam:'探索上坡',wood:'采原木',sheep:'羊',cow:'牛'};
+const names={step:'单格台阶',step_high:'高目标台阶',canopy_near:'近处树冠',canopy:'低树冠',pickup:'台阶捡肉',water:'水池前',lava:'岩浆前',wade:'浅水上岸',roam:'探索上坡',wood:'采原木',sheep:'羊',cow:'牛',chicken:'鸡',pig:'猪'};
 const stages={wood:'采木',craft:'制作',hunt:'狩猎',site:'选址',shelter:'挖掘',inside:'庇护所内',log1:'首根原木',table:'工作台',t6000:'正午',t12000:'日落',t18000:'午夜',t24000:'全天',fed:'饱食达标'};
 let timer=null, frames=[], cur, buttons={};
 function button(parent,label,fn,style=''){
@@ -83,7 +83,9 @@ function select(key,tick=0){
   $('name').textContent=(cur.seed?'全天生存 '+cur.seed:names[cur.lane])+' · '+cur.version;
   $('stats').textContent=cur.seed?
     '狩猎 '+cur.hunt_ticks+' 刻，低头检查和重新找路 '+cur.hunt_check_ticks+
-    ' 刻，攻击指令 '+cur.attack_orders+' 次。点击下方事件查看当时或之后的第一张存图。':'';
+    ' 刻，攻击指令 '+cur.attack_orders+' 次。点击下方事件查看当时或之后的第一张存图。':
+    (['cow','sheep','chicken','pig'].includes(cur.lane)?
+      '攻击指令 '+cur.attack_orders+' 次，肉入包 '+cur.meat+' 块。每个版本只测一局。':'');
   $('bar').max=frames.length-1;$('jumps').replaceChildren();
   const marks=Object.entries(cur.stages||{}).map(([k,t])=>[stages[k]||k,t]);
   marks.push(...Object.entries(cur.markers||{}));
