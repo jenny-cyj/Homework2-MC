@@ -3,7 +3,8 @@ import unittest
 from unittest.mock import Mock
 
 import numpy as np
-from mc_rl.day_navigation import Step
+from mc_rl.day_navigation import Step, landing_water
+from mc_rl.day_safety import GroundView
 from mc_rl.graded_agent import GradedAgent, grade
 from mc_rl.mock_env import MockSurviveEnv
 from mc_rl.terrain_observation import Terrain
@@ -45,6 +46,12 @@ class SafetyTests(unittest.TestCase):
         self.assertEqual(grade(Terrain(path=True),pose),('block','water'))
         self.assertEqual(grade(Terrain(mode='water',path=True),pose),('emergency','swim'))
         self.assertEqual(grade(Terrain(hot=True,path=True),pose),('emergency','lava'))
+
+    def test_subpixel_landing_strip_is_finite(self):
+        view = GroundView(self.obs['pov'])
+        # The projected strip ends just below 40% of the image, but
+        # both bounds quantize to the same row at 128-pixel resolution.
+        self.assertEqual(landing_water(view,60.2,1.75),0.)
 
     def test_height_keeps_short_aim_window(self):
         self.obs['location_stats']['ypos'] = 72.

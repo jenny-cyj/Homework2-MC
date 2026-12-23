@@ -79,6 +79,14 @@ def report(dest, challenge, partial=False, verify=False):
             entries[key] = entry
             rows.append(stats)
     groups = summarize(rows,arms)
+    for group in groups:
+        trials = [r for r in rows if group['lane'] in ('all',r['lane'])
+                  and group['version']==r['version']]
+        group.update(hazard_release=sum(r['hazard_release'] for r in trials),
+                     yield_trials=sum(r['yield_ticks']>0 for r in trials),
+                     yield_ticks=sum(r['yield_ticks'] for r in trials),
+                     failed_after_expiry=sum(r['search_expired'] and not r['passed']
+                                             for r in trials))
     write_csv(dest/'trials.csv',rows)
     write_csv(dest/'summary.csv',groups)
     page(dest,'index.html',arms=arms,lanes=history.SPECIES,rounds=6,trials=entries,groups=groups)

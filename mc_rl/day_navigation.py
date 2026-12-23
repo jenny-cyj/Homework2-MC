@@ -16,7 +16,10 @@ AVOID = ('bank', 'ledge', 'detour', 'steer', 'inspect_turn', 'avoid_lava')
 
 
 def fraction(view, top, bottom, left=.42, right=.58):
-    return float(view.region(view.water, top, bottom, left, right).mean())
+    # At steep pitch the visible part of a projected landing strip may be
+    # narrower than one sampled row. It supplies no positive water evidence.
+    region = view.region(view.water, top, bottom, left, right)
+    return float(region.mean()) if region.size else 0.
 
 
 def landing_water(view, pitch, distance):
