@@ -18,13 +18,18 @@ button.bad{color:#9a3f0a;background:#fff1e8}button.active,button:hover{backgroun
 </style>
 <h1>路线四 · 规则导航对照</h1>
 <p>选择表中结果查看 512 × 512 实景。按决策抽帧，播放速度与游戏时间不同。灰色短横线表示尚无结果。</p>
+<p id="seriesLink" hidden><a href="hunt_series_v1/">查看六轮近距离狩猎专项</a></p>
 <main>
 <div>
-<section><h2>空背包全天生存</h2><table><thead><tr><th>地图 / 控制器</th><th>结束刻</th><th>任务分</th><th>获肉 / 吃</th><th>封顶刻</th></tr></thead><tbody id="days"></tbody></table>
+<section id="summary" hidden><h2>获肉局数 / 已跑局数</h2>
+<table><thead><tr id="groupArms"><th>动物</th></tr></thead><tbody id="groups"></tbody></table>
+<p>同样的平地、木剑和起始距离，每局独立重置。动物行动可能不同。仅在对应肉类进背包时记成功。</p>
+<a href="trials.csv">下载逐局表</a> · <a href="summary.csv">下载汇总表</a> · <a href="../">原场景回放</a></section>
+<section id="daySection"><h2>空背包全天生存</h2><table><thead><tr><th>地图 / 控制器</th><th>结束刻</th><th>任务分</th><th>获肉 / 吃</th><th>封顶刻</th></tr></thead><tbody id="days"></tbody></table>
 <p>任务分为本地 survive_day 里程碑分，满分 100。* 代表没有同地图、同出生位置和视角的对照局，单列参考。</p></section>
-<section><h2>固定场景 · 用时（刻）</h2>
+<section><h2 id="casesTitle">固定场景 · 用时（刻）</h2>
 <table><thead><tr id="arms"><th>场景</th></tr></thead><tbody id="courses"></tbody></table>
-<p>一格一局。前四项用紫色标记测移动。水、岩浆只检查 64 刻内无入池、无伤。羊、牛、鸡、猪按背包增肉判定。</p>
+<p id="casesTip">一格一局。前四项用紫色标记测移动。水、岩浆只检查 64 刻内无入池、无伤。羊、牛、鸡、猪按背包增肉判定。</p>
 </section></div>
 <section id="player">
 <h2 id="name">等待结果</h2>
@@ -57,10 +62,31 @@ for(const [v,seed] of data.day){
 for(const v of data.arms){
   const cell=document.createElement('th');cell.textContent=v;$('arms').append(cell);
 }
-for(const lane of data.lanes){
-  const tr=$('courses').insertRow();tr.insertCell().textContent=names[lane];
+if(!data.rounds && location.protocol.startsWith('http')){
+  fetch('hunt_series_v1/index.html',{method:'HEAD'}).then(res=>{
+    if(res.ok)$('seriesLink').hidden=false;
+  }).catch(()=>{});
+}
+if(data.rounds){
+  document.title=document.querySelector('h1').textContent='近距离狩猎 · '+data.rounds+' 轮对照';
+  $('daySection').hidden=true;$('summary').hidden=false;
+  $('casesTitle').textContent='逐局回放 · 点击用时（刻）';
+  $('casesTip').textContent='✓ 已获肉，× 未获肉。上限 400 刻。事件按钮可直接跳到目标释放或首次攻击。';
   for(const v of data.arms){
-    const key=lane+'_'+v,d=trials[key];
+    const th=document.createElement('th');th.textContent=v;$('groupArms').append(th);
+  }
+  for(const lane of [...data.lanes,'all']){
+    const tr=$('groups').insertRow();tr.insertCell().textContent=names[lane]||'合计';
+    for(const v of data.arms){
+      const g=data.groups.find(r=>r.lane===lane&&r.version===v);
+      tr.insertCell().textContent=g?g.wins+' / '+g.n:'—';
+    }
+  }
+}
+for(const lane of data.lanes)for(let n=1;n<=(data.rounds||1);n++){
+  const tr=$('courses').insertRow();tr.insertCell().textContent=names[lane]+(data.rounds?' · '+n:'');
+  for(const v of data.arms){
+    const key=lane+'_'+(data.rounds?n+'_':'')+v,d=trials[key];
     result(tr.insertCell(),key,(d?.passed?'✓ ':'× ')+d?.elapsed,d?.passed);
   }
 }
@@ -80,12 +106,13 @@ function select(key,tick=0){
   if(!trials[key])return;
   stop();cur=trials[key];frames=cur.frames;
   for(const [k,b] of Object.entries(buttons))b.classList.toggle('active',k===key);
-  $('name').textContent=(cur.seed?'全天生存 '+cur.seed:names[cur.lane])+' · '+cur.version;
+  $('name').textContent=(cur.seed?'全天生存 '+cur.seed:names[cur.lane])+(cur.round?' · 第 '+cur.round+' 轮':'')+' · '+cur.version;
   $('stats').textContent=cur.seed?
     '狩猎 '+cur.hunt_ticks+' 刻，低头检查和重新找路 '+cur.hunt_check_ticks+
     ' 刻，攻击指令 '+cur.attack_orders+' 次。点击下方事件查看当时或之后的第一张存图。':
     (['cow','sheep','chicken','pig'].includes(cur.lane)?
-      '攻击指令 '+cur.attack_orders+' 次，肉入包 '+cur.meat+' 块。每个版本只测一局。':'');
+      '攻击指令 '+cur.attack_orders+' 次，肉入包 '+cur.meat+' 块。'+(cur.round?
+        '释放目标 '+cur.releases+' 次，检查和找路 '+cur.check_ticks+' 刻。'+(cur.route_release?'首次找路并释放目标前的 80 刻中，前进了 '+cur.prior_move_ticks+' 刻。':''):'每个版本只测一局。'):'');
   $('bar').max=frames.length-1;$('jumps').replaceChildren();
   const marks=Object.entries(cur.stages||{}).map(([k,t])=>[stages[k]||k,t]);
   marks.push(...Object.entries(cur.markers||{}));
