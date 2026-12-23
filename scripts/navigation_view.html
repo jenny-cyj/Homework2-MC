@@ -63,6 +63,10 @@ for(const [v,seed] of data.day){
 for(const v of data.arms){
   const cell=document.createElement('th');cell.textContent=v;$('arms').append(cell);
 }
+if(data.turnHunt){
+  $('seriesLink').hidden=false;
+  $('seriesLink').textContent='N2-RGB 是历史对照。水平转速按相邻决策的实际视角变化计算，正值向右，负值向左。各局的动物独立行动。';
+}
 if(data.rgbHunt){
   $('seriesLink').hidden=false;
   $('seriesLink').textContent='N2-RGB 为本次实测，N2 为历史对照。下方同帧比较只替换当前一步的地形判断，不预测后续结果。';
@@ -129,6 +133,11 @@ function select(key,tick=0){
     (['cow','sheep','chicken','pig'].includes(cur.lane)?
       '攻击指令 '+cur.attack_orders+' 次，肉入包 '+cur.meat+' 块。'+(cur.round?
         '释放目标 '+cur.releases+' 次，检查和找路 '+cur.check_ticks+' 刻。'+(cur.route_release?'首次找路并释放目标前的 80 刻中，前进了 '+cur.prior_move_ticks+' 刻。':''):'每个版本只测一局。'):'');
+  if(data.turnHunt){
+    $('stats').textContent='攻击指令 '+cur.attack_orders+' 次，肉入包 '+cur.meat+
+      ' 块，搜索超时 '+cur.expiries+' 次。追踪时最高水平转速 '+cur.peak_yaw+
+      '°/刻，加速转向 '+cur.fast_turns+' 次，近距离减速 '+cur.brakes+' 次。';
+  }
   $('bar').max=frames.length-1;$('jumps').replaceChildren();
   const marks=Object.entries(cur.stages||{}).map(([k,t])=>[stages[k]||k,t]);
   marks.push(...Object.entries(cur.markers||{}));
