@@ -15,20 +15,21 @@ RUN = 'rgb_hunt_v1'
 ARM = 'N2-RGB'
 
 
-def schedule():
-    return [dict(c, version=ARM) for c in graded_schedule() if c['lane'] in SPECIES]
+def schedule(version=ARM):
+    return [dict(c, version=version) for c in graded_schedule() if c['lane'] in SPECIES]
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('worker',type=int,choices=range(4))
-    parser.add_argument('--run',default=RUN)
+    parser.add_argument('--version',choices=(ARM,'T1'),default=ARM)
+    parser.add_argument('--run')
     args = parser.parse_args()
     os.environ['MC_YOLO_DEVICE'] = 'cpu'
     from scripts.navigation_course import (NavCourse,trial,SEED,LIMITS,PREY,OUT,freeze,
         require_java8,ensure_display,torch,SurviveDayWrapper)
-    dest = OUT/args.run
-    cases = schedule()
+    dest = OUT/(args.run or (RUN if args.version==ARM else args.version.lower()+'_hunt_v1'))
+    cases = schedule(args.version)
     freeze(dest,dict(cases=cases,limits={k:LIMITS[k] for k in SPECIES},items=PREY,seed=SEED,
                      device='cpu',start=START),
            ['rgb_hunt.py','graded_course.py','graded_recheck.py','hunt_series.py',
@@ -45,7 +46,7 @@ def main():
             folder = dest/key(case)
             for i in range(3):
                 print('case',case,flush=True)
-                trial(env,case['lane'],ARM,folder)
+                trial(env,case['lane'],case['version'],folder)
                 if read(folder/'result.json')['start']==START:
                     break
                 # Preserve all nonstandard resets independently of the outcome.

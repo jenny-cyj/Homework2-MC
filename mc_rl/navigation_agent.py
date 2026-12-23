@@ -8,7 +8,7 @@ import numpy as np
 from mc_rl.day_guard import GuardedDayController
 from mc_rl.day_navigation import NavigationDay, MOVES
 from mc_rl.day_vision import DayVision
-from mc_rl.fast_aim import FastAim, correction
+from mc_rl.fast_aim import FastAim
 from mc_rl.focus import FocusedAim
 from mc_rl.forager import water_ahead
 from mc_rl.prey_guard import GuardedPrey
@@ -42,7 +42,7 @@ class RuleAgent(FocusedAim):
                 abs(box[0]-.5) < .18 and box[1] < .44 and box[4] >= .30):
             self.tracking -= .75
             self.phase = 'close_in'
-            self.aim_camera = np.array([0., correction(box[0]-.5)], dtype=np.float32)
+            self.aim_camera = np.array([0., self.yaw_correction(box[0]-.5)], dtype=np.float32)
             self.chase_pos = s['x'], s['z']
             return self._advance(s, 'forward', self.strikes)
         return FastAim.choose_pursuit(self, s, box)
@@ -193,7 +193,8 @@ class TimedNavigation(IntegratedAgent):
 def build(version='N1+B', weights=None, *, device=None):
     folder = Path(weights) if weights else Path(__file__).resolve().parents[1]/'weights'
     from mc_rl.graded_agent import GradedAgent, RGBNavigation
-    cls = {'N2': GradedAgent, 'N2-RGB': RGBNavigation,
+    from mc_rl.adaptive_aim import AdaptiveAim
+    cls = {'T1': AdaptiveAim, 'N2': GradedAgent, 'N2-RGB': RGBNavigation,
            'guard': GuardedDayController, 'H5.1': SidePathAim,
            'N1': RuleAgent, 'N1+B': IntegratedAgent, 'N1.1+B': TimedNavigation}[version]
     return cls(DayVision(folder/'trunk.torchscript', device=device),

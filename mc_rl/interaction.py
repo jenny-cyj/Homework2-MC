@@ -102,6 +102,9 @@ class FeedbackAim(TrackedAim):
             action = self.recover(pov,s,action)
         return action
 
+    def recovery_yaw_limit(self, box, edge, dt):
+        return TURN_RATE
+
     def recover(self,pov,s,action):
         tick,box,yaw,pitch,speed = self.seen
         now = s['ticks']
@@ -136,8 +139,10 @@ class FeedbackAim(TrackedAim):
                 action = 'turn_right' if heading>=0 else 'turn_left'
             else:
                 action = 'forward'
+        yaw_limit = self.recovery_yaw_limit(box,edge,dt)
+        limits = np.array([TURN_RATE,yaw_limit],dtype=np.float32)
         self.recovery_camera = np.clip(np.array([tilt,heading],dtype=np.float32)/STEP,
-                                       -TURN_RATE,TURN_RATE)
+                                       -limits,limits)
         return action
 
     def _emit(self,steps,repeat):

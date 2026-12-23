@@ -12,10 +12,10 @@ TURN_RATE = 15.0 / TRAIN_REPEAT
 COOLDOWN = 16
 
 
-def correction(offset):
+def correction(offset, limit=TURN_RATE):
     """Estimate angular error for the square view and limit each tick's slew."""
     degrees = math.degrees(math.atan(1.4 * offset))
-    return max(-TURN_RATE, min(TURN_RATE, .8 * degrees / STEP))
+    return max(-limit, min(limit, .8 * degrees / STEP))
 
 
 class TimedMemory(EpisodeMemory):
@@ -78,6 +78,8 @@ class FastAim(PursuitDay):
             self.motion_ticks = 0
         return action
 
+    yaw_correction = staticmethod(correction)
+
     def choose_pursuit(self,s,box):
         # Hunter added one visible decision. Charge only 2/8 of a normal beat.
         self.tracking -= 1 - STEP/TRAIN_REPEAT
@@ -85,7 +87,7 @@ class FastAim(PursuitDay):
         dx,dy = u-.5,v-.5
         if self.fine:
             near = max(w,h)>=.20 or (s['pitch']>=14 and max(w,h)>=.125)
-            yaw = correction(dx) if abs(dx)>max(.018,.18*w) else 0.
+            yaw = self.yaw_correction(dx) if abs(dx)>max(.018,.18*w) else 0.
             pitch = 0.
             if (near or abs(dy)>.24) and abs(dy)>max(.018,.18*h):
                 pitch = correction(dy)
