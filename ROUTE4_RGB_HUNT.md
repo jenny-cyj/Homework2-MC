@@ -1,5 +1,7 @@
 # N2-RGB 还会打断狩猎吗
 
+[后续实验 · 追踪转速与近距离减速](ROUTE4_TURN_HUNT.md)
+
 [逐局回放](http://127.0.0.1:8777/rgb_hunt_v1/) · [汇总表](http://127.0.0.1:8777/rgb_hunt_v1/summary.csv) · [逐局数据](http://127.0.0.1:8777/rgb_hunt_v1/trials.csv) · [颜色和地形演示](http://127.0.0.1:8777/rgb_course_v3/) · [原 N2 实验](ROUTE4_GRADED_SAFETY.md)
 
 ## 结果
