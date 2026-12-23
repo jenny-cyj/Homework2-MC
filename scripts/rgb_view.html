@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>N2 · 天空与水面</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f6f6;margin:24px auto;max-width:1060px;padding:0 15px;font:16px/1.55 system-ui;color:#152e39}
+h1{font-size:25px}section{background:white;border-radius:14px;padding:14px;margin:12px 0;border:1px solid #dbe4e6}
+nav{display:flex;gap:7px;flex-wrap:wrap}button{padding:7px 11px;border:1px solid #b5cecf;border-radius:6px;font:inherit;background:white;cursor:pointer;color:#165456}
+.active{color:white;background:#185f61}main{display:grid;grid-template-columns:1fr 1fr;gap:16px}canvas{display:block;width:100%;margin:8px auto;border-radius:6px}
+#bar{width:100%;accent-color:#185f61}b{font-weight:600}small{font-size:14px;color:#47606b}#color{font-variant-numeric:tabular-nums;padding:8px;background:#eef5f6}
+@media(max-width:650px){main{display:block}body{margin:10px auto}button{font-size:14px}}
+</style>
+<h1>天空与水面 · RGB 对照</h1>
+<small>点击画面取样，查看蓝色在两套规则中的分类。右图仅展示颜色，最终动作还取决于位置、面积和视角。</small>
+<section><nav id="scenes"></nav><p id="outcome"></p>
+<main><div><b>游戏原图</b><canvas id="rgb" width="512" height="512"></canvas></div>
+<div><b style="color:#007c85">■ 水面候选</b>　<b style="color:#ac6200">■ 浅蓝背景</b><canvas id="mask" width="512" height="512"></canvas></div></main>
+<div id="color">点击任意一侧取样</div>
+<input id="bar" type="range" min="0" max="0" value="0" aria-label="帧">
+<nav><button id="prev">上一帧</button><button id="play">播放</button><button id="next">下一帧</button><span id="tick"></span></nav></section>
+<small>两版先筛选 B−R &gt; 32 且 B−G &gt; 22 的像素。N2-RGB 另将 G/B ≥ 0.75 的蓝色单独标出。浅蓝落在正前方低处仍可触发落差警报。蒙版按 4×4 像素采样。回放按决策抽帧，播放速度不等于游戏速度。</small>
+<script>
+const $=id=>document.getElementById(id),ctx=$('rgb').getContext('2d'),out=$('mask').getContext('2d');
+const scenes=[
+['沿边 · 旧版','side_N2'],['沿边 · 新版','side_N2-RGB'],['正前断崖','gap_N2-RGB'],['正前水池','pool_N2-RGB'],
+['鸡','chicken_N2-RGB'],['树干','wood_N2-RGB'],['旧版追猪误报','../graded_v1/pig_6_N2',136],['旧版追牛遇断崖','../graded_v1/cow_6_N2',256]];
+let timer,rows=[],folder='',seq=0,index=0,scene=0,pixels;
+function cls(r,g,b){return b>r+32&&b>g+22?(4*g>=3*b?2:1):0}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='播放'}
+function show(i){
+ if(!rows.length)return;
+ index=Math.min(Math.max(i,0),rows.length-1);if(index===rows.length-1) stop();
+ const row=rows[index],key=++seq,im=new Image();$('bar').value=index;
+ im.onload=()=>{
+  if(key!==seq)return;
+  ctx.drawImage(im,0,0); pixels=ctx.getImageData(0,0,512,512).data;
+  const display=out.createImageData(512,512);
+  for(let y=0;y<512;y++)for(let x=0;x<512;x++){
+   let i=4*(y*512+x),j=4*((y&~3)*512+(x&~3)),kind=cls(pixels[j],pixels[j+1],pixels[j+2]);
+   const value=0.13*pixels[i]+.26*pixels[i+1]+.05*pixels[i+2];
+   display.data[i]=kind===2?255:kind?0:value;display.data[i+1]=kind===2?174:kind?210:value;
+   display.data[i+2]=kind===2?43:kind?226:value;display.data[i+3]=255;
+  }
+  out.putImageData(display,0,0);
+  $('tick').textContent='第 '+row.t+' 刻 · '+row.phase+' · '+(row.macro||'')+' '+(row.nav?.risk||'');
+ };
+ im.src=folder+'/'+row.t+'.png';
+}
+async function select(i){
+ stop();scene=i;rows=[];seq++;
+ [...$('scenes').children].forEach((b,n)=>b.classList.toggle('active',i===n));
+ const [label,path,t]=scenes[i];folder=path;const res=await fetch(path+'/result.json');if(i!==scene)return;
+ if(!res.ok){$('outcome').textContent='等待本局完成';return}
+ const d=await res.json();rows=[...d.rows,{t:d.elapsed,phase:'结束'}];
+ $('outcome').textContent=label+' · '+d.version+' · '+(d.passed?'通过':'未通过')+' · '+d.elapsed+' 刻 · 最低高度 '+d.min_y.toFixed(2);
+ $('bar').max=rows.length-1;show(t?rows.findIndex(r=>r.t===t):0)
+}
+scenes.forEach(([label],i)=>{let b=document.createElement('button');b.textContent=label;b.onclick=()=>select(i);$('scenes').append(b)});
+for(let id of ['rgb','mask'])$(id).onclick=e=>{
+ if(!pixels)return;let c=$(id),x=Math.floor(e.offsetX*512/c.clientWidth)&~3,y=Math.floor(e.offsetY*512/c.clientHeight)&~3;
+ let k=4*(y*512+x),[r,g,b]=pixels.slice(k,k+3),label=cls(r,g,b);
+ $('color').textContent='RGB ('+[r,g,b].join(', ')+')　G/B '+(b?(g/b).toFixed(3):'—')+'　旧版 '+(label?'偏蓝':'其他')+'　新版 '+['其他','水面候选','浅蓝背景'][label]
+};
+$('prev').onclick=()=>show(index-1);$('next').onclick=()=>show(index+1);$('bar').oninput=()=>show(+$('bar').value);
+$('play').onclick=()=>{if(timer)return stop();if(index===rows.length-1)show(0);$('play').textContent='暂停';timer=setInterval(()=>show(index+1),270)};
+select(1);
+</script></html>
