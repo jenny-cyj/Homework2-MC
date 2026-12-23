@@ -22,7 +22,7 @@ def schedule(version=ARM):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('worker',type=int,choices=range(4))
-    parser.add_argument('--version',choices=(ARM,'T1'),default=ARM)
+    parser.add_argument('--version',choices=(ARM,'T1','T2'),default=ARM)
     parser.add_argument('--run')
     args = parser.parse_args()
     os.environ['MC_YOLO_DEVICE'] = 'cpu'
