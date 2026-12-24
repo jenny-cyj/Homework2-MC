@@ -15,6 +15,7 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
+from mc_rl.graph_aim import Graph
 from mc_rl.visual_tracking import MaskStream, network
 from mc_rl.navigation_agent import build
 from mc_rl.mock_env import MockSurviveEnv
@@ -23,29 +24,6 @@ from scripts.report_navigation import BASE, check_plan
 
 LANES = ('cow','pig','sheep','chicken')
 RUN = BASE/'t4_hunt_v1'
-
-
-class Graph:
-    """Single stream and fixed shapes. Caller consumes outputs before next replay."""
-    def __init__(self, fn, sample):
-        self.fn = fn  # Captured pointers require the original weights to remain alive.
-        self.input = sample.clone()
-        stream = torch.cuda.Stream()
-        stream.wait_stream(torch.cuda.current_stream())
-        with torch.cuda.stream(stream):
-            for _ in range(4):
-                fn(self.input)
-        torch.cuda.current_stream().wait_stream(stream)
-        self.graph = torch.cuda.CUDAGraph()
-        with torch.cuda.graph(self.graph,stream=stream):
-            self.output = fn(self.input)
-
-    def __call__(self,x):
-        if x.shape!=self.input.shape or x.dtype!=self.input.dtype:
-            raise ValueError('Unexpected graph input')
-        self.input.copy_(x)
-        self.graph.replay()
-        return self.output
 
 
 def clips(round_id,count):

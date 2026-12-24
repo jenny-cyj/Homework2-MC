@@ -80,9 +80,12 @@ class FastAim(PursuitDay):
 
     yaw_correction = staticmethod(correction)
 
+    def pursuit_step(self,box):
+        return STEP
+
     def choose_pursuit(self,s,box):
-        # Hunter added one visible decision. Charge only 2/8 of a normal beat.
-        self.tracking -= 1 - STEP/TRAIN_REPEAT
+        # Hunter added one visible decision. Charge only the planned visible ticks.
+        self.tracking -= 1 - self.pursuit_step(box)/TRAIN_REPEAT
         u,v,w,h = box[:4]
         dx,dy = u-.5,v-.5
         if self.fine:
@@ -122,7 +125,7 @@ class FastAim(PursuitDay):
         return action
 
     def _advance(self,s,action,strikes):
-        # Count movement and turning together as one two-tick step.
+        # Count movement and turning together as one step.
         if s['ticks']-self.last_attack < COOLDOWN and strikes >= 2:
             self.chase_pos = None
             self.strikes = strikes
@@ -132,7 +135,7 @@ class FastAim(PursuitDay):
         if self.motion_start is None:
             self.motion_start = self.chase_pos
         self.chase_pos = None
-        self.motion_ticks += STEP
+        self.motion_ticks += self.pursuit_step(self.target)
         if self.motion_ticks >= TRAIN_REPEAT:
             self.chase_pos = self.motion_start
             self.motion_start = None
@@ -144,10 +147,11 @@ class FastAim(PursuitDay):
         if self.stage!='hunt' or self.phase not in ('track','close_in','strike','cooldown'):
             return actions
         # MacroAgent has already credited the entire queue to its clock.
-        self.mem.ticks -= len(actions)-STEP
-        tick = self.mem.ticks-STEP
+        duration = self.pursuit_step(self.target)
+        self.mem.ticks -= len(actions)-duration
+        tick = self.mem.ticks-duration
         clip = []
-        for i,base in enumerate(actions[:STEP]):
+        for i,base in enumerate(actions[:duration]):
             cmd = dict(base)
             if self.aim_camera is not None:
                 cmd['camera'] = self.aim_camera.copy()

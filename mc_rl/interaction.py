@@ -80,7 +80,7 @@ class FeedbackAim(TrackedAim):
             return action
         if self.target and self.phase in ('track','close_in','strike','cooldown'):
             box = self.target
-            if self.seen and now-self.seen[0]>STEP:
+            if self.seen and now-self.seen[0]>self.pursuit_step(self.seen[1]):
                 self.feedback.append('relocked')
             yaw,pitch = direction(box,s)
             self.seen = (now,box,yaw,pitch,self.prey.speed)

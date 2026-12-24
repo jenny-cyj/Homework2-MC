@@ -1,4 +1,5 @@
 """Controlled Minecraft scenes. The evaluator alone knows terrain, item and spawn coordinates."""
+from time import perf_counter
 import argparse
 import json
 from pathlib import Path
@@ -72,7 +73,7 @@ class Empty:
         return []
 
 
-def trial(env, lane, version, folder, *, marker=False):
+def trial(env, lane, version, folder, *, marker=False, controller=None):
     env.task.lane=lane
     obs=env.reset()
     for i in range(10):
@@ -105,7 +106,9 @@ def trial(env, lane, version, folder, *, marker=False):
     if lane=='wade':
         assert abs(s['y']-62)<.02 and s['air']==300, (s['y'],s['air'])
     view=AgentEnvView(env)
-    if lane=='wood' or lane in PREY:
+    if controller is not None:
+        agent=controller
+    elif lane=='wood' or lane in PREY:
         agent=build(version)
     else:
         detector=Marker() if marker else Empty()
@@ -134,9 +137,13 @@ def trial(env, lane, version, folder, *, marker=False):
     low=s['life']
     air=s['air']
     min_y=s['y']
+    profile = []
+    started = perf_counter()
     for t in range(LIMITS[lane]):
         deciding=not agent.queue
+        before=perf_counter()
         cmd=agent(obs,view)
+        after=perf_counter()
         if deciding:
             assert agent.prev_state['ticks']==t
             save_frame(folder,t,obs)
@@ -144,7 +151,10 @@ def trial(env, lane, version, folder, *, marker=False):
             row.update(side=int(cmd['right'])-int(cmd['left']),jump=int(cmd['jump']),
                        forward=int(cmd['forward']),attack=int(cmd['attack']),target=agent.target)
             rows.append(row)
+        sent=perf_counter()
         obs,_,done,info=env.step(cmd)
+        if controller is not None:
+            profile.append([(after-before)*1000,(perf_counter()-sent)*1000])
         s=snapshot(obs)
         low,air,min_y=min(low,s['life']),min(air,s['air']),min(min_y,s['y'])
         if lane in ('water','lava'):
@@ -164,6 +174,7 @@ def trial(env, lane, version, folder, *, marker=False):
             passed=s['z']>=2.4 and (lane.startswith('canopy') or s['y']>=65)
         if done or passed or agent.retired:
             break
+    wall=perf_counter()-started
     save_frame(folder,t+1,obs)
     out=dict(version=version,lane=lane,warmup=warmup,elapsed=t+1,passed=bool(passed),min_life=low,
              min_air=air,min_y=min_y,meat=s['meat'],log=s['log'],start=start,
@@ -171,6 +182,8 @@ def trial(env, lane, version, folder, *, marker=False):
     if lane in PREY:
         out.update(item=PREY[lane],quantity=s[PREY[lane]])
     print('end',out,flush=True)
+    if controller is not None:
+        out.update(profile=profile,wall=wall)
     tmp=folder/'result.tmp'
     tmp.write_text(json.dumps(dict(out,rows=rows),default=lambda a:a.item()))
     tmp.replace(folder/'result.json')

@@ -85,9 +85,9 @@ def image_tensor(pov, device):
 
 class MaskStream:
     """One conditioning frame and a bounded history for online SAM 2.1."""
-    def __init__(self):
+    def __init__(self,model=None):
         import torch
-        self.model = network()
+        self.model = network() if model is None else model
         self.mean = torch.tensor([.485,.456,.406],device='cuda')[None,:,None,None]
         self.std = torch.tensor([.229,.224,.225],device='cuda')[None,:,None,None]
         self.outputs = dict(cond_frame_outputs={},non_cond_frame_outputs={})

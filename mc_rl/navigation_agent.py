@@ -40,7 +40,7 @@ class RuleAgent(FocusedAim):
         # Keep H5's bounded, level-camera window. Move choice belongs to RuleMotion.
         if (s['ticks'] < self.climb_until and abs(s['pitch']) <= 10 and
                 abs(box[0]-.5) < .18 and box[1] < .44 and box[4] >= .30):
-            self.tracking -= .75
+            self.tracking -= 1-self.pursuit_step(box)/8
             self.phase = 'close_in'
             self.aim_camera = np.array([0., self.yaw_correction(box[0]-.5)], dtype=np.float32)
             self.chase_pos = s['x'], s['z']
@@ -194,6 +194,13 @@ def build(version='N1+B', weights=None, *, device=None):
     folder = Path(weights) if weights else Path(__file__).resolve().parents[1]/'weights'
     from mc_rl.graded_agent import GradedAgent, RGBNavigation
     from mc_rl.adaptive_aim import AdaptiveAim, BrakingAim
+    if version in ('T4C','T4C1'):
+        from mc_rl.graph_aim import GraphAim
+        if device not in (None,'cuda'):
+            raise ValueError('T4C requires CUDA')
+        return GraphAim(DayVision(folder/'trunk.torchscript',device='cuda'),
+                        GuardedPrey(DayVision(folder/'prey.torchscript',device='cuda')),
+                        single=version=='T4C1')
     if version in ('T3','T4'):
         from mc_rl.visual_tracking import BotAim, MaskAim
         cls = BotAim if version=='T3' else MaskAim
