@@ -76,6 +76,13 @@ def network():
                       hydra_overrides_extra=['model.image_size=512'])
 
 
+def image_tensor(pov, device):
+    """MineRL may supply a vertically flipped NumPy view with negative strides."""
+    import torch
+    rgb = np.ascontiguousarray(pov)
+    return torch.as_tensor(rgb,device=device).permute(2,0,1)[None].float()/255
+
+
 class MaskStream:
     """One conditioning frame and a bounded history for online SAM 2.1."""
     def __init__(self):
@@ -92,7 +99,7 @@ class MaskStream:
         m = self.model
         n = m.image_size
         with torch.inference_mode(), torch.autocast('cuda',dtype=torch.bfloat16):
-            image = torch.as_tensor(pov,device='cuda').permute(2,0,1)[None].float()/255
+            image = image_tensor(pov,'cuda')
             image = interpolate(image,(n,n),mode='bilinear',align_corners=False)
             features = m.forward_image((image-self.mean)/self.std)
             _,feats,pos,sizes = m._prepare_backbone_features(features)

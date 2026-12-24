@@ -69,3 +69,13 @@ class VisualTrackingTests(unittest.TestCase):
     def test_overlap(self):
         self.assertAlmostEqual(iou(self.a,self.a),1.)
         self.assertEqual(iou(self.a,self.b),0.)
+
+    def test_flipped_game_frame_preserves_pixel_order(self):
+        import torch
+        from mc_rl.visual_tracking import image_tensor
+        frame = self.frame[::-1]
+        frame[0,0] = [200,40,20]
+        result = image_tensor(frame,'cpu')
+        self.assertEqual(tuple(result.shape),(1,3,512,512))
+        torch.testing.assert_close(result[0,:,0,0],torch.tensor([200.,40.,20.])/255)
+        torch.testing.assert_close(result[0,:,-1,0],torch.zeros(3))

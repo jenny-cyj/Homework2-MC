@@ -1,5 +1,7 @@
 # 追牛时镜头能否跟上
 
+[后续实验 · BoT-SORT 与 SAM 2 目标跟踪](ROUTE4_VISUAL_TRACKING.md)
+
 [三版逐局回放](http://127.0.0.1:8777/t2_hunt_v1/) · [汇总](http://127.0.0.1:8777/t2_hunt_v1/summary.csv) · [逐局数据](http://127.0.0.1:8777/t2_hunt_v1/trials.csv) · [N2-RGB 对照](ROUTE4_RGB_HUNT.md)
 
 ## 结果
