@@ -6,7 +6,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from scripts.compare_hunt_trackers import CACHE, replay, read, rgb, fingerprint, WEIGHT
+from scripts.cache_hunt_detections import CACHE, read, rgb, fingerprint, WEIGHT
+from scripts.compare_hunt_trackers import replay
 from scripts.report_hunt_series import write_csv
 from mc_rl.visual_tracking import iou
 
