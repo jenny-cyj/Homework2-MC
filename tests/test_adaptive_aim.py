@@ -123,3 +123,43 @@ class TurnTest(unittest.TestCase):
         self.assertTrue(self.step([],a)[0]['forward'])
         self.assertEqual(a.phase,'seek_drop')
         self.assertNotIn('brake',a.feedback)
+
+    def single_agent(self):
+        from mc_rl.graph_aim import GraphAim
+
+        # Avoid capturing CUDA graphs in unit tests. Use T1's detector with
+        # the real interval selector and action queue.
+        class TestAim(GraphAim):
+            def __init__(self,trunk,prey):
+                AdaptiveAim.__init__(self,trunk,prey)
+                self.single = True
+        return self.make_agent(TestAim)
+
+    def test_single_only_near_and_visible(self):
+        agent = self.single_agent()
+        for size,expected in [(.12,2),(.14,1),(.16,1),(.13,2)]:
+            self.assertEqual(len(self.step([[.5,.5,size,size,.96]],agent)),expected)
+            self.assertAlmostEqual(agent.tracking,agent.mem.ticks/8)
+            self.assertNotIn('relocked',agent.feedback)
+        self.assertEqual(len(self.step([],agent)),2)
+
+    def test_single_attack_has_same_cooldown_and_press_duration(self):
+        agent = self.single_agent()
+        hits,held = [],[]
+        for t in range(17):
+            cmd = self.step([[.5,.5,.24,.24,.96]],agent)
+            self.assertEqual(len(cmd),1)
+            if agent.phase=='strike':
+                hits.append(t)
+            if cmd[0]['attack']:
+                held.append(t)
+        self.assertEqual(hits,[0,16])
+        self.assertEqual(held,[*range(8),16])
+
+    def test_single_does_not_shorten_safety_action(self):
+        agent = self.single_agent()
+        self.obs['pov'][310:500] = (20,50,170)
+        commands = self.step([[.55,.5,.15,.16,.96]],agent)
+        self.assertEqual(agent.phase,'yield_path')
+        self.assertEqual(len(commands),2)
+        self.assertFalse(any(c['forward'] or c['attack'] for c in commands))
