@@ -72,7 +72,7 @@ def tracking(rows,frames,marks):
 
 
 def report(versions,partial=False,verify=False):
-    check(versions in (['T1'],['T2'],['T1','T2']),versions)
+    check(versions in (['T1'],['T2'],['T1','T2'],['T1','T3'],['T1','T3','T4']),versions)
     dest = BASE/(versions[-1].lower()+'_hunt_v1')
     entries,rows = {},[]
     baseline = check_plan(BASE/RUN)
