@@ -194,7 +194,11 @@ def build(version='N1+B', weights=None, *, device=None):
     folder = Path(weights) if weights else Path(__file__).resolve().parents[1]/'weights'
     from mc_rl.graded_agent import GradedAgent, RGBNavigation
     from mc_rl.adaptive_aim import AdaptiveAim, BrakingAim
-    cls = {'T1': AdaptiveAim, 'T2': BrakingAim, 'N2': GradedAgent, 'N2-RGB': RGBNavigation,
+    if version in ('T3','T4'):
+        from mc_rl.visual_tracking import BotAim, MaskAim
+        cls = BotAim if version=='T3' else MaskAim
+    else:
+        cls = {'T1': AdaptiveAim, 'T2': BrakingAim, 'N2': GradedAgent, 'N2-RGB': RGBNavigation,
            'guard': GuardedDayController, 'H5.1': SidePathAim,
            'N1': RuleAgent, 'N1+B': IntegratedAgent, 'N1.1+B': TimedNavigation}[version]
     return cls(DayVision(folder/'trunk.torchscript', device=device),

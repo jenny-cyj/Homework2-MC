@@ -28,12 +28,7 @@ class FocusPrey(MotionPrey):
             self.clear()
         boxes = [b for b in self.detector.candidates(pov,threshold)
                  if b[4]>=.17 and min(b[2:4])>=.018 and max(b[2:4])>=.04]
-        ordinary = choose_prey(boxes,s['yaw'],None)
-        if self.last is None:
-            box = list(ordinary[:5]) if ordinary else None
-            method = 'start' if box else 'none'
-        else:
-            box,method = self.associate(boxes,pov,s)
+        box,method = self.select(boxes,pov,s)
         self.event = dict(method=method,competing=len(boxes)>1,
                           rejected=bool(boxes and box is None and self.last is not None))
         if box is None:
@@ -62,6 +57,15 @@ class FocusPrey(MotionPrey):
         self.neighbours = [direction(b,s) for b in boxes if list(b[:5])!=box and b[4]>=.30]
         self.last = now,yaw,pitch,size,colour
         return [box]
+
+    def select(self, boxes, pov, s):
+        ordinary = choose_prey(boxes,s['yaw'],None)
+        if self.last is None:
+            box = list(ordinary[:5]) if ordinary else None
+            method = 'start' if box else 'none'
+        else:
+            box,method = self.associate(boxes,pov,s)
+        return box,method
 
     def flashing(self, colour):
         return (self.state['ticks']-self.strike<=14 and
