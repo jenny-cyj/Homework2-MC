@@ -191,6 +191,18 @@ class TimedNavigation(IntegratedAgent):
 
 
 def build(version='N1+B', weights=None, *, device=None):
+    if version in ('U1', 'U1-no-mine', 'U1-T4C', 'U1-T4C+D'):
+        from mc_rl.unified import build_unified
+        sam = version.startswith('U1-T4C')
+        return build_unified(weights, device=device or ('cuda' if sam else 'auto'),
+                             sam=sam, depth=version.endswith('+D'), mining=version!='U1-no-mine')
+    if version in ('N2-RGB+D', 'T4C+D'):
+        if device not in (None, 'cuda'):
+            raise ValueError('Depth experiments require CUDA')
+        from mc_rl.depth_gate import load_depth
+        agent = build(version[:-2], weights, device='cuda')
+        agent.depth_gate = load_depth()
+        return agent
     folder = Path(weights) if weights else Path(__file__).resolve().parents[1]/'weights'
     from mc_rl.graded_agent import GradedAgent, RGBNavigation
     from mc_rl.adaptive_aim import AdaptiveAim, BrakingAim

@@ -37,6 +37,9 @@ def play(job):
     from mc_rl.models import load_checkpoint,to_tensors
     name,task,seed=job
     day = name in ('control_day', 'control_day_guard', 'control_day_terrain', 'control_day_grace','control_day_dry')
+    mine = name in ('control_mine', 'control_mine_hold')
+    if mine and task != 'torch':
+        raise ValueError('control_mine requires torch')
     yolo = YOLO in sources(name)
     folder=D/'p0'/name if name.startswith('control_') else D/name
     folder.mkdir(parents=True,exist_ok=True)
@@ -52,10 +55,17 @@ def play(job):
     if bc:
         model=load_checkpoint(path)[0].eval()
     else:
-        if yolo:
+        global detector, animals
+        if mine:
+            from mc_rl.day_vision import DayVision
+            from mc_rl.mining import Mining
+            from mc_rl.mining_hold import HoldMining
+            controller = HoldMining if name == 'control_mine_hold' else Mining
+            agent = controller(DayVision(ROOT/'weights/trunk.torchscript', device='cpu'))
+            states = []
+        elif yolo:
             from mc_rl.yolo_trunk import YoloTrunk
             from mc_rl.woodland_v3 import WoodlandV3
-            global detector, animals
             if detector is None:
                 detector=YoloTrunk(YOLO)
                 detector.detect(np.zeros((512,512,3),dtype=np.uint8))
@@ -134,6 +144,9 @@ def play(job):
                 action=MACRO_INDEX[macro]
                 assert obs['mask'][action],(macro,env.state)
                 meta.append((env.mem.ticks,macro,agent.phase,agent.target))
+                if mine and (env.state['wooden_pickaxe'] or macro == 'craft_pickaxe'):
+                    # Keep the pre-decision frame of every mining candidate for visual review.
+                    env.record_every = 1
                 if task in ('craft', 'tools'):
                     # Keep every recipe attempt, including failed placement and equipment.
                     env.record_every = 1 if agent.phase == 'craft' else 2
@@ -142,6 +155,18 @@ def play(job):
                     important = changed or macro in ('attack','eat','equip_meat','equip_sword','equip_pickaxe','dig_down','seal_above')
                     env.record_every = 1 if important or agent.stage == 'craft' else (50 if agent.stage == 'inside' else 6)
             obs,_,done,info=env.step(action)
+            if mine:
+                state = day_state(env, 'mine', agent.phase, macro, info['newly'])
+                state.update(candidate=agent.candidate if agent.phase == 'target' else None,
+                             reason=agent.reason)
+                states.append(state)
+                # A terminal controller failure counts as a failed attempt, not a timeout.
+                if agent.reason and not done:
+                    info['episode'] = env.episode_summary(False)
+                    done = True
+                if info['newly'] or env.mem.decisions % 25 == 0:
+                    print('mine',seed,info['ticks'],agent.phase,macro,agent.reason,info['newly'],
+                          [round(state[k],2) for k in ('x','y','z','pitch','yaw','life','cobblestone')],flush=True)
             if day:
                 state = day_state(env, agent.stage, agent.phase, macro, info['newly'])
                 states.append(state)
@@ -159,6 +184,9 @@ def play(job):
             elif info['newly'] or env.mem.decisions%50==0 or (task=='hunt' and info['macro'] in ('attack','equip_sword')):
                 print('step',name,tag,info['ticks'],info['macro'],info['newly'],env.state['life'],dict(env.tracker.collected),flush=True)
     row=info['episode']
+    if mine:
+        row['stop_reason'] = agent.reason
+        (folder/(tag+'.states')).write_text(json.dumps(states))
     if day:
         (folder/(tag+'.states')).write_text(json.dumps(states))
     if name == 'control_day_dry':
@@ -203,6 +231,14 @@ if __name__=='__main__':
     seeds=list(map(int,sys.argv[4:]))
     assert not set(seeds)&set(EVAL_SEEDS).union(*m['raw_seeds'].values())
     jobs=[(name,t,s) for t in sys.argv[3].split(',') for s in seeds for name in sys.argv[1].split(',')]
+    if sys.argv[1] in ('control_mine', 'control_mine_hold') and int(sys.argv[2]) == 1:
+        init()
+        try:
+            for job in jobs:
+                play(job)
+        finally:
+            env.close()
+        sys.exit(0)
     with mp.get_context('spawn').Pool(int(sys.argv[2]),initializer=init) as pool:
         for row in pool.imap_unordered(play,jobs): pass
         pool.close()

@@ -1,5 +1,7 @@
 # 路线四｜分支与协作规范
 
+**[本轮 B、C 视觉任务与接口](ROUTE4_BC_TASKS.md)**　从 `route4/unified` 拉取。B 负责目标检测，C 负责地形感知，A 负责调度与整合。此前分工和分支说明留作历史参考。
+
 先看 [三人分工](ROUTE4_HANDOFF.md) · [评测规范](ROUTE4_EVAL.md) · [路线四方案](runs/route4/PLAN.md)。团队仓库为 [jenny-cyj/Homework2-MC](https://github.com/jenny-cyj/Homework2-MC)。仓库公开，勿上传凭据、私人路径、课程安装包、数据集、模型权重和回放。
 
 ## 1. 分支怎么用

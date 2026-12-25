@@ -118,7 +118,7 @@ class BlockDepth(nn.Module):
         return self.out(x)
 
 
-def predictor(which):
+def predictor(which, *, device='cpu', half=False, da_side=None):
     if which == 'depth4mc':
         net = BlockDepth()
         state = torch.load(ASSETS/'model_final.pth',map_location='cpu',weights_only=True)
@@ -139,21 +139,27 @@ def predictor(which):
         net.eval()
         prep = json.loads((ASSETS/'preprocessor_config.json').read_text())
         mean, std = prep['image_mean'],prep['image_std']
-        side = prep['size']['height']
+        side = prep['size']['height'] if da_side is None else da_side
+        if side <= 0 or side % cfg.patch_size:
+            raise ValueError('Input side must be a positive multiple of the patch size')
+    net.to(device)
+    if half and torch.device(device).type != 'cuda':
+        raise ValueError('Mixed precision requires CUDA')
     mu, sigma = torch.tensor(mean), torch.tensor(std)
 
     @torch.inference_mode()
+    @torch.autocast('cuda', enabled=half, dtype=torch.bfloat16 if which == 'depth4mc' else torch.float16)
     def predict(image):
         if image.size != (512,512) or image.mode != 'RGB':
             raise ValueError('Expected 512x512 RGB')
         frame = image.resize((side,side), Image.Resampling.BICUBIC)
-        x = torch.from_numpy(np.array(frame)).float().div_(255).sub_(mu).div_(sigma)
+        x = torch.from_numpy(np.array(frame)).float().div_(255).sub_(mu).div_(sigma).to(device)
         if which == 'depth4mc':
             x = torch.cat((x[:,1:4].flip(1),x,x[:,-4:-1].flip(1)),dim=1)
             z = net(x.permute(2,0,1)[None])[:,:,:,3:-3]
         else:
             z = net(pixel_values=x.permute(2,0,1)[None].contiguous()).predicted_depth[:,None]
-        return F.interpolate(z,size=(512,512),mode='bilinear',align_corners=False)[0,0].numpy()
+        return F.interpolate(z.float(),size=(512,512),mode='bilinear',align_corners=False)[0,0].cpu().numpy()
     return predict
 
 

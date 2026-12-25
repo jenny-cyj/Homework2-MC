@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="890" viewBox="0 0 1080 890" role="img" aria-labelledby="title desc">
+<title id="title">路线四 · N1 系列决策流程</title>
+<desc id="desc">视觉检测和自身状态支持技能选择。采木与狩猎中的移动共用控制器，B 的避险模块可选。其余技能直接给出动作。游戏反馈进入下一次决策。</desc>
+<defs>
+  <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+    <path d="M0 0L8 4L0 8Z" fill="#486172"/>
+  </marker>
+  <style>
+    text{font-family:"Microsoft YaHei","Noto Sans CJK SC","PingFang SC",sans-serif;text-anchor:middle;fill:#163446;font-size:23px;font-weight:600}
+    .sub{font-size:18px;font-weight:400;fill:#365367}
+    .label{font-size:17px;fill:#435d6c;font-weight:500}
+    .node{fill:#fff;stroke:#b3c8d3;stroke-width:1.7}
+    .learn{fill:#e5f1ff;stroke:#6098ce}
+    .rule{fill:#e4f6f0;stroke:#50a28b}
+    .safety{fill:#fff2d8;stroke:#cd8a2b}
+    .line{fill:none;stroke:#486172;stroke-width:2.2;marker-end:url(#arrow);stroke-linejoin:round}
+  </style>
+</defs>
+<rect width="1080" height="890" rx="20" fill="#f7fafc"/>
+<text x="40" y="45" style="text-anchor:start;font-size:26px">路线四 · N1 系列如何决定下一步动作</text>
+<g class="node">
+  <rect x="625" y="28" width="19" height="19" rx="4" class="learn"/>
+  <rect x="760" y="28" width="19" height="19" rx="4" class="rule"/>
+  <rect x="891" y="28" width="19" height="19" rx="4" class="safety"/>
+</g>
+<text class="label" x="695" y="44">学习模型</text>
+<text class="label" x="829" y="44">规则控制</text>
+<text class="label" x="972" y="44">可选避险</text>
+<rect class="node" x="120" y="76" width="810" height="56" rx="12"/>
+<text x="525" y="112">Minecraft 标准观测</text>
+<path class="line" d="M290 132V176"/>
+<path class="line" d="M760 132V176"/>
+<rect class="node learn" x="55" y="178" width="470" height="88" rx="13"/>
+<text x="290" y="213">视觉检测</text>
+<text class="sub" x="290" y="246">512 × 512 画面 → 树干、猎物的位置和大小</text>
+<rect class="node" x="550" y="178" width="420" height="88" rx="13"/>
+<text x="760" y="213">自身状态与动作记忆</text>
+<text class="sub" x="760" y="246">背包、生命、饥饿、氧气、位置、时间</text>
+<path class="line" d="M290 266V306"/>
+<path class="line" d="M760 266V306"/>
+<rect class="node rule" x="120" y="308" width="810" height="88" rx="13"/>
+<text x="525" y="343">高层控制器选择技能</text>
+<text class="sub" x="525" y="375">采木 → 制作工具 → 狩猎 → 选址与过夜　｜　按需进食，缺氧优先上浮</text>
+<path class="line" d="M290 396V443"/>
+<path class="line" d="M760 396V443"/>
+<rect class="node rule" x="55" y="445" width="470" height="82" rx="13"/>
+<text x="290" y="478">采木和狩猎提出移动目标</text>
+<text class="sub" x="290" y="508">探索、靠近树干、追击、找回目标、捡肉</text>
+<path class="line" d="M290 527V556"/>
+<rect class="node rule" x="55" y="558" width="470" height="86" rx="13"/>
+<text x="290" y="593">共享移动控制器 · RuleMotion</text>
+<text class="sub" x="290" y="624">结合画面和实际位移，选择前进、跳跃或绕行</text>
+<path class="line" d="M290 644V684"/>
+<rect class="node safety" x="55" y="686" width="470" height="88" rx="13"/>
+<text x="290" y="720">B 的 V2 避险 · 可接管移动</text>
+<text class="sub" x="290" y="751">检查落点、低头复看、找岸、受阻换路</text>
+<path class="line" d="M290 774V812"/>
+<path class="line" stroke-dasharray="7 6" d="M525 601H564V789H439V812"/>
+<text class="label" transform="translate(588 711) rotate(-90)">N1 跳过 V2</text>
+<rect class="node rule" x="610" y="445" width="360" height="199" rx="13"/>
+<text x="790" y="486">技能直接控制的动作</text>
+<text class="sub" x="790" y="526">瞄准、挥砍、攻击</text>
+<text class="sub" x="790" y="564">合成、装备、进食</text>
+<text class="sub" x="790" y="602">紧急上浮、挖坑、封顶</text>
+<path class="line" d="M790 644V812"/>
+<rect x="120" y="814" width="810" height="56" rx="12" fill="#173e50"/>
+<text x="525" y="850" style="fill:white">执行游戏动作，检查位移、背包变化和受伤情况</text>
+<path class="line" d="M930 842H1034V104H932"/>
+<text class="label" transform="translate(1019 450) rotate(-90)">下一次决策</text>
+</svg>

@@ -13,6 +13,12 @@ VERSIONS = {'prototype': 1, 'control_yolo': 3,
 
 
 def sources(name):
+    if name == 'control_mine_hold':
+        return sources('control_mine') + [ROOT/'mc_rl/mining_hold.py']
+    if name == 'control_mine':
+        base = [f for f in sources('control_v6') if f not in (YOLO, ROOT/'mc_rl/yolo_trunk.py')]
+        return base + [ROOT/'weights/trunk.torchscript', ROOT/'mc_rl/day_vision.py',
+                       ROOT/'mc_rl/mining.py', ROOT/'mc_rl/day_safety.py']
     if name == 'control_day_dry':
         return sources('control_day_grace') + [ROOT/'mc_rl/day_dry.py']
     if name == 'control_day_grace':

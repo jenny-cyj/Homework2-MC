@@ -36,9 +36,12 @@ def grade(terrain, pose):
 class GradedAgent(TimedNavigation):
     external_navigation = True
     sensor = staticmethod(observe)
+    depth_gate = None
 
     def reset(self):
         super().reset()
+        if self.depth_gate is not None:
+            self.depth_gate.reset()
         self.yielding = self.shift = None
         self.rechecks = deque(maxlen=3)
 
@@ -97,7 +100,17 @@ class GradedAgent(TimedNavigation):
                     action = FocusedAim.decide(self, pov, s)
                 if self.navigation_stage() and action in MOVES:
                     self.nav_log['proposed'] = action
-                    action = self._arbitrate(s, p, action, terrain, level, reason)
+                    if self.depth_gate is not None:
+                        check = self.depth_gate.check(pov, p, action, level, reason)
+                        self.nav_log['depth'] = check
+                        if check.get('verdict') == 'block':
+                            level, reason = 'block', 'ledge'
+                        elif check.get('verdict') == 'inspect':
+                            self._cancel_stride()
+                            self.phase = 'check_ground'
+                            action = 'look_down'
+                    if action in MOVES:
+                        action = self._arbitrate(s, p, action, terrain, level, reason)
 
         if self.navigation_stage():
             p.phase, p.action = self.phase, action

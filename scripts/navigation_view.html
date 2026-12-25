@@ -30,6 +30,12 @@ button.bad{color:#9a3f0a;background:#fff1e8}button.active,button:hover{backgroun
 <section><h2 id="casesTitle">固定场景 · 用时（刻）</h2>
 <table><thead><tr id="arms"><th>场景</th></tr></thead><tbody id="courses"></tbody></table>
 <p id="casesTip">一格一局。前四项用紫色标记测移动。水、岩浆只检查 64 刻内无入池、无伤。羊、牛、鸡、猪按背包增肉判定。</p>
+</section>
+<section id="routeBox" hidden>
+<h2>移动轨迹 · 出生朝向为上方</h2>
+<canvas id="routeMap" width="840" height="520" style="width:100%" aria-label="轨迹与地形俯视图"></canvas>
+<p>青线为已走路线，灰线为后续路线。箭头表示视角，橙圈仅标出牛的出生点。网格边长 1 格。</p>
+<p id="legend"></p>
 </section></div>
 <section id="player">
 <h2 id="name">等待结果</h2>
@@ -82,7 +88,23 @@ if(data.graded){
     $('casesTip').textContent='前四项使用两格紫色标记。中间八项的旧版来自历史测试。末四项使用小标记，可能未触发追击。危险场景要求 64 刻内不跌落、不入池、无伤。';
   }
 }
-if(!data.graded && !data.rounds && location.protocol.startsWith('http')){
+if(data.depth){
+  Object.assign(names,{ridge:'高地断崖',gap:'缺口',pool:'水池',side:'沿边行走'});
+  document.title=document.querySelector('h1').textContent='按需深度复核 · '+(data.hunt?'近距离狩猎':'固定地形');
+  $('daySection').hidden=true;
+  $('seriesLink').hidden=false;
+  $('seriesLink').innerHTML=(data.hunt?'<a href="./">查看固定地形</a>':'<a href="hunt.html">查看近距离狩猎</a>')+
+    ' · <a href="trials.csv">逐局数据</a> · <a href="summary.csv">汇总</a>';
+  $('casesTip').textContent=data.hunt?'每种动物每版一局。400 刻内对应肉类入包记为成功，动物会自行移动。':
+    '紫色标记提供方向。断崖、缺口、水池和岩浆要求 64 刻内无伤、不落入危险区。其他场景检查能否前进。';
+}
+if(data.terrainHunt){
+  Object.assign(names,{ledge:'崖边',river:'隔水',grove:'树林',terrace:'两格高台',uphill:'连续上坡'});
+  document.title=document.querySelector('h1').textContent='复杂地形追猎 · 深度复核对照';
+  $('seriesLink').innerHTML='<a href="trials.csv">逐局数据</a> · <a href="summary.csv">汇总</a> · <a href="paired.csv">同画面复核</a>';
+  $('casesTip').textContent='T4C 关闭深度，D12 和 D30 分别在低头超过 12° 和达到 30° 时额外检查。每格一局，✓ 表示 400 刻内牛肉入包。';
+}
+if(!data.depth && !data.graded && !data.rounds && location.protocol.startsWith('http')){
   fetch('hunt_series_v1/index.html',{method:'HEAD'}).then(res=>{
     if(res.ok)$('seriesLink').hidden=false;
   }).catch(()=>{});
@@ -110,11 +132,43 @@ for(const lane of data.lanes)for(let n=1;n<=(data.rounds||1);n++){
     result(tr.insertCell(),key,(d?.passed?'✓ ':'× ')+d?.elapsed,d?.passed);
   }
 }
+function showRoute(t){
+  $('routeBox').hidden=false;
+  const {blocks,spawn}=data.layouts[cur.lane], points=cur.track;
+  const canvas=$('routeMap'), ctx=canvas.getContext('2d');
+  const left=Math.min(-4,...points.map(p=>p[0]))-1, right=Math.max(5,...points.map(p=>p[0]))+1;
+  const back=Math.min(-1,...points.map(p=>p[1]))-1, front=Math.max(8,...points.map(p=>p[1]))+1;
+  const scale=Math.min(canvas.width/(right-left),canvas.height/(front-back));
+  const X=x=>canvas.width/2+((right+left)/2-x)*scale;
+  const Z=z=>canvas.height/2+((back+front)/2-z)*scale;
+  ctx.fillStyle='#f1f6ed';ctx.fillRect(0,0,canvas.width,canvas.height);
+  const colors={water:'#7bbfea',air:'#666e80',log:'#917052',step:'#bddca7',high:'#91bc7c'};
+  for(const [x,z,w,h,kind] of blocks){
+    ctx.fillStyle=colors[kind];ctx.fillRect(X(x+w),Z(z+h),w*scale,h*scale);
+  }
+  ctx.fillStyle='#24482c19';
+  for(let i=-40;i<=40;i++){
+    ctx.fillRect(0,Z(i),canvas.width,1);ctx.fillRect(X(i),0,1,canvas.height);
+  }
+  for(const [end,color] of [[points.length-1,'#8a9b9e'],[t,'#006655']]){
+    ctx.strokeStyle=color;ctx.lineWidth=5;ctx.beginPath();
+    for(let i=0;i<=end;i++)ctx.lineTo(X(points[i][0]),Z(points[i][1]));
+    ctx.stroke();
+  }
+  ctx.beginPath();ctx.arc(X(spawn[0]),Z(spawn[1]),10,0,2*Math.PI);
+  ctx.strokeStyle='#d77714';ctx.lineWidth=5;ctx.stroke();
+  const [x,z,yaw]=points[t];
+  ctx.save();ctx.translate(X(x),Z(z));ctx.rotate(yaw*Math.PI/180);
+  ctx.beginPath();ctx.moveTo(0,-19);ctx.lineTo(12,12);ctx.lineTo(0,6);ctx.lineTo(-12,12);ctx.closePath();
+  ctx.fillStyle='#003633';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=3;ctx.stroke();ctx.restore();
+  $('legend').textContent={ledge:'灰色区域为 8 格深的落差。',river:'蓝色区域为一格深水池。',grove:'棕色方块为树干。',terrace:'深绿色为两格高台，浅绿色为一格侧阶。',uphill:'绿色越深，地面越高。'}[cur.lane];
+}
 function stop(){clearInterval(timer);timer=null;$('play').textContent='播放'}
 function seek(i){
   if(!frames.length)return;
   i=Math.max(0,Math.min(i,frames.length-1));
   const f=frames[i];$('bar').value=i;
+  if(data.terrainHunt)showRoute(f.t);
   $('scene').src=cur.directory+'/'+f.t+'.png';
   $('clock').textContent='第 '+f.t+' 刻 / '+frames.at(-1).t;
   $('state').textContent=i===frames.length-1?'本局结束':
@@ -138,6 +192,8 @@ function select(key,tick=0){
       ' 块，搜索超时 '+cur.expiries+' 次。追踪时最高水平转速 '+cur.peak_yaw+
       '°/刻，加速转向 '+cur.fast_turns+' 次，近距离减速 '+cur.brakes+' 次。';
   }
+  if(data.terrainHunt)$('stats').textContent='最远前进 '+cur.progress+' 格，攻击指令 '+cur.attack_orders+' 次，最低生命 '+cur.min_life+'，牛肉 '+cur.meat+' 块。';
+  if(data.depth)$('stats').textContent+=' 决策 '+cur.decisions+' 次，深度推理 '+cur.calls+' 次，复用 '+cur.reuse+' 次。';
   $('bar').max=frames.length-1;$('jumps').replaceChildren();
   const marks=Object.entries(cur.stages||{}).map(([k,t])=>[stages[k]||k,t]);
   marks.push(...Object.entries(cur.markers||{}));
