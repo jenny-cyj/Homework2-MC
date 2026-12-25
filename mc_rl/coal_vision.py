@@ -74,12 +74,39 @@ def _extent(pov, x, y, side):
     return min(l,base[0]), min(t,base[1]), max(l+w,base[2]), max(t+height,base[3])
 
 
-def detect(pov):
+def _detect(pov, reject_cracks):
     """Return at most one local coal texture window in 512px xyxy coordinates."""
     if pov.shape != (512, 512, 3) or pov.dtype != np.uint8:
         raise ValueError("Expected uint8 RGB frame of shape (512, 512, 3)")
     score, x, y, side = _candidate(pov)
     if score < .8 or not _accept(pov, x, y, side):
         return []
+    if reject_cracks and _overlay(pov, x, y, side):
+        return []
     box = _extent(pov, x, y, side)
     return [('coal_ore', box, float(score))]
+
+
+def _overlay(pov, x, y, side):
+    """Empirical raw-frame cue, not reliable after resizing or JPEG."""
+    h = side // 2
+    p = pov[max(0, y-h):y+h, max(0, x-h):x+h]
+    gray = p[:, :, 1][np.ptp(p, axis=2) <= 4]
+    if gray.size < 32:
+        return False
+    median = np.median(gray)
+    dark = gray[gray < .62 * median]
+    bright = gray[gray >= median]
+    # Require a varied dark palette and an unquantized surrounding surface.
+    return (dark.size >= 32 and np.unique(dark).size >= 6 and
+            not np.any(dark % 2) and np.mean(bright % 2) >= .10)
+
+
+def detect(pov):
+    """Original B detector, kept as the paired baseline."""
+    return _detect(pov, False)
+
+
+def detect_filtered(pov):
+    """Experimental U1 callable for uncompressed 512px RGB."""
+    return _detect(pov, True)
