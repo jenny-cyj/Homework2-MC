@@ -1,0 +1,1102 @@
+[
+ {
+  "source": "029_torch_1421_0003.npz",
+  "frame": 1,
+  "seed": 1421,
+  "tick": 4888,
+  "group": "torch",
+  "box": [
+   238,
+   210,
+   290,
+   246
+  ]
+ },
+ {
+  "source": "059_torch_1745_0003.npz",
+  "frame": 35,
+  "seed": 1745,
+  "tick": 3792,
+  "group": "torch",
+  "box": [
+   214,
+   234,
+   292,
+   284
+  ]
+ },
+ {
+  "source": "075_torch_1654_0008.npz",
+  "frame": 7,
+  "seed": 1654,
+  "tick": 5552,
+  "group": "torch",
+  "box": null
+ },
+ {
+  "source": "075_torch_1654_0008.npz",
+  "frame": 33,
+  "seed": 1654,
+  "tick": 6464,
+  "group": "torch",
+  "box": null
+ },
+ {
+  "source": "085_torch_1041_0006.npz",
+  "frame": 4,
+  "seed": 1041,
+  "tick": 7008,
+  "group": "torch",
+  "box": null
+ },
+ {
+  "source": "085_torch_1041_0011.npz",
+  "frame": 62,
+  "seed": 1041,
+  "tick": 11872,
+  "group": "torch",
+  "box": null
+ },
+ {
+  "source": "085_torch_1041_0012.npz",
+  "frame": 7,
+  "seed": 1041,
+  "tick": 11984,
+  "group": "torch",
+  "box": null
+ },
+ {
+  "source": "105_torch_6103_0003.npz",
+  "frame": 8,
+  "seed": 6103,
+  "tick": 3720,
+  "group": "torch",
+  "box": null
+ },
+ {
+  "source": "105_torch_6103_0005.npz",
+  "frame": 25,
+  "seed": 6103,
+  "tick": 6640,
+  "group": "torch",
+  "box": null
+ },
+ {
+  "source": "113_torch_1650_0003.npz",
+  "frame": 21,
+  "seed": 1650,
+  "tick": 3744,
+  "group": "torch",
+  "box": [
+   234,
+   276,
+   274,
+   313
+  ]
+ },
+ {
+  "source": "128_torch_1356_0005.npz",
+  "frame": 14,
+  "seed": 1356,
+  "tick": 6672,
+  "group": "torch",
+  "box": null
+ },
+ {
+  "source": "135_torch_1932_0002.npz",
+  "frame": 45,
+  "seed": 1932,
+  "tick": 3360,
+  "group": "torch",
+  "box": [
+   228,
+   220,
+   315,
+   314
+  ]
+ },
+ {
+  "source": "135_torch_1932_0002.npz",
+  "frame": 52,
+  "seed": 1932,
+  "tick": 3536,
+  "group": "torch",
+  "box": [
+   115,
+   45,
+   247,
+   248
+  ]
+ },
+ {
+  "source": "142_torch_1745_0003.npz",
+  "frame": 32,
+  "seed": 1745,
+  "tick": 4080,
+  "group": "torch",
+  "box": null
+ },
+ {
+  "source": "142_torch_1745_0007.npz",
+  "frame": 4,
+  "seed": 1745,
+  "tick": 8240,
+  "group": "torch",
+  "box": null
+ },
+ {
+  "source": "148_torch_6105_0008.npz",
+  "frame": 24,
+  "seed": 6105,
+  "tick": 9920,
+  "group": "torch",
+  "box": [
+   221,
+   244,
+   268,
+   292
+  ]
+ },
+ {
+  "source": "151_torch_1145_0002.npz",
+  "frame": 15,
+  "seed": 1145,
+  "tick": 2840,
+  "group": "torch",
+  "box": null
+ },
+ {
+  "source": "151_torch_1145_0004.npz",
+  "frame": 21,
+  "seed": 1145,
+  "tick": 5432,
+  "group": "torch",
+  "box": null
+ },
+ {
+  "source": "151_torch_1145_0004.npz",
+  "frame": 30,
+  "seed": 1145,
+  "tick": 5664,
+  "group": "torch",
+  "box": null
+ },
+ {
+  "source": "157_torch_6104_0003.npz",
+  "frame": 19,
+  "seed": 6104,
+  "tick": 4200,
+  "group": "torch",
+  "box": null
+ },
+ {
+  "source": "157_torch_6104_0006.npz",
+  "frame": 20,
+  "seed": 6104,
+  "tick": 7576,
+  "group": "torch",
+  "box": null
+ },
+ {
+  "source": "157_torch_6104_0006.npz",
+  "frame": 29,
+  "seed": 6104,
+  "tick": 7728,
+  "group": "torch",
+  "box": null
+ },
+ {
+  "source": "159_torch_1650_0002.npz",
+  "frame": 13,
+  "seed": 1650,
+  "tick": 2840,
+  "group": "torch",
+  "box": [
+   265,
+   302,
+   307,
+   344
+  ]
+ },
+ {
+  "source": "107_shelter_6228_0000.npz",
+  "frame": 1,
+  "seed": 6228,
+  "tick": 8,
+  "group": "wall_shadow",
+  "box": null
+ },
+ {
+  "source": "107_shelter_6228_0000.npz",
+  "frame": 11,
+  "seed": 6228,
+  "tick": 208,
+  "group": "gravel_or_cracks",
+  "box": null
+ },
+ {
+  "source": "107_shelter_6228_0000.npz",
+  "frame": 16,
+  "seed": 6228,
+  "tick": 408,
+  "group": "gravel_or_cracks",
+  "box": null
+ },
+ {
+  "source": "107_shelter_6228_0001.npz",
+  "frame": 20,
+  "seed": 6228,
+  "tick": 1592,
+  "group": "gravel_or_cracks",
+  "box": null
+ },
+ {
+  "source": "109_eat_6108_0004.npz",
+  "frame": 55,
+  "seed": 6108,
+  "tick": 3488,
+  "group": "coal",
+  "box": [
+   216,
+   360,
+   311,
+   445
+  ]
+ },
+ {
+  "source": "109_eat_6108_0004.npz",
+  "frame": 59,
+  "seed": 6108,
+  "tick": 3528,
+  "group": "coal",
+  "box": [
+   255,
+   423,
+   324,
+   512
+  ]
+ },
+ {
+  "source": "109_eat_6108_0005.npz",
+  "frame": 22,
+  "seed": 6108,
+  "tick": 3872,
+  "group": "coal",
+  "box": [
+   250,
+   339,
+   308,
+   385
+  ]
+ },
+ {
+  "source": "106_explore_6301_0001.npz",
+  "frame": 12,
+  "seed": 6301,
+  "tick": 888,
+  "group": "surface",
+  "box": [
+   74,
+   131,
+   121,
+   172
+  ]
+ },
+ {
+  "source": "081_eat_6103_0005.npz",
+  "frame": 47,
+  "seed": 6103,
+  "tick": 4992,
+  "group": "additional",
+  "box": [
+   319,
+   465,
+   443,
+   512
+  ]
+ },
+ {
+  "source": "099_hunt_1566_0000.npz",
+  "frame": 14,
+  "seed": 1566,
+  "tick": 312,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "099_hunt_1566_0001.npz",
+  "frame": 18,
+  "seed": 1566,
+  "tick": 992,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "099_hunt_1566_0000.npz",
+  "frame": 30,
+  "seed": 1566,
+  "tick": 544,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "118_hunt_1914_0001.npz",
+  "frame": 15,
+  "seed": 1914,
+  "tick": 1176,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "118_hunt_1914_0001.npz",
+  "frame": 7,
+  "seed": 1914,
+  "tick": 1056,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "118_hunt_1914_0002.npz",
+  "frame": 44,
+  "seed": 1914,
+  "tick": 1960,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "058_wood_6106_0002.npz",
+  "frame": 8,
+  "seed": 6106,
+  "tick": 1688,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "058_wood_6106_0001.npz",
+  "frame": 61,
+  "seed": 6106,
+  "tick": 1560,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "058_wood_6106_0001.npz",
+  "frame": 55,
+  "seed": 6106,
+  "tick": 1432,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "119_eat_6111_0004.npz",
+  "frame": 5,
+  "seed": 6111,
+  "tick": 3208,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "126_hunt_6111_0002.npz",
+  "frame": 21,
+  "seed": 6111,
+  "tick": 1920,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "119_eat_6111_0004.npz",
+  "frame": 57,
+  "seed": 6111,
+  "tick": 3672,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "130_eat_6202_0003.npz",
+  "frame": 53,
+  "seed": 6202,
+  "tick": 3648,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "130_eat_6202_0003.npz",
+  "frame": 39,
+  "seed": 6202,
+  "tick": 3512,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "130_eat_6202_0003.npz",
+  "frame": 17,
+  "seed": 6202,
+  "tick": 3296,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "124_hunt_6204_0000.npz",
+  "frame": 48,
+  "seed": 6204,
+  "tick": 800,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "124_hunt_6204_0001.npz",
+  "frame": 13,
+  "seed": 6204,
+  "tick": 1056,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "124_hunt_6204_0000.npz",
+  "frame": 61,
+  "seed": 6204,
+  "tick": 920,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "072_wood_6205_0000.npz",
+  "frame": 8,
+  "seed": 6205,
+  "tick": 144,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "072_wood_6205_0000.npz",
+  "frame": 0,
+  "seed": 6205,
+  "tick": 0,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "072_wood_6205_0000.npz",
+  "frame": 23,
+  "seed": 6205,
+  "tick": 424,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "082_wood_6206_0000.npz",
+  "frame": 7,
+  "seed": 6206,
+  "tick": 56,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "082_wood_6206_0000.npz",
+  "frame": 43,
+  "seed": 6206,
+  "tick": 624,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "082_wood_6206_0000.npz",
+  "frame": 29,
+  "seed": 6206,
+  "tick": 432,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "102_wood_6208_0000.npz",
+  "frame": 19,
+  "seed": 6208,
+  "tick": 592,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "102_wood_6208_0000.npz",
+  "frame": 29,
+  "seed": 6208,
+  "tick": 712,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "102_wood_6208_0000.npz",
+  "frame": 35,
+  "seed": 6208,
+  "tick": 840,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "123_wood_6211_0000.npz",
+  "frame": 21,
+  "seed": 6211,
+  "tick": 488,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "123_wood_6211_0000.npz",
+  "frame": 27,
+  "seed": 6211,
+  "tick": 656,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "123_wood_6211_0000.npz",
+  "frame": 15,
+  "seed": 6211,
+  "tick": 360,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "127_wood_6213_0000.npz",
+  "frame": 35,
+  "seed": 6213,
+  "tick": 520,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "127_wood_6213_0000.npz",
+  "frame": 56,
+  "seed": 6213,
+  "tick": 848,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "127_wood_6213_0000.npz",
+  "frame": 7,
+  "seed": 6213,
+  "tick": 56,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "073_craft_6214_0000.npz",
+  "frame": 27,
+  "seed": 6214,
+  "tick": 496,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "073_craft_6214_0000.npz",
+  "frame": 10,
+  "seed": 6214,
+  "tick": 240,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "073_craft_6214_0000.npz",
+  "frame": 54,
+  "seed": 6214,
+  "tick": 872,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "083_craft_6215_0000.npz",
+  "frame": 11,
+  "seed": 6215,
+  "tick": 248,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "083_craft_6215_0000.npz",
+  "frame": 27,
+  "seed": 6215,
+  "tick": 536,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "083_craft_6215_0000.npz",
+  "frame": 17,
+  "seed": 6215,
+  "tick": 376,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "093_craft_6216_0001.npz",
+  "frame": 7,
+  "seed": 6216,
+  "tick": 688,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "093_craft_6216_0000.npz",
+  "frame": 1,
+  "seed": 6216,
+  "tick": 8,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "093_craft_6216_0000.npz",
+  "frame": 44,
+  "seed": 6216,
+  "tick": 352,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "103_craft_6217_0000.npz",
+  "frame": 24,
+  "seed": 6217,
+  "tick": 448,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "103_craft_6217_0000.npz",
+  "frame": 11,
+  "seed": 6217,
+  "tick": 248,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "103_craft_6217_0000.npz",
+  "frame": 3,
+  "seed": 6217,
+  "tick": 24,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "074_tools_6218_0000.npz",
+  "frame": 10,
+  "seed": 6218,
+  "tick": 240,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "074_tools_6218_0000.npz",
+  "frame": 28,
+  "seed": 6218,
+  "tick": 704,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "074_tools_6218_0000.npz",
+  "frame": 18,
+  "seed": 6218,
+  "tick": 464,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "084_tools_6219_0000.npz",
+  "frame": 15,
+  "seed": 6219,
+  "tick": 280,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "084_tools_6219_0000.npz",
+  "frame": 0,
+  "seed": 6219,
+  "tick": 0,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "084_tools_6219_0000.npz",
+  "frame": 25,
+  "seed": 6219,
+  "tick": 424,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "094_tools_6220_0000.npz",
+  "frame": 7,
+  "seed": 6220,
+  "tick": 136,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "094_tools_6220_0000.npz",
+  "frame": 31,
+  "seed": 6220,
+  "tick": 688,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "094_tools_6220_0000.npz",
+  "frame": 36,
+  "seed": 6220,
+  "tick": 808,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "077_shelter_6225_0000.npz",
+  "frame": 1,
+  "seed": 6225,
+  "tick": 48,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "087_shelter_6226_0002.npz",
+  "frame": 0,
+  "seed": 6226,
+  "tick": 1168,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "087_shelter_6226_0000.npz",
+  "frame": 3,
+  "seed": 6226,
+  "tick": 144,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "087_shelter_6226_0000.npz",
+  "frame": 0,
+  "seed": 6226,
+  "tick": 0,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "097_shelter_6227_0000.npz",
+  "frame": 2,
+  "seed": 6227,
+  "tick": 96,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "152_hunt_6232_0001.npz",
+  "frame": 15,
+  "seed": 6232,
+  "tick": 1392,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "152_hunt_6232_0008.npz",
+  "frame": 10,
+  "seed": 6232,
+  "tick": 5424,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "152_hunt_6232_0008.npz",
+  "frame": 48,
+  "seed": 6232,
+  "tick": 5808,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "156_eat_6234_0005.npz",
+  "frame": 23,
+  "seed": 6234,
+  "tick": 4616,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "156_eat_6234_0002.npz",
+  "frame": 5,
+  "seed": 6234,
+  "tick": 1808,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "156_eat_6234_0002.npz",
+  "frame": 62,
+  "seed": 6234,
+  "tick": 2512,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "138_wood_6237_0000.npz",
+  "frame": 39,
+  "seed": 6237,
+  "tick": 752,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "138_wood_6237_0000.npz",
+  "frame": 52,
+  "seed": 6237,
+  "tick": 1096,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "138_wood_6237_0000.npz",
+  "frame": 45,
+  "seed": 6237,
+  "tick": 960,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "145_wood_6238_0000.npz",
+  "frame": 61,
+  "seed": 6238,
+  "tick": 1168,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "145_wood_6238_0000.npz",
+  "frame": 3,
+  "seed": 6238,
+  "tick": 104,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "145_wood_6238_0000.npz",
+  "frame": 45,
+  "seed": 6238,
+  "tick": 760,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "132_craft_6239_0001.npz",
+  "frame": 6,
+  "seed": 6239,
+  "tick": 1160,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "132_craft_6239_0001.npz",
+  "frame": 28,
+  "seed": 6239,
+  "tick": 1416,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "132_craft_6239_0000.npz",
+  "frame": 0,
+  "seed": 6239,
+  "tick": 0,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "139_craft_6240_0000.npz",
+  "frame": 52,
+  "seed": 6240,
+  "tick": 816,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "139_craft_6240_0002.npz",
+  "frame": 3,
+  "seed": 6240,
+  "tick": 1912,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "139_craft_6240_0001.npz",
+  "frame": 16,
+  "seed": 6240,
+  "tick": 1240,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "116_wood_6241_0000.npz",
+  "frame": 47,
+  "seed": 6241,
+  "tick": 976,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "116_wood_6241_0000.npz",
+  "frame": 33,
+  "seed": 6241,
+  "tick": 664,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "116_wood_6241_0001.npz",
+  "frame": 1,
+  "seed": 6241,
+  "tick": 1280,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "146_craft_6242_0000.npz",
+  "frame": 12,
+  "seed": 6242,
+  "tick": 96,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "146_craft_6242_0002.npz",
+  "frame": 57,
+  "seed": 6242,
+  "tick": 1480,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "146_craft_6242_0004.npz",
+  "frame": 44,
+  "seed": 6242,
+  "tick": 2400,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "133_tools_6244_0000.npz",
+  "frame": 20,
+  "seed": 6244,
+  "tick": 320,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "133_tools_6244_0000.npz",
+  "frame": 41,
+  "seed": 6244,
+  "tick": 648,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "133_tools_6244_0000.npz",
+  "frame": 31,
+  "seed": 6244,
+  "tick": 488,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "140_tools_6245_0000.npz",
+  "frame": 3,
+  "seed": 6245,
+  "tick": 24,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "140_tools_6245_0000.npz",
+  "frame": 23,
+  "seed": 6245,
+  "tick": 584,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "140_tools_6245_0000.npz",
+  "frame": 8,
+  "seed": 6245,
+  "tick": 224,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "147_tools_6246_0000.npz",
+  "frame": 54,
+  "seed": 6246,
+  "tick": 960,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "147_tools_6246_0000.npz",
+  "frame": 24,
+  "seed": 6246,
+  "tick": 592,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "147_tools_6246_0000.npz",
+  "frame": 0,
+  "seed": 6246,
+  "tick": 0,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "111_craft_6261_0000.npz",
+  "frame": 31,
+  "seed": 6261,
+  "tick": 248,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "111_craft_6261_0001.npz",
+  "frame": 1,
+  "seed": 6261,
+  "tick": 520,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "111_craft_6261_0000.npz",
+  "frame": 4,
+  "seed": 6261,
+  "tick": 32,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "112_tools_6281_0000.npz",
+  "frame": 58,
+  "seed": 6281,
+  "tick": 1144,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "112_tools_6281_0000.npz",
+  "frame": 36,
+  "seed": 6281,
+  "tick": 688,
+  "group": "background",
+  "box": null
+ },
+ {
+  "source": "112_tools_6281_0000.npz",
+  "frame": 20,
+  "seed": 6281,
+  "tick": 320,
+  "group": "background",
+  "box": null
+ }
+]
