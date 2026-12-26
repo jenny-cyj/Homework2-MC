@@ -121,7 +121,7 @@ def collect(root,runs):
                            for res,rows in groups.get(k.replace('/initial/','/dev/'),[]) if res['arm'] in ('u2','rule')])
         if '/stride/' in k:
             ref=k.replace('_hold/stride/','_dev/dev/')
-            entries.extend([(dict(res,case=k,group='stride',reused=True),rows)
+            entries.extend([(dict(res,case=k,batch=k.split('/')[0],group='stride',reused=True),rows)
                            for res,rows in groups.get(ref,[]) if res['arm']=='u2'])
         if '/penalty/' in k or '/penalty_valid/' in k:
             others=groups.get(k.replace('/penalty/','/dev/').replace('/penalty_valid/','/valid/'),[])
