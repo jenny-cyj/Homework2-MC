@@ -28,6 +28,8 @@ def check(roots):
             seed=job['seed']
             check_seed(seed)
             split='dev' if job['group'] in ('dev','penalty','pilot') else job['group']
+            if split=='penalty_valid':
+                split='valid'
             key=(job['task'],seed)
             assert seen.setdefault(key,split)==split,(path,'split overlap')
             for key in ['arm','seed','group','lane','variant','task']:

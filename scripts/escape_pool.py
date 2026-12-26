@@ -21,29 +21,36 @@ def resources():
 
 def run(args):
     root=args.root
+    from scripts.escape_recover import recover
     live={}
     cooldown=0
     count=0
     last=time.time()
+    exhausted=False
     while True:
         for idx,(p,f) in list(live.items()):
             if p.poll() is not None:
                 print(time.ctime(),'exit',idx,p.returncode,flush=True)
+                if p.returncode!=0:
+                    recover(root)
                 f.close()
                 del live[idx]
                 cooldown=max(cooldown,time.time()+3)
         waiting=len(list((root/'queue').glob('*.json')))
-        close=(root/'stop').exists()
+        close=exhausted or (root/'stop').exists()
         if waiting and not close:
             last=time.time()
         if not live and (close or time.time()-last>=args.idle):
+            if exhausted:
+                raise RuntimeError('Repeated exits, check unfinished orders')
             return
         if not close and waiting and len(live)<args.workers and time.time()>=cooldown:
             j,mem,swap=resources()
             if j<args.total and mem>=args.free and swap<1024 and os.statvfs(root).f_bavail*os.statvfs(root).f_frsize>1_500_000_000:
                 count+=1
                 if count>args.restarts+args.workers:
-                    raise RuntimeError('Repeated exits. Inspect logs and unfinished orders.')
+                    exhausted=True
+                    continue
                 idx=next(i for i in range(1,100) if i not in live and not (root/f'worker{i}.job').exists())
                 print(time.ctime(),'launch',idx,'existing_java',j,'mem',mem,'swap',swap,'queue',waiting,flush=True)
                 f=(root/'log'/f'client{idx}.log').open('a')
@@ -61,5 +68,5 @@ if __name__=='__main__':
     p.add_argument('--total',type=int,default=3)
     p.add_argument('--free',type=int,default=5600)
     p.add_argument('--idle',type=int,default=120)
-    p.add_argument('--restarts',type=int,default=5)
+    p.add_argument('--restarts',type=int,default=12)
     run(p.parse_args())

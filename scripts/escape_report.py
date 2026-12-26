@@ -102,9 +102,9 @@ def collect(root,runs):
             r['events']=events(frames,r)
             groups[key].append((r,frames))
     for k,entries in list(groups.items()):
-        if '/penalty/' in k:
-            others=groups.get(k.replace('/penalty/','/dev/'),[])
-            entries.extend([(dict(res,case=k,group='penalty',reused=True),rows)
+        if '/penalty/' in k or '/penalty_valid/' in k:
+            others=groups.get(k.replace('/penalty/','/dev/').replace('/penalty_valid/','/valid/'),[])
+            entries.extend([(dict(res,case=k,group=k.split('/')[1],reused=True),rows)
                            for res,rows in others if res['arm'] in ('u2','rule')])
     return groups
 

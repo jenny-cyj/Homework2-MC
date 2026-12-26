@@ -22,6 +22,12 @@ def field():
                        prior=source,revision=4,arm=arm)
 
 
+def validation(penalty=False):
+    for k,v in [('pit',2),('trench',1),('corner',0),('brush',2)]:
+        for arm in (['ppo'] if penalty else ['u2','rule','ppo']):
+            yield dict(layout(k,v,'valid'),arm=arm,revision=4,group='penalty_valid' if penalty else 'valid')
+
+
 def ablation():
     for name,v in [('pit',0),('pit',2),('brush',0),('trench',1),('trench',2),('brush',2)]:
         yield dict(layout(name,v,'dev'),arm='ppo',revision=4,group='penalty')
@@ -31,9 +37,12 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('out',type=Path)
     p.add_argument('model',type=Path)
-    p.add_argument('experiment',choices=['field','penalty'])
+    p.add_argument('experiment',choices=['field','penalty','valid','penalty_valid'])
     a=p.parse_args()
     if a.experiment=='field':
         enqueue(a.out,field(),a.model,'11')
+    elif 'valid' in a.experiment:
+        penalty=a.experiment=='penalty_valid'
+        enqueue(a.out,validation(penalty),a.model,'09b' if penalty else '09')
     else:
         enqueue(a.out,ablation(),a.model,'08')
