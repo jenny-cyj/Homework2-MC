@@ -23,7 +23,7 @@ details{margin-top:12px;overflow:auto}td,th{text-align:left;padding:6px 12px;bor
 <main>
 <small>ROUTE 4　 /　 B 组实验室　 /　 真实 Minecraft 回放</small>
 <h1>脱困策略同步对照</h1>
-<nav><a href="../terrain.html">C 地形对照</a> · <a href="summary.csv">分组成绩</a> · <a href="pairs.csv">配对差值</a> · <a href="episodes.csv">逐局指标</a><span class="note">按执行前观测对齐，图像间隔 2 刻，终帧单独保存</span></nav>
+<nav><a href="../terrain.html">C 地形对照</a> · <a href="summary.csv">分组成绩</a> · <a href="pairs.csv">配对差值</a> · <a href="episodes.csv">逐局指标</a> · <a href="lanes.csv">分地形</a> · <a href="unique.csv">去重实机局</a><span class="note">按执行前观测对齐，图像间隔 2 刻，终帧单独保存</span></nav>
 <div class="bar"><select id="kind" aria-label="筛选"><option value="all">全部场景</option><option value="failure">含失败</option><option value="ppo">PPO 未通过</option><option value="trigger">未接管</option><option value="review">配对待核</option><option value="negative">负例</option></select>
 <select id="scene" aria-label="布局"></select><select id="left" aria-label="左臂"></select>对比<select id="right" aria-label="右臂"></select></div>
 <div id="status"></div>
@@ -61,7 +61,7 @@ function event(k,label){const b=document.createElement('button');b.textContent=l
 if(div>=0)event(div,'首次分歧');
 pair.forEach(([r,rows],i)=>{const a=document.createElement('article');a.innerHTML='<header><b></b><span></span></header><div class="view"><img alt="当前视角"><div><canvas width="230" height="230"></canvas><div class="mini"></div></div></div><pre></pre><small></small>';
 a.querySelector('b').textContent=armNames[r.arm]||r.arm;
-a.querySelector('header span').textContent=r.cause+' · '+r.ticks+' 刻 · 最低生命 '+r.min_hp;
+a.querySelector('header span').textContent=(r.reused?'复用对照 · ':'')+r.cause+' · '+r.ticks+' 刻 · 最低生命 '+r.min_hp;
 a.querySelector('small').textContent='停滞 '+r.stalls+'　转角 '+r.turn+'°　无效移动 '+(100*r.invalid_ratio).toFixed(1)+'%　拦截 '+r.blocked;
 for(let n=0;n<3;n++){let z=document.createElement('img');z.alt='相邻帧';a.querySelector('.mini').append(z)}
 $('split').appendChild(a);for(const [k,label]of r.events)event(k,(i?'右 ':'左 ')+label)});
@@ -78,7 +78,7 @@ c.fillStyle='#aec4ca';c.fillText('N ↑',10,16);
 for(const [end,color] of [[r.ticks,'#425254'],[k,i?'#86dfcb':'#ffc779']]){c.beginPath();c.moveTo(115,115);for(let h=0;h<=end;h++)c.lineTo(...pos(rows[h]));c.strokeStyle=color;c.lineWidth=2;c.stroke()}
 const [x,y]=pos(q);c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.strokeStyle='#fff';c.stroke();
 let angle=q.yaw*Math.PI/180;c.beginPath();c.moveTo(x,y);c.lineTo(x-13*Math.sin(angle),y+13*Math.cos(angle));c.stroke();
-a.querySelector('pre').textContent=['t '+k+'　位置 '+[q.x,q.y,q.z].map(x=>x.toFixed(1)).join(' / ')+'　朝向 '+q.yaw.toFixed(0)+'°','生命 '+q.life+'　氧气 '+q.air+'　'+(n.phase||'')+' '+(n.base_phase||'')+' '+(n.reason||''),'按键 '+(q.keys.join(' + ')||'—')+'　镜头 '+q.camera.map(x=>x.toFixed(1)).join(', '),n.decision?'提议 '+n.proposed+'　执行 '+n.executed:'',n.veto?'安全拦截':'',q.place&&q.place!=='none'?'放置 '+q.place:'',n.handoff||''].filter(Boolean).join('\n')})}
+a.querySelector('pre').textContent=['t '+k+'　位置 '+[q.x,q.y,q.z].map(x=>x.toFixed(1)).join(' / ')+'　朝向 '+q.yaw.toFixed(0)+'°','生命 '+q.life+'　氧气 '+q.air+'　'+(n.phase||'')+' '+(n.base_phase||'')+' '+(n.reason||''),'按键 '+(q.keys.join(' + ')||'—')+'　镜头 '+q.camera.map(x=>x.toFixed(1)).join(', '),n.logits?'方向得分 '+n.logits.map(a=>a.toFixed(2)).join(' / '):'',n.decision?'提议 '+n.proposed+'　执行 '+n.executed:'',n.veto?(n.repeated_block?'已避开刚才的受阻方向':'安全拦截'):'',q.place&&q.place!=='none'?'放置 '+q.place:'',n.handoff||''].filter(Boolean).join('\n')})}
 function play(){if(timer){stop();return}if(!pair.length)return;if(t>=limit)draw(0);$('play').textContent='暂停';timer=setInterval(()=>{draw(t+1);if(t>=limit)stop()},+$('speed').value)}
 $('prev').onclick=()=>{stop();draw(t-1)};$('next').onclick=()=>{stop();draw(t+1)};$('seek').oninput=e=>draw(+e.target.value);
 $('play').onclick=play;$('speed').onchange=()=>{if(timer){stop();play()}};$('kind').onchange=cases;$('scene').onchange=()=>{query.set('t','0');load()};for(const side of sides)$(side).onchange=()=>{query.set('t',t);show()};

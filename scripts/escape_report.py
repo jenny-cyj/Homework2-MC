@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 import os
+from math import atan2, degrees
 from collections import defaultdict
 from pathlib import Path
 from statistics import mean
@@ -32,7 +33,7 @@ def failure(r):
         return '稳定'
     if r['arm']!='u2' and r['trigger'] is None:
         return '未触发'
-    if r['blocked']>0:
+    if r['blocked']>r.get('repeated_block',0):
         return '安全拦截待查'
     if r['relapses']:
         return '二次跌落'
@@ -50,10 +51,25 @@ def events(rows,res):
         if r.get('stalled') and (not i or not rows[i-1].get('stalled')):
             result.append([i,'停滞'])
         if r.get('nav',{}).get('veto') and (not i or not rows[i-1].get('nav',{}).get('veto')):
-            result.append([i,'拦截'])
+            result.append([i,'避撞' if r['nav'].get('repeated_block') else '拦截'])
         if i and r['life']<rows[i-1]['life']:
             result.append([i,'掉血'])
     return sorted(result)
+
+
+def movement_reversals(rows):
+    last=None
+    count=0
+    for r in rows:
+        f=int('forward' in r['keys'])-int('back' in r['keys'])
+        side=int('right' in r['keys'])-int('left' in r['keys'])
+        if not (f or side):
+            continue
+        heading=r['yaw']+degrees(atan2(side,f))
+        if last is not None and abs((heading-last+180)%360-180)>=135:
+            count+=1
+        last=heading
+    return count
 
 
 def collect(root,runs):
@@ -64,16 +80,32 @@ def collect(root,runs):
             key='/'.join([run.name,r['group'],r['lane'],str(r['variant'])])
             r['batch']=run.name
             r['case']=key
+            r['source']=file.resolve().parents[3].name
+            r['reused']=file.parent.is_symlink()
+            r['safety']=r['blocked']-r.get('repeated_block',0)
             r['path']=os.path.relpath(file.parent,root)
             r['cause']=failure(r)
             frames=[json.loads(line)for line in (file.parent/'trace.jsonl').read_text().splitlines()]
             assert len(frames)==r['ticks']
+            r['macro_reverse']=r['reverse']
+            r['reverse']=movement_reversals(frames)
+            r['handoff']=next((q['nav']['handoff']for q in frames if q['nav'].get('handoff')),None)
+            r['trigger_reason']=next((q['nav']['reason']for q in frames if q['nav'].get('reason')),None)
+            r['heading_at_spawn']=frames[0]['yaw']
+            r['path_id']=hashlib.sha256((file.parent/'trace.jsonl').read_bytes()).hexdigest()
+            r['late_success']=bool(r['stable'] and (r['release'] is not None and r['release']<r['first_exit']))
+            r['missed']=r['trigger'] is None and r['arm']!='u2' and r['stable'] is None and r['kind']!='negative'
             frames.append(dict(r['end'],t=r['ticks'],keys=[],camera=[0,0],nav={'phase':'end'}))
             for t in range(0,r['ticks'],2):
                 assert (file.parent/f'{t}.jpg').is_file()
             assert (file.parent/f"{r['ticks']}.jpg").is_file()
             r['events']=events(frames,r)
             groups[key].append((r,frames))
+    for k,entries in list(groups.items()):
+        if '/penalty/' in k:
+            others=groups.get(k.replace('/penalty/','/dev/'),[])
+            entries.extend([(dict(res,case=k,group='penalty',reused=True),rows)
+                           for res,rows in others if res['arm'] in ('u2','rule')])
     return groups
 
 
@@ -109,12 +141,24 @@ def package(root,runs,train):
         v=[r for r in rows if (r['batch'],r['task'],r['group'],r['kind'],r['arm'])==(batch,task,g,kind,arm)]
         stats.append(dict(batch=batch,task=task,group=g,kind=kind,arm=arm,n=len(v),alive=sum(r['alive'] for r in v),
             stable=sum(r['stable']!=None for r in v),min_hp=min(r['min_hp']for r in v),
-            triggered=sum(r['trigger']!=None for r in v),flagged=sum(r['review']for r in v),
-            **{'mean_'+k:round(mean(r[k]for r in v),4)for k in ('cost','stalls','turn','invalid_ratio','reverse','blocked','takeover_ticks')}))
+            reused=sum(r['reused'] for r in v),missed=sum(r['missed'] for r in v),
+            late_success=sum(r['late_success'] for r in v),triggered=sum(r['trigger']!=None for r in v),flagged=sum(r['review']for r in v),
+            **{'mean_'+k:round(mean(r[k]for r in v),4)for k in ('cost','stalls','turn','invalid_ratio','reverse','blocked','safety','takeover_ticks')}))
     for parent in train:
         for p in sorted(parent.glob('*/train.jsonl')):
             curves[parent.name+'/'+p.parent.name]=[json.loads(x) for x in p.read_text().splitlines()]
     write_csv(root/'episodes.csv',rows)
+    write_csv(root/'unique.csv',[r for r in rows if not r['reused']])
+    by_lane=[]
+    for d in stats:
+        subset=[r for r in rows if all(r[k]==d[k] for k in ('batch','group','kind','arm'))]
+        for lane in sorted({r['lane'] for r in subset}):
+            v=[r for r in subset if r['lane']==lane]
+            by_lane.append(dict(batch=d['batch'],group=d['group'],arm=d['arm'],lane=lane,
+                count=len(v),survival=mean(r['alive']for r in v),stable=sum(r['stable']!=None for r in v),
+                trigger=sum(r['trigger']!=None for r in v),min_hp=min(r['min_hp']for r in v),
+                **{'mean_'+k:round(mean(r[k]for r in v),3) for k in ('cost','stalls','invalid_ratio','turn','reverse','safety')}))
+    write_csv(root/'lanes.csv',by_lane)
     write_csv(root/'pairs.csv',pairs)
     write_csv(root/'summary.csv',stats)
     data=dict(groups=groups,stats=stats,curves=curves,

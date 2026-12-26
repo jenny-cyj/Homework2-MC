@@ -28,6 +28,7 @@ class Network(nn.Module):
 class WalkBatch:
     """Random pits, turns, brush and no-exit examples. Geometry stays behind the observation boundary."""
     def __init__(self,n,seed):
+        self.collision_cost=.22
         self.n=n
         self.rng=np.random.RandomState(seed)
         self.i=np.arange(n)
@@ -112,7 +113,7 @@ class WalkBatch:
         end=good|hurt|(self.t>=17)
         repeat=self.trail[i,xx,zz]
         reverse=self.state[i,a,4]
-        reward=4.*good-4.*hurt+.6*(hn-h)-.055-.22*~moved-.10*repeat-.05*reverse
+        reward=4.*good-4.*hurt+.6*(hn-h)-.055-self.collision_cost*~moved-.10*repeat-.05*reverse
         reward-=.45*((self.t>=17)&~good)
         self.state[:,:,1]*=.75
         self.state[:,:,2]*=.74
@@ -146,13 +147,15 @@ def validate(model,task):
     return dict(validation=192,wins=wins,losses=harm,mean_actions=float(cost/192))
 
 
-def train(folder,task,seed,updates):
+def train(folder,task,seed,updates,collision_cost=.22):
     folder.mkdir(parents=True,exist_ok=False)
     torch.set_num_threads(1)
     torch.manual_seed(seed)
     np.random.seed(seed)
     n,h=128,16
     env=batch(task,n,seed)
+    if task=="E1":
+        env.collision_cost=collision_cost
     net=Network(env.obs().shape[-1])
     opt=torch.optim.Adam(net.parameters(),lr=.002,eps=1e-5)
     started=time.monotonic()
@@ -191,12 +194,12 @@ def train(folder,task,seed,updates):
                 opt.step()
         m=validate(net,task)
         score=m['wins']-3*m['losses']-.3*m['mean_actions']
-        row=dict(task=task,seed=seed,update=u,decisions=u*n*h,reward=r.mean().item(),
+        row=dict(task=task,seed=seed,collision_cost=collision_cost,update=u,decisions=u*n*h,reward=r.mean().item(),
                  score=score,seconds=round(time.monotonic()-started,2),**m)
         print(json.dumps(row),flush=True)
         with (folder/'train.jsonl').open('a')as f:
             print(json.dumps(row),file=f)
-        if u<=5 or u%5==0 or score>best or u==updates:
+        if u<=updates:
             torch.save(dict(model=net.state_dict(),opt=opt.state_dict(),metrics=row,
                             torch_rng=torch.get_rng_state(),shape=list(x.shape[1:])),folder/f'{u}.pt')
         if score>best:
@@ -211,5 +214,6 @@ if __name__=='__main__':
     p.add_argument('--task',default='E1',choices=['E1','E2','E3','E4','E5'])
     p.add_argument('--seed',type=int,required=True)
     p.add_argument('--updates',type=int,default=5)
+    p.add_argument('--collision-cost',type=float,default=.22)
     a=p.parse_args()
-    train(a.out,a.task,a.seed,a.updates)
+    train(a.out,a.task,a.seed,a.updates,a.collision_cost)
