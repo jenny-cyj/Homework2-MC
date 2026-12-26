@@ -25,6 +25,13 @@ class Terrain:
     clearer: str = 'right'
     score: float = None
     lanes: tuple = ()
+    heat_source: str = ''
+    fire: bool = False
+    temporal_heat: bool = False
+    sky_fraction: float = 0.
+    segmented: bool = False
+    semantic_heat: str = ''
+    semantic_confidence: float = 0.
 
     def clear(self, side):
         return self.left if side == 'left' else self.right
@@ -56,6 +63,11 @@ def observe(pov, s, pose, previous, water_state, distance, *, rgb=False):
         wide, gap, side = blue_evidence(pov,view)
     else:
         wide, gap, side = bool(water_ahead(pov)), False, False
+    return finish_observation(pov, s, pose, previous, water_state, distance, view, wide, gap, side)
+
+
+def finish_observation(pov, s, pose, previous, water_state, distance, view, wide, gap, side):
+    """Common stateful tail for the baseline and the optional C sensor."""
     mode = water_state.update(pose, view, wide, s['air'], previous)
     sample = replace(pose)
     score = route_score(view, pov, sample, mode == 'water')

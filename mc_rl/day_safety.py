@@ -20,7 +20,7 @@ class GroundView:
         self.hot = (r >= 175) & (g*5 > r) & (g*4 < r*3) & (b*3 < r) & (g > b+18)
 
     def region(self, mask, top, bottom, left, right):
-        h, w = mask.shape
+        h, w = mask.shape[:2]
         return mask[int(h*top):int(h*bottom), int(w*left):int(w*right)]
 
     def lava(self):

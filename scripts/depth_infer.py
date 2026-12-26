@@ -118,10 +118,11 @@ class BlockDepth(nn.Module):
         return self.out(x)
 
 
-def predictor(which, *, device='cpu', half=False, da_side=None):
+def predictor(which, *, device='cpu', half=False, da_side=None, assets=None):
+    assets = ASSETS if assets is None else Path(assets)
     if which == 'depth4mc':
         net = BlockDepth()
-        state = torch.load(ASSETS/'model_final.pth',map_location='cpu',weights_only=True)
+        state = torch.load(assets/'model_final.pth',map_location='cpu',weights_only=True)
         net.load_state_dict(state,strict=True)
         net.eval().to(memory_format=torch.channels_last)
         # Keep vertical FOV on square screenshots. The original decoder needs
@@ -131,13 +132,13 @@ def predictor(which, *, device='cpu', half=False, da_side=None):
     else:
         from transformers import DepthAnythingConfig, DepthAnythingForDepthEstimation
         from safetensors.torch import load_file
-        cfg = DepthAnythingConfig.from_pretrained(ASSETS,local_files_only=True)
+        cfg = DepthAnythingConfig.from_pretrained(assets,local_files_only=True)
         if cfg.depth_estimation_type != 'metric' or cfg.max_depth != 95:
             raise ValueError('Unexpected depth scale')
         net = DepthAnythingForDepthEstimation(cfg)
-        net.load_state_dict(load_file(str(ASSETS/'model.safetensors')),strict=True)
+        net.load_state_dict(load_file(str(assets/'model.safetensors')),strict=True)
         net.eval()
-        prep = json.loads((ASSETS/'preprocessor_config.json').read_text())
+        prep = json.loads((assets/'preprocessor_config.json').read_text())
         mean, std = prep['image_mean'],prep['image_std']
         side = prep['size']['height'] if da_side is None else da_side
         if side <= 0 or side % cfg.patch_size:
@@ -149,10 +150,12 @@ def predictor(which, *, device='cpu', half=False, da_side=None):
 
     @torch.inference_mode()
     @torch.autocast('cuda', enabled=half, dtype=torch.bfloat16 if which == 'depth4mc' else torch.float16)
-    def predict(image):
+    def predict(image, *, input_side=side):
         if image.size != (512,512) or image.mode != 'RGB':
             raise ValueError('Expected 512x512 RGB')
-        frame = image.resize((side,side), Image.Resampling.BICUBIC)
+        if input_side != side and (which == 'depth4mc' or input_side <= 0 or input_side % cfg.patch_size):
+            raise ValueError('Invalid input side for this model')
+        frame = image.resize((input_side,input_side), Image.Resampling.BICUBIC)
         x = torch.from_numpy(np.array(frame)).float().div_(255).sub_(mu).div_(sigma).to(device)
         if which == 'depth4mc':
             x = torch.cat((x[:,1:4].flip(1),x,x[:,-4:-1].flip(1)),dim=1)
