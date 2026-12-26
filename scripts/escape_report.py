@@ -33,6 +33,8 @@ def failure(r):
         if r['lane']=='flat':
             return '误接管' if r['trigger'] is not None else '未接管'
         return '无出口'
+    if r['task']=='E5' and not r.get('event_observed'):
+        return '未遇袭离开' if r['stable'] is not None else '未遇袭超时'
     if r['stable'] is not None:
         return '稳定'
     if r['arm']!='u2' and r['trigger'] is None:
@@ -48,7 +50,7 @@ def failure(r):
 
 def events(rows,res):
     result=[]
-    for k,n in [('trigger','触发'),('first_view','可见出口'),('first_exit','离开'),('release','交回'),('stable','稳定')]:
+    for k,n in [('trigger','触发'),('first_view','可见出口'),('breach','挖开'),('recovered','恢复'),('first_exit','离开'),('release','交回'),('stable','稳定')]:
         if res.get(k)!=None:
             result.append([res[k],n])
     for i,r in enumerate(rows):
@@ -56,6 +58,10 @@ def events(rows,res):
             result.append([i,'停滞'])
         if r.get('nav',{}).get('veto') and (not i or not rows[i-1].get('nav',{}).get('veto')):
             result.append([i,'避撞' if r['nav'].get('repeated_block') else '拦截'])
+        if r.get('place','none')!='none':
+            result.append([i,'放置'])
+        if r['nav'].get('placement_ok') is not None:
+            result.append([i,'确认放置' if r['nav']['placement_ok'] else '放置失败'])
         if i and r['life']<rows[i-1]['life']:
             result.append([i,'掉血'])
     return sorted(result)

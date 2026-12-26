@@ -63,6 +63,11 @@ pair.forEach(([r,rows],i)=>{const a=document.createElement('article');a.innerHTM
 a.querySelector('b').textContent=armNames[r.arm]||r.arm;
 a.querySelector('header span').textContent=(r.reused?'复用对照 · ':'')+r.cause+' · '+r.ticks+' 刻 · 最低生命 '+r.min_hp;
 a.querySelector('small').textContent='停滞 '+r.stalls+'　转角 '+r.turn+'°　无效移动 '+(100*r.invalid_ratio).toFixed(1)+'%　拦截 '+r.blocked;
+const detail={E2:'首次可见 '+(r.first_view??'未确认')+'　可见到稳定 '+(r.after_view??'—'),
+E3:'挖掘 '+r.attack_ticks+' 刻　破口 '+(r.breach??'—')+'　向下风险 '+r.underfoot_risk,
+E4:'耗材 '+r.spent+'　空放 '+r.empty_places+'　跌落 '+r.falls,
+E5:'受击 '+r.hits+' 次　恢复 '+(r.recovered??'—')+'　损失 '+r.loss};
+if(detail[r.task])a.querySelector('small').append(document.createElement('br'),detail[r.task]);
 for(let n=0;n<3;n++){let z=document.createElement('img');z.alt='相邻帧';a.querySelector('.mini').append(z)}
 $('split').appendChild(a);for(const [k,label]of r.events)event(k,(i?'右 ':'左 ')+label)});
 draw(Number(query.get('t')||0))}
@@ -78,7 +83,7 @@ c.fillStyle='#aec4ca';c.fillText('N ↑',10,16);
 for(const [end,color] of [[r.ticks,'#425254'],[k,i?'#86dfcb':'#ffc779']]){c.beginPath();c.moveTo(115,115);for(let h=0;h<=end;h++)c.lineTo(...pos(rows[h]));c.strokeStyle=color;c.lineWidth=2;c.stroke()}
 const [x,y]=pos(q);c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.strokeStyle='#fff';c.stroke();
 let angle=q.yaw*Math.PI/180;c.beginPath();c.moveTo(x,y);c.lineTo(x-13*Math.sin(angle),y+13*Math.cos(angle));c.stroke();
-a.querySelector('pre').textContent=['t '+k+'　位置 '+[q.x,q.y,q.z].map(x=>x.toFixed(1)).join(' / ')+'　朝向 '+q.yaw.toFixed(0)+'°','生命 '+q.life+'　氧气 '+q.air+'　'+(n.phase||'')+' '+(n.base_phase||'')+' '+(n.reason||''),'按键 '+(q.keys.join(' + ')||'—')+'　镜头 '+q.camera.map(x=>x.toFixed(1)).join(', '),n.logits?'方向得分 '+n.logits.map(a=>a.toFixed(2)).join(' / '):'',n.decision?'提议 '+n.proposed+'　执行 '+n.executed:'',n.veto?(n.repeated_block?'已避开刚才的受阻方向':'安全拦截'):'',q.place&&q.place!=='none'?'放置 '+q.place:'',n.handoff||''].filter(Boolean).join('\n')})}
+a.querySelector('pre').textContent=['t '+k+'　位置 '+[q.x,q.y,q.z].map(x=>x.toFixed(1)).join(' / ')+'　朝向 '+q.yaw.toFixed(0)+'°','生命 '+q.life+'　氧气 '+q.air+'　'+(n.phase||'')+' '+(n.base_phase||'')+' '+(n.reason||''),'按键 '+(q.keys.join(' + ')||'—')+'　镜头 '+q.camera.map(x=>x.toFixed(1)).join(', '),n.logits?'动作得分 '+n.logits.map(a=>a.toFixed(2)).join(' / '):'',n.decision?'提议 '+n.proposed+'　执行 '+n.executed:'',n.veto?(n.repeated_block?'已避开刚才的受阻方向':'安全拦截'):'',q.place&&q.place!=='none'?'放置 '+q.place:'',r.task==='E3'||r.task==='E4'?'手持 '+q.hand+'　泥土 '+q.dirt+'　圆石 '+q.cobblestone:'',n.handoff||''].filter(Boolean).join('\n')})}
 function play(){if(timer){stop();return}if(!pair.length)return;if(t>=limit)draw(0);$('play').textContent='暂停';timer=setInterval(()=>{draw(t+1);if(t>=limit)stop()},+$('speed').value)}
 $('prev').onclick=()=>{stop();draw(t-1)};$('next').onclick=()=>{stop();draw(t+1)};$('seek').oninput=e=>draw(+e.target.value);
 $('play').onclick=play;$('speed').onchange=()=>{if(timer){stop();play()}};$('kind').onchange=cases;$('scene').onchange=()=>{query.set('t','0');load()};for(const side of sides)$(side).onchange=()=>{query.set('t',t);show()};

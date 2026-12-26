@@ -1,4 +1,4 @@
-"""Retry only blank pre-action resets. Never rerun a timeout or replace an observed loss."""
+"""Retry blank or already hit E5 spawns before any player input. Never rerun a timeout or replace an observed loss."""
 import argparse
 import json
 from pathlib import Path
@@ -26,13 +26,15 @@ def recover(root,limit=2):
             continue
         texture=abs(np.diff(np.array(Image.open(temp/'start.png'),float)[308:470],axis=1)).mean()
         count=sum(p.read_bytes()==raw for p in (root/'log').glob('*.failed'))
-        if texture>=.19 or count>limit:
+        file=temp/'spawn.json'
+        early=(j['task']=='E5' and file.exists() and json.loads(file.read_text())['start']['life']<20)
+        if (not early and texture>=.19) or count>limit:
             print('Manual review',tag,texture)
             continue
         retry=root/'queue'/f'00retry{count}_{tag}.json'
         shutil.copyfile(path,retry.with_suffix('.part'))
         retry.with_suffix('.part').rename(retry)
-        print('Blank reset',tag,texture,'retry',count)
+        print('Already hit' if early else 'Blank reset',tag,texture,'retry',count)
 
 
 if __name__=='__main__':
