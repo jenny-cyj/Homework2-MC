@@ -26,6 +26,10 @@ def failure(r):
     if not r['alive']:
         return '死亡'
     if r['kind']=='negative':
+        if r['task']=='E4':
+            return '中止检查'
+        if r['task']=='E5':
+            return '误接管' if r['trigger'] is not None else '对照无接管'
         if r['lane']=='flat':
             return '误接管' if r['trigger'] is not None else '未接管'
         return '无出口'
@@ -106,6 +110,13 @@ def collect(root,runs):
             r['events']=events(frames,r)
             groups[key].append((r,frames))
     for k,entries in list(groups.items()):
+        if '/initial/' in k:
+            entries.extend([(dict(res,case=k,group='initial',reused=True),rows)
+                           for res,rows in groups.get(k.replace('/initial/','/dev/'),[]) if res['arm'] in ('u2','rule')])
+        if '/stride/' in k:
+            ref=k.replace('_hold/stride/','_dev/dev/')
+            entries.extend([(dict(res,case=k,group='stride',reused=True),rows)
+                           for res,rows in groups.get(ref,[]) if res['arm']=='u2'])
         if '/penalty/' in k or '/penalty_valid/' in k:
             others=groups.get(k.replace('/penalty/','/dev/').replace('/penalty_valid/','/valid/'),[])
             entries.extend([(dict(res,case=k,group=k.split('/')[1],reused=True),rows)

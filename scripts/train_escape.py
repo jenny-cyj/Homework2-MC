@@ -138,13 +138,15 @@ def validate(model,task):
     env=batch(task,192,71057)
     live=np.ones(192,bool)
     wins=cost=harm=0
+    utility=0.
     for j in range(24):
-        _,alive,good,hurt=env.step(model(env.obs())[0].argmax(1).numpy())
+        reward,alive,good,hurt=env.step(model(env.obs())[0].argmax(1).numpy())
         wins+=int((live&good).sum())
+        utility+=float(reward.numpy()[live].sum())
         cost+=live.sum()
         harm+=int((live&hurt).sum())
         live&=alive.numpy().astype(bool)
-    return dict(validation=192,wins=wins,losses=harm,mean_actions=float(cost/192))
+    return dict(validation=192,wins=wins,losses=harm,mean_actions=float(cost/192),mean_return=utility/192)
 
 
 def train(folder,task,seed,updates,collision_cost=.22):
@@ -194,13 +196,14 @@ def train(folder,task,seed,updates,collision_cost=.22):
                 opt.step()
         m=validate(net,task)
         score=m['wins']-3*m['losses']-.3*m['mean_actions']
+        if task in ('E3','E4','E5'):
+            score+=12*m['mean_return']
         row=dict(task=task,seed=seed,collision_cost=collision_cost,update=u,decisions=u*n*h,reward=r.mean().item(),
                  score=score,seconds=round(time.monotonic()-started,2),**m)
         print(json.dumps(row),flush=True)
         with (folder/'train.jsonl').open('a')as f:
             print(json.dumps(row),file=f)
-        if u<=updates:
-            torch.save(dict(model=net.state_dict(),opt=opt.state_dict(),metrics=row,
+        torch.save(dict(model=net.state_dict(),opt=opt.state_dict(),metrics=row,
                             torch_rng=torch.get_rng_state(),shape=list(x.shape[1:])),folder/f'{u}.pt')
         if score>best:
             best=score

@@ -70,7 +70,7 @@ def make_agent(base,job):
         return EscapeWalk(base,job.get('model'),forced=job['arm'].endswith('_forced'),
                           duration=job.get('duration',9), revision=job.get('revision',3))
     from mc_rl.escape_special import Special
-    return Special(base,job['task'],job.get('model'),forced=job['arm'].endswith('_forced'))
+    return Special(base,job['task'],job.get('model'),forced=job["arm"].endswith("_forced"),revision=job.get("revision",1))
 
 
 def run(world,base,dest,job,version):
@@ -80,7 +80,8 @@ def run(world,base,dest,job,version):
     obs=world.reset()
     time.sleep(.45)  # Allow chunk upload on software rendering before warm-up.
     # Fixed pre-roll across arms. Do not begin before the world has rendered.
-    for _ in range(36):
+    warm=4 if job['task']=='E5' else 36
+    for _ in range(warm):
         obs,_,done,_=world.step(world.action_space.no_op())
         if done:
             raise RuntimeError('mission ended at reset')
@@ -93,6 +94,7 @@ def run(world,base,dest,job,version):
             raise RuntimeError('mission ended while awaiting a rendered frame')
         extra+=1
     start=sample(obs)
+    dump(dest/'spawn.json',dict(start=start,warm=warm+extra))
     Image.fromarray(obs['pov']).save(dest/'start.png')
     ground=float(np.abs(np.diff(obs['pov'][308:470].astype(float),axis=1)).mean())
     if ground<.19 or start['air']!=300 or start['life']!=20:

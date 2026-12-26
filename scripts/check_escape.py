@@ -27,7 +27,7 @@ def check(roots):
             res=json.loads(path.read_text())
             seed=job['seed']
             check_seed(seed)
-            split='dev' if job['group'] in ('dev','penalty','pilot') else job['group']
+            split='dev' if job['group'] in ('dev','penalty','stride','initial','pilot') else job['group']
             if split=='penalty_valid':
                 split='valid'
             key=(job['task'],seed)
@@ -69,6 +69,8 @@ def check(roots):
                     if nav.get('active'):
                         assert not set(row['keys'])-{'forward','jump','back','left','right'}
                         assert row['place']=='none' and row['equip']=='none'
+                if nav.get('active') and job['task']=='E3' and 'attack' in row['keys']:
+                    assert abs(row['pitch'])<2,(path,i,'digging at feet')
                 if not nav.get('decision') or not job['arm'].startswith('ppo'):
                     continue
                 x=torch.tensor(nav['features'],dtype=torch.float32)
