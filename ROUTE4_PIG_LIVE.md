@@ -23,7 +23,22 @@
 
 环境为 WSL2 Ubuntu、Python 3.8、MineRL、Java 8、PyTorch 2.4.1 CPU、Xvfb。测试场地使用开发种子 90410，白天、晴天、草地平台。预置木剑和木镐，关闭自然刷怪，地图装饰器分别放置约 3 格、15 格的单猪或约 11 至 14 格的三只猪。测试脚本负责布置，策略仅接收标准观测。未在自然生存世界中验证资源搜集、危险地形或全天存活。
 
-本地 Homework2-MC 的 route4/vision-u1 已包含代码。增量包另含依赖 c881696 的 Git bundle、两个小参数、逐场 JSON、定期抽帧 PNG 和汇总。WEIGHTS 是本地 prey.torchscript 与 trunk.torchscript 所在目录，PARAMS 是解压目录。两次运行需要使用尚不存在的输出目录。
+团队分支 `route4/prey-u1` 基于 `route4/unified` 的 67c870c。见[逐场结果](pig_live_results.csv)。实测使用包含煤矿适配器的本地开发版本，测试时关闭挖矿。本分支只移植动物识别与追猎改动，不含煤矿适配器。
+
+按团队约定，权重和整批截图另传。WEIGHTS 是 prey.torchscript 与 trunk.torchscript 所在目录，PARAMS 是 pig_palette.npy 与 prey_verify.npz 所在目录。参数生成和校验见[候选复核](ROUTE4_PREY_VERIFY.md)与[远景猪检测](ROUTE4_PIG_MAPS.md)。要在 U1 中启用实测配置，使用以下调用。
+
+```python
+from mc_rl.unified import build_unified
+
+agent = build_unified(
+    weights="weights", mining=False,
+    prey_verifier="params/prey_verify.npz",
+    prey_recall=True, prey_surface=True,
+    pig_palette="params/pig_palette.npy",
+)
+```
+
+两次运行需要使用尚不存在的输出目录。
 
 ```bash
 conda activate mc

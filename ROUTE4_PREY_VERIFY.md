@@ -1,6 +1,6 @@
 # U1 动物候选复核实验
 
-在 route4/vision-u1 使用 build_unified(weights, prey_verifier="prey_verify.npz")。默认关闭。沿用狼毛过滤，仅在请求阈值至少 0.30 时增加复核。低阈值追踪不变。仅验证了现役 prey.torchscript 的 0.30 初次检测口径。未更换 YOLO。
+在 route4/prey-u1 使用 build_unified(weights, prey_verifier="prey_verify.npz")。默认关闭。沿用狼毛过滤，仅在请求阈值至少 0.30 时增加复核。低阈值追踪不变。仅验证了现役 prey.torchscript 的 0.30 初次检测口径。未更换 YOLO。
 
 ## 结果
 
