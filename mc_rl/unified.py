@@ -2,7 +2,7 @@
 from collections import deque
 from pathlib import Path
 
-from mc_rl.adaptive_aim import AdaptiveAim
+from mc_rl.adaptive_aim import AdaptiveAim, BrakingAim
 from mc_rl.day_navigation import MOVES, Step, stuck_reason
 from mc_rl.day_safety import GroundView
 from mc_rl.day_vision import DayVision
@@ -259,9 +259,22 @@ class UnifiedDay(UnifiedPolicy, AdaptiveAim):
     pass
 
 
+class ControlledHuntDay(UnifiedPolicy, BrakingAim):
+    """Approach on foot while leaving climbs and terrain checks to navigation."""
+    aim_tolerance = .06
+    swing_tolerance = .17
+    vertical_bias = .07
+
+    def _goal(self, action, s):
+        goal = super()._goal(action, s)
+        if goal and goal.skill == 'chase' and goal.far and not goal.elevated:
+            return Goal('chase', goal.offset, lock=goal.lock)
+        return goal
+
+
 def build_unified(weights=None, *, device='cpu', minerals=mineral_boxes, sam=False, depth=False,
                   mining=True, prey_verifier=None, prey_recall=False, prey_surface=False,
-                  pig_palette=None):
+                  pig_palette=None, controlled_hunt=False):
     if pig_palette is not None and not prey_surface:
         raise ValueError('pig_palette requires prey_surface=True')
     if prey_surface and not prey_recall:
@@ -270,7 +283,9 @@ def build_unified(weights=None, *, device='cpu', minerals=mineral_boxes, sam=Fal
         raise ValueError('prey_recall requires prey_verifier weights')
     if (sam or depth) and device != 'cuda':
         raise ValueError('SAM and depth require CUDA')
-    cls = UnifiedDay
+    if sam and controlled_hunt:
+        raise ValueError("controlled_hunt requires the RGB controller")
+    cls = ControlledHuntDay if controlled_hunt else UnifiedDay
     if sam:
         from mc_rl.graph_aim import GraphAim
 
@@ -282,6 +297,7 @@ def build_unified(weights=None, *, device='cpu', minerals=mineral_boxes, sam=Fal
     if pig_palette is not None:
         from mc_rl.prey_pig import PigPrey
         prey = PigPrey(detector,prey_verifier,pig_palette)
+        prey.follow_near = controlled_hunt
     elif prey_surface:
         from mc_rl.prey_surface import TerrainAwarePrey
         prey = TerrainAwarePrey(detector, prey_verifier)

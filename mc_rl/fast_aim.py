@@ -79,6 +79,11 @@ class FastAim(PursuitDay):
         return action
 
     yaw_correction = staticmethod(correction)
+    # Fractions of the box size. Subclasses may narrow the dead zone for
+    # close targets where the detected rectangle includes empty corners.
+    aim_tolerance = .18
+    swing_tolerance = .32
+    vertical_bias = 0.
 
     def pursuit_step(self,box):
         return STEP
@@ -90,9 +95,11 @@ class FastAim(PursuitDay):
         dx,dy = u-.5,v-.5
         if self.fine:
             near = max(w,h)>=.20 or (s['pitch']>=14 and max(w,h)>=.125)
-            yaw = self.yaw_correction(dx) if abs(dx)>max(.018,.18*w) else 0.
+            if near:
+                dy += self.vertical_bias * h
+            yaw = self.yaw_correction(dx) if abs(dx)>max(.018,self.aim_tolerance*w) else 0.
             pitch = 0.
-            if (near or abs(dy)>.24) and abs(dy)>max(.018,.18*h):
+            if (near or abs(dy)>.24) and abs(dy)>max(.018,self.aim_tolerance*h):
                 pitch = correction(dy)
                 pitch = min(max(0,(75-s['pitch'])/STEP),
                             max(min(0,(-60-s['pitch'])/STEP),pitch))
@@ -100,7 +107,8 @@ class FastAim(PursuitDay):
             # Keep centering during the swing, still using Hunter's normal
             # range, strike count and cooldown gates below.
             in_reach = (near and getattr(self.prey,'small_prey',False) is True
-                        and self.strikes < 2 and abs(dx) <= .32*w and abs(dy) <= .32*h)
+                        and self.strikes < 2 and abs(dx) <= self.swing_tolerance*w
+                        and abs(dy) <= self.swing_tolerance*h)
             if in_reach:
                 self.aim_camera = np.array([pitch,yaw],dtype=np.float32)
             elif yaw or pitch:

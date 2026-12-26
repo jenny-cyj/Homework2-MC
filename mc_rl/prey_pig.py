@@ -10,12 +10,12 @@ def chroma(pixels):
     return (green*64//denom).clip(0,63)*32 + ((green-blue)*128//denom+16).clip(0,31)
 
 
-def pig_boxes(rgb, palette, *, tracking=False):
+def pig_boxes(rgb, palette, *, tracking=False, follow_near=False):
     if rgb.shape != (512,512,3) or rgb.dtype != np.uint8:
         raise ValueError('Expected 512x512 RGB uint8')
     if palette.shape == (34816,):
         from mc_rl.visual_tracking import iou
-        boxes = pig_boxes(rgb, palette[:2048], tracking=tracking)
+        boxes = pig_boxes(rgb, palette[:2048], tracking=tracking, follow_near=follow_near)
         for b in supplemental_boxes(rgb, palette[2048:], tuple(boxes)):
             if not any(iou(b,c)>.15 for c in boxes):
                 boxes.append(b)
@@ -41,7 +41,13 @@ def pig_boxes(rgb, palette, *, tracking=False):
     boxes = []
     for i in range(1,count):
         x,y,w,h,area = map(int,stats[i])
-        if not (8 <= w <= 68 and 5 <= h <= 60 and .48 <= w/h <= 3):
+        # Fill brief detector gaps after knockback. Larger components are
+        # only eligible for an existing lock, never initial discovery.
+        large = w > 68 or h > 60
+        if large and not (tracking and follow_near and w <= 210 and h <= 185
+                          and min(w,h) >= 32 and area >= .50*w*h):
+            continue
+        if not (8 <= w and 5 <= h and .48 <= w/h <= 3):
             continue
         if area < .40*w*h:
             continue
@@ -68,6 +74,7 @@ def pig_boxes(rgb, palette, *, tracking=False):
 
 class PigPrey(TerrainAwarePrey):
     small_prey = True
+    follow_near = False
 
     def __init__(self, detector, weights, palette):
         super().__init__(detector,weights)
@@ -81,7 +88,7 @@ class PigPrey(TerrainAwarePrey):
             return boxes
         from mc_rl.visual_tracking import iou
         boxes = [b for b in boxes if min(b[2:4])>=.018 and max(b[2:4])>=.04]
-        for b in pig_boxes(pov,self.palette,tracking=threshold == .16):
+        for b in pig_boxes(pov,self.palette,tracking=threshold == .16,follow_near=self.follow_near):
             if not any(iou(b,c)>.30 or
                        (abs(b[0]-c[0])<c[2]/2 and abs(b[1]-c[1])<c[3]/2) for c in boxes):
                 boxes.append(b)

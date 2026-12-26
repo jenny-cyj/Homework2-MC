@@ -57,6 +57,17 @@ class PigTests(unittest.TestCase):
         self.assertEqual(len(boxes),1)
         self.assertIsNotNone(choose_prey(boxes,0,None,small=True))
 
+    def test_near_components_only_for_opted_in_tracking(self):
+        pattern = self.rgb[248,249:264].copy()
+        self.rgb[:] = [60,110,50]
+        self.rgb[200:275,160:295] = np.tile(pattern,(9,1))
+        self.assertEqual(self.prey.candidates(self.rgb,.16),[])
+        self.prey.follow_near = True
+        self.assertEqual(self.prey.candidates(self.rgb,.30),[])
+        self.assertEqual(len(self.prey.candidates(self.rgb,.16)),1)
+        self.rgb[200:275,160:400] = np.tile(pattern,(16,1))
+        self.assertEqual(self.prey.candidates(self.rgb,.16),[])
+
     def test_reject_flat_and_noise(self):
         self.rgb[248:259,249:264] = [140,89,89]
         self.assertFalse(pig_boxes(self.rgb,self.palette))

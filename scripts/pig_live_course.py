@@ -61,6 +61,7 @@ def trial(env,agent,lane,out,limit):
             state = agent.prev_state
             row = dict(tick=tick,stage=agent.stage,phase=agent.phase,action=agent.pending,
                        target=agent.target,association=getattr(agent,'association',None),
+                       feedback=list(getattr(agent,'feedback',[])),attack=int(cmd.get('attack',0)),
                        pose=[state[k] for k in ('x','z','yaw','pitch')])
             if not rows or len(rows)%6==0 or rows[-1]['stage']!=agent.stage:
                 Image.fromarray(obs['pov']).save(out/f'{lane}_{tick}.png')
@@ -84,12 +85,14 @@ def main():
     parser.add_argument('--lanes',nargs='+',choices=SCENES,default=DEFAULT_LANES)
     parser.add_argument('--palette',type=Path)
     parser.add_argument('--seed',type=int,default=SEED)
+    parser.add_argument('--controlled-hunt',action='store_true')
     args = parser.parse_args()
     args.out.mkdir(parents=True,exist_ok=False)
     torch.set_num_threads(2)
     require_java8()
     ensure_display()
-    agent = build_unified(args.weights,mining=False,prey_verifier=args.params/'prey_verify.npz',
+    agent = build_unified(args.weights,mining=False,controlled_hunt=args.controlled_hunt,
+                          prey_verifier=args.params/'prey_verify.npz',
                           prey_recall=True,prey_surface=True,pig_palette=args.palette or args.params/'pig_palette.npy')
     env = SurviveDayWrapper(PigCourse(args.seed,resolution=(512,512)).make(),action_repeat=1,strip_reward=True)
     try:

@@ -1,0 +1,15 @@
+group,frames,targets,old,new,old_hits,new_hits,lost
+night_check512,22,3,4,4,0,0,0
+screens512,45,25,15,20,8,13,0
+video512,341,34,24,42,1,18,0
+frozen,58,0,0,0,0,0,0
+mushroom,16,0,0,0,0,0,0
+regression_6246,2,8,7,7,7,7,0
+screen_6238,4,7,7,7,7,7,0
+screen_6245,4,2,2,2,2,2,0
+sheep1650,17,0,0,0,0,0,0
+stride_6238,9,5,5,5,5,5,0
+stride_6245,4,2,2,2,2,2,0
+stride_6246,7,10,8,8,7,7,0
+val,160,0,6,6,0,0,0
+wall,1,0,0,0,0,0,0
