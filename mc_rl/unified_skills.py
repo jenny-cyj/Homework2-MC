@@ -269,7 +269,8 @@ class Explore(Skill):
     def survey(self, pov, s, hunt, mine):
         seen = {}
         if hunt:
-            seen['hunt'] = choose_prey(self.prey.candidates(pov, .30), s['yaw'], None)
+            seen['hunt'] = choose_prey(self.prey.candidates(pov, .30), s['yaw'], None,
+                                       small=getattr(self.prey,'small_prey',False))
         if mine:
             seen['mine'] = visible_coal(pov, self.minerals)
         confirmed = [k for k,b in seen.items() if b and k in self.last and

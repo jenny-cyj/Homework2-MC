@@ -258,7 +258,10 @@ class UnifiedDay(UnifiedPolicy, AdaptiveAim):
 
 
 def build_unified(weights=None, *, device='cpu', minerals=mineral_boxes, sam=False, depth=False,
-                  mining=True, prey_verifier=None, prey_recall=False, prey_surface=False):
+                  mining=True, prey_verifier=None, prey_recall=False, prey_surface=False,
+                  pig_palette=None):
+    if pig_palette is not None and not prey_surface:
+        raise ValueError('pig_palette requires prey_surface=True')
     if prey_surface and not prey_recall:
         raise ValueError('prey_surface requires prey_recall=True')
     if prey_recall and prey_verifier is None:
@@ -274,7 +277,10 @@ def build_unified(weights=None, *, device='cpu', minerals=mineral_boxes, sam=Fal
         cls = UnifiedGraph
     folder = Path(weights) if weights else Path(__file__).resolve().parents[1]/'weights'
     detector = DayVision(folder/'prey.torchscript', device=device)
-    if prey_surface:
+    if pig_palette is not None:
+        from mc_rl.prey_pig import PigPrey
+        prey = PigPrey(detector,prey_verifier,pig_palette)
+    elif prey_surface:
         from mc_rl.prey_surface import TerrainAwarePrey
         prey = TerrainAwarePrey(detector, prey_verifier)
     elif prey_verifier is not None:

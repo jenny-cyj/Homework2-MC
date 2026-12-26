@@ -4,7 +4,7 @@ import numpy as np
 
 from mc_rl.day_safety import GroundView
 from mc_rl.fast_aim import STEP, correction
-from mc_rl.hunter import choose_prey
+from mc_rl.hunter import choose_prey, prey_size_ok
 from mc_rl.interaction import FeedbackAim
 from mc_rl.prey_track import MotionPrey, appearance, direction
 from mc_rl.woodland_v4 import angle
@@ -14,6 +14,10 @@ GAP = 24
 
 class FocusPrey(MotionPrey):
     """Use angular motion, size and a slow colour reference across brief gaps."""
+
+    @property
+    def small_prey(self):
+        return getattr(self.detector,'small_prey',False) is True
 
     def clear(self):
         super().clear()
@@ -30,7 +34,7 @@ class FocusPrey(MotionPrey):
             # Use the same discovery path as Explore until a track exists.
             threshold = .30
         boxes = [b for b in self.detector.candidates(pov,threshold)
-                 if b[4]>=.17 and min(b[2:4])>=.018 and max(b[2:4])>=.04]
+                 if b[4]>=.17 and prey_size_ok(b[2],b[3],self.small_prey)]
         box,method = self.select(boxes,pov,s)
         self.event = dict(method=method,competing=len(boxes)>1,
                           rejected=bool(boxes and box is None and self.last is not None))
@@ -62,7 +66,7 @@ class FocusPrey(MotionPrey):
         return [box]
 
     def select(self, boxes, pov, s):
-        ordinary = choose_prey(boxes,s['yaw'],None)
+        ordinary = choose_prey(boxes,s['yaw'],None,small=self.small_prey)
         if self.last is None:
             box = list(ordinary[:5]) if ordinary else None
             method = 'start' if box else 'none'

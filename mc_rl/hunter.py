@@ -5,11 +5,17 @@ from mc_rl.woodland_v4 import angle
 from mc_rl.woodland_v6 import WoodlandV6
 
 
-def choose_prey(boxes, yaw, heading):
+def prey_size_ok(w, h, small=False):
+    if small is True:
+        return min(w,h) >= 9/512 and max(w,h) >= 11/512
+    return min(w,h) >= .018 and max(w,h) >= .04
+
+
+def choose_prey(boxes, yaw, heading, *, small=False):
     """Prefer nearby animals and keep a world-space bearing across short turns."""
     best, score = None, 0
     for u, v, w, h, confidence in boxes:
-        if min(w, h) < .018 or max(w, h) < .04:
+        if not prey_size_ok(w,h,small):
             continue
         if confidence < (.30 if heading is None else .17):
             continue
@@ -76,7 +82,8 @@ class Hunter(WoodlandV6):
             self.avoid = 5
             self.scan_left = 5
             return self.turn_away(s, 60)
-        box = choose_prey(self.prey.candidates(pov, .16), s['yaw'], self.bearing)
+        box = choose_prey(self.prey.candidates(pov, .16), s['yaw'], self.bearing,
+                          small=getattr(self.prey,'small_prey',False))
         if box is not None:
             self.target = box
             self.bearing = box[-1]
