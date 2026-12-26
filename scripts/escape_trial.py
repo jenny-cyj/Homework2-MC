@@ -73,6 +73,19 @@ def make_agent(base,job):
     return Special(base,job['task'],job.get('model'),forced=job["arm"].endswith("_forced"),revision=job.get("revision",1))
 
 
+def rendered(pov):
+    ground=pov[308:470].astype(float)
+    texture=np.abs(np.diff(ground,axis=1)).mean()
+    if texture>=.19:
+        return True
+    # An unlit enclosure can have very little absolute contrast.
+    # Require texture across the wall, not just the crosshair or a HUD edge.
+    strips=pov[116:456:1,64:448].astype(float)
+    return bool(.045<=texture and strips.mean()<20 and strips.std()>1.2
+                and min(abs(np.diff(region,axis=1)).mean()
+                        for region in np.split(strips,4,axis=1))>.025)
+
+
 def run(world,base,dest,job,version):
     began=time.monotonic()
     dest.mkdir(parents=True,exist_ok=False)
@@ -86,7 +99,7 @@ def run(world,base,dest,job,version):
         if done:
             raise RuntimeError('mission ended at reset')
     extra=0
-    while np.abs(np.diff(obs['pov'][308:470].astype(float),axis=1)).mean()<.19 and extra<144:
+    while not rendered(obs['pov']) and extra<144:
         if extra%12==0:
             time.sleep(.28)
         obs,_,done,_=world.step(world.action_space.no_op())
@@ -97,7 +110,7 @@ def run(world,base,dest,job,version):
     dump(dest/'spawn.json',dict(start=start,warm=warm+extra))
     Image.fromarray(obs['pov']).save(dest/'start.png')
     ground=float(np.abs(np.diff(obs['pov'][308:470].astype(float),axis=1)).mean())
-    if ground<.19 or start['air']!=300 or start['life']!=20:
+    if not rendered(obs['pov']) or start['air']!=300 or start['life']!=20:
         raise RuntimeError(('initial state',start,ground))
     if not job.get('pose') and math.dist((start['x'],start['y'],start['z']),(.5,64,.5))>.08:
         raise RuntimeError(('invalid spawn',start))

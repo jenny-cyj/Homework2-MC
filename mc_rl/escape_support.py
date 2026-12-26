@@ -7,6 +7,12 @@ from mc_rl.escape_dig import opened
 from mc_rl.day_safety import GroundView
 
 
+def overhead(image):
+    # At pitch -85 a tall shaft has a narrow projection around the optical axis.
+    r,g,b=image[239:273,239:273].astype(np.int16).transpose(2,0,1)
+    return float(((b>g+9)&(g>130)&(b>r+20)).mean())>.58
+
+
 class Support(Specialist):
     def reset(self):
         super().reset()
@@ -35,7 +41,7 @@ class Support(Specialist):
                 a['camera']=[pitch-s['pitch'],angle(yaw,s['yaw'])]
                 return
             if i==4:
-                self.room=opened(image)
+                self.room=opened(image) if self.rev==1 else overhead(image)
             else:
                 self.space[i]=opened(image)
                 g=GroundView(image)

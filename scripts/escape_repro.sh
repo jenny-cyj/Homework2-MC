@@ -37,7 +37,9 @@ PY
 elif [ "$mode" = dev ] || [ "$mode" = hold ]; then
     folder=runs/${id}_$mode
     test ! -e "$folder"
-    python -m scripts.escape_scenarios "$folder" "$task" "$mode" --model "$model"
+    rev=1
+    if [ "$task" = E4 ] && [ "$mode" = hold ]; then rev=2; fi
+    python -m scripts.escape_scenarios "$folder" "$task" "$mode" --model "$model" --revision "$rev"
     python -m scripts.escape_pool "$folder" --workers "${B_CLIENTS:-2}" --total "${B_LIMIT:-3}" --idle 45
     test "$(find "$folder"/done -name '*.json'|wc -l)" -eq 18
 elif [ "$mode" = report ]; then

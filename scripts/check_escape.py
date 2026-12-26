@@ -27,7 +27,7 @@ def check(roots):
             res=json.loads(path.read_text())
             seed=job['seed']
             check_seed(seed)
-            split='dev' if job['group'] in ('dev','penalty','stride','initial','pilot') else job['group']
+            split='dev' if job['group'] in ('dev','penalty','stride','recheck','initial','pilot') else job['group']
             if split=='penalty_valid':
                 split='valid'
             key=(job['task'],seed)

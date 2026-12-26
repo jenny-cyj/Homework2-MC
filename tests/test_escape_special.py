@@ -12,6 +12,19 @@ from mc_rl.escape_support import Support
 
 
 class Fixtures(unittest.TestCase):
+    def test_dark_shaft(self):
+        from scripts.escape_trial import rendered
+        from mc_rl.escape_support import overhead
+        img=np.zeros((512,512,3),dtype=np.uint8)
+        self.assertFalse(rendered(img))
+        img[:]=9
+        self.assertFalse(rendered(img))
+        img[:,::40]=15
+        self.assertTrue(rendered(img))
+        self.assertFalse(overhead(img))
+        img[236:276,236:276]=[135,175,251]
+        self.assertTrue(overhead(img))
+
     def test_layouts(self):
         ids=set()
         for split in ('dev','valid','hold','fresh'):
@@ -27,7 +40,7 @@ class Fixtures(unittest.TestCase):
                         self.assertEqual('entities' in j,j['lane']!='off')
 
     def test_model_contracts(self):
-        for task in ['E2','E3','E4']:
+        for task in ['E2','E3','E4','E5']:
             env=special(task,16,909)
             net=torch.jit.script(Network(env.obs().shape[-1]))
             for _ in range(18):
