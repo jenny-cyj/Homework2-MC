@@ -10,7 +10,7 @@ def chroma(pixels):
     return (green*64//denom).clip(0,63)*32 + ((green-blue)*128//denom+16).clip(0,31)
 
 
-def pig_boxes(rgb, palette):
+def pig_boxes(rgb, palette, *, tracking=False):
     if rgb.shape != (512,512,3) or rgb.dtype != np.uint8:
         raise ValueError('Expected 512x512 RGB uint8')
     # Only materialize chromaticity for plausible pixels.
@@ -34,7 +34,7 @@ def pig_boxes(rgb, palette):
     boxes = []
     for i in range(1,count):
         x,y,w,h,area = map(int,stats[i])
-        if not (9 <= w <= 68 and 6 <= h <= 60 and .48 <= w/h <= 3):
+        if not (8 <= w <= 68 and 5 <= h <= 60 and .48 <= w/h <= 3):
             continue
         if area < .40*w*h:
             continue
@@ -45,9 +45,17 @@ def pig_boxes(rgb, palette):
         tone = red[sl][hits]
         if np.ptp(tone)<12 or len(np.unique(tone))<5:
             continue
+        # A shaded block can have several brightness levels but a nearly
+        # constant channel ratio. Damage flashes often saturate red with G=B.
+        greens = green[sl][hits]
+        if np.std(greens.astype(np.float32)/tone) < .018:
+            continue
+        if not tracking and (greens == blue[sl][hits]).mean() > .90 and (tone > 220).mean() > .10:
+            continue
         # Allow a little space for legs and dark outlines. Never inflate to the YOLO gate.
         l,t,r,b = max(0,x-1),max(0,y-1),min(512,x+w+1),min(512,y+h+2)
-        boxes.append([(l+r)/1024,(t+b)/1024,(r-l)/512,(b-t)/512,.30])
+        if min(r-l,b-t) >= 8 and max(r-l,b-t) >= 10:
+            boxes.append([(l+r)/1024,(t+b)/1024,(r-l)/512,(b-t)/512,.30])
     return boxes
 
 
@@ -66,7 +74,7 @@ class PigPrey(TerrainAwarePrey):
             return boxes
         from mc_rl.visual_tracking import iou
         boxes = [b for b in boxes if min(b[2:4])>=.018 and max(b[2:4])>=.04]
-        for b in pig_boxes(pov,self.palette):
+        for b in pig_boxes(pov,self.palette,tracking=threshold == .16):
             if not any(iou(b,c)>.30 or
                        (abs(b[0]-c[0])<c[2]/2 and abs(b[1]-c[1])<c[3]/2) for c in boxes):
                 boxes.append(b)

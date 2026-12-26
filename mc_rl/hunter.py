@@ -7,7 +7,7 @@ from mc_rl.woodland_v6 import WoodlandV6
 
 def prey_size_ok(w, h, small=False):
     if small is True:
-        return min(w,h) >= 9/512 and max(w,h) >= 11/512
+        return min(w,h) >= 8/512 and max(w,h) >= 10/512
     return min(w,h) >= .018 and max(w,h) >= .04
 
 

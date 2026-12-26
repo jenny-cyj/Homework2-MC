@@ -34,14 +34,15 @@ def fit(root,out):
         return (sum(h>=3 for k,h in crops.items() if k!=exclude)>=3).astype(np.uint8)
     for seed in sorted(crops):
         table = palette(seed)
-        hits = total = 0
+        hits = track_hits = total = 0
         for key,gt in by_frame.items():
             if key[0]!=seed:
                 continue
             small = [b for b in gt if max(b[3:])*512<=60]
             total += len(small)
             hits += len(small)-len(match(pig_boxes(images[key],table),small))
-        print(seed,hits,total)
+            track_hits += len(small)-len(match(pig_boxes(images[key],table,tracking=True),small))
+        print(seed,hits,track_hits,total)
     np.save(out,palette(None),allow_pickle=False)
 
 

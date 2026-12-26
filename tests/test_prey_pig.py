@@ -12,7 +12,8 @@ from mc_rl.unified import UnifiedDay, build_unified
 class PigTests(unittest.TestCase):
     def setUp(self):
         self.rgb = np.full((512,512,3),(60,110,50),np.uint8)
-        colours = np.array([[v,int(v*.64),int(v*.64)] for v in range(130,145)],np.uint8)
+        colours = np.array([[v,int(v*(.58+.08*(v%2))),int(v*(.58+.08*(v%2)))]
+                            for v in range(130,145)],np.uint8)
         self.rgb[248:259,249:264] = colours
         self.palette = np.zeros(2048,np.uint8)
         self.palette[chroma(colours)] = 1
@@ -35,6 +36,26 @@ class PigTests(unittest.TestCase):
         big = [.5,.5,.08,.08,.6]
         self.prey.detector.candidates.return_value = [big]
         self.assertEqual(self.prey.candidates(self.rgb,.30),[big])
+
+    def test_dark_block_and_flash(self):
+        for flashing in (False,True):
+            tones = np.arange(225,240) if flashing else np.arange(80,95)
+            colors = np.array([[v,int(v*q),int(v*q)] for v in tones
+                               for q in [.58+.08*(v%2) if flashing else .64]],np.uint8)
+            self.rgb[248:259,249:264] = colors
+            self.palette[chroma(colors)] = 1
+            self.assertFalse(self.prey.candidates(self.rgb,.30))
+            self.assertEqual(bool(self.prey.candidates(self.rgb,.16)),flashing)
+
+    def test_tiny_component(self):
+        self.rgb[253:259] = (60,110,50)
+        self.rgb[:,257:] = (60,110,50)
+        self.rgb[248:253,249:257] = np.array([[v,int(v*q),int(v*q)]
+            for v in range(130,145,2) for q in [.58 if v%4 else .66]],np.uint8)
+        self.palette[chroma(self.rgb[248,249:257])] = 1
+        boxes = self.prey.candidates(self.rgb,.30)
+        self.assertEqual(len(boxes),1)
+        self.assertIsNotNone(choose_prey(boxes,0,None,small=True))
 
     def test_reject_flat_and_noise(self):
         self.rgb[248:259,249:264] = [140,89,89]
