@@ -258,7 +258,9 @@ class UnifiedDay(UnifiedPolicy, AdaptiveAim):
 
 
 def build_unified(weights=None, *, device='cpu', minerals=mineral_boxes, sam=False, depth=False,
-                  mining=True, prey_verifier=None, prey_recall=False):
+                  mining=True, prey_verifier=None, prey_recall=False, prey_surface=False):
+    if prey_surface and not prey_recall:
+        raise ValueError('prey_surface requires prey_recall=True')
     if prey_recall and prey_verifier is None:
         raise ValueError('prey_recall requires prey_verifier weights')
     if (sam or depth) and device != 'cuda':
@@ -272,7 +274,10 @@ def build_unified(weights=None, *, device='cpu', minerals=mineral_boxes, sam=Fal
         cls = UnifiedGraph
     folder = Path(weights) if weights else Path(__file__).resolve().parents[1]/'weights'
     detector = DayVision(folder/'prey.torchscript', device=device)
-    if prey_verifier is not None:
+    if prey_surface:
+        from mc_rl.prey_surface import TerrainAwarePrey
+        prey = TerrainAwarePrey(detector, prey_verifier)
+    elif prey_verifier is not None:
         from mc_rl.prey_verify import RecallPrey, VerifiedPrey
         prey = (RecallPrey if prey_recall else VerifiedPrey)(detector, prey_verifier)
     else:
