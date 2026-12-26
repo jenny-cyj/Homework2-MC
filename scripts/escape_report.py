@@ -11,6 +11,7 @@ from statistics import mean
 
 import numpy as np
 from PIL import Image
+from scripts.escape_reuse import reused
 
 
 def write_csv(file,rows):
@@ -101,7 +102,7 @@ def collect(root,runs):
             r['requested_pose']=expected
             r['spawn_shift']=round(float(np.linalg.norm(np.array([r['start'][k]for k in ('x','y','z')])-expected[:3])),3)
             r['source']=file.resolve().parents[3].name
-            r['reused']=file.parent.is_symlink()
+            r['reused']=reused(file.parent)
             r['safety']=r['blocked']-r.get('repeated_block',0)
             r['path']=os.path.relpath(file.parent,root)
             r['cause']=failure(r)

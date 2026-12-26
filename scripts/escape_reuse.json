@@ -1,0 +1,154 @@
+{
+  "e1_dev01/episodes/dev/flat_0_u2": {
+    "sha256": {
+      "result.json": "694ee74d811796cde22f7c40b3961af124713e5afc80f9f8b10fbace045d50be",
+      "spec.json": "ee149dc8ac95d39ba416e404cdd8758c204cf6256fade4f40fea79f0608ac348",
+      "trace.jsonl": "2a8a680d497a0c0551a230d3961aa916d8f2cfc7865adc357b3ee43bdffc4cce"
+    },
+    "source": "e1_dev02/episodes/dev/flat_0_u2"
+  },
+  "e1_dev02/episodes/dev/pit_0_u2": {
+    "sha256": {
+      "result.json": "b92119d596eb7f8cd20d1a29e8ed01f3260db0bb262711e78fe0d1c75c550449",
+      "spec.json": "220f3e11b19c28cd54f4309b29cda8d2d8c528f2978c1810d607394ad9aa75e6",
+      "trace.jsonl": "17d2255f47b508e8595df04aa65e0fc58b234c2864efb6e3db944969029cced8"
+    },
+    "source": "e1_dev01/episodes/dev/pit_0_u2"
+  },
+  "e1_dev02/episodes/dev/trench_0_u2": {
+    "sha256": {
+      "result.json": "4e682b648ebfecc472d976fad8fbd6566a847006a8a76f311e81445a11238192",
+      "spec.json": "3c5bc71233b876bb428b3e49d62df175e5c8b02d07af57426811954b0452da6b",
+      "trace.jsonl": "1ac671976e01a34b2082c90e6f7f823ddfc21c0549e9a4cb94cc7563ba66ac36"
+    },
+    "source": "e1_dev01/episodes/dev/trench_0_u2"
+  },
+  "e1_dev03/episodes/dev/pit_0_u2": {
+    "sha256": {
+      "result.json": "b92119d596eb7f8cd20d1a29e8ed01f3260db0bb262711e78fe0d1c75c550449",
+      "spec.json": "220f3e11b19c28cd54f4309b29cda8d2d8c528f2978c1810d607394ad9aa75e6",
+      "trace.jsonl": "17d2255f47b508e8595df04aa65e0fc58b234c2864efb6e3db944969029cced8"
+    },
+    "source": "e1_dev01/episodes/dev/pit_0_u2"
+  },
+  "e1_dev03/episodes/dev/trench_0_u2": {
+    "sha256": {
+      "result.json": "4e682b648ebfecc472d976fad8fbd6566a847006a8a76f311e81445a11238192",
+      "spec.json": "3c5bc71233b876bb428b3e49d62df175e5c8b02d07af57426811954b0452da6b",
+      "trace.jsonl": "1ac671976e01a34b2082c90e6f7f823ddfc21c0549e9a4cb94cc7563ba66ac36"
+    },
+    "source": "e1_dev01/episodes/dev/trench_0_u2"
+  },
+  "e1_eval/episodes/dev/brush_0_u2": {
+    "sha256": {
+      "result.json": "5cd1b632ee64d66f3f85c64050297a8b6779d724ef3371887af63a7c0b0d2f27",
+      "spec.json": "b2dd61fc6950cb1f85577306817b05b02807d8b9cb2c6abb58d568deae297a2f",
+      "trace.jsonl": "8254be467c31b1b2e0294aaff6001f05210fea5ecd0bc6f6294ff604ab4977a0"
+    },
+    "source": "e1_dev01/episodes/dev/brush_0_u2"
+  },
+  "e1_eval/episodes/dev/brush_1_u2": {
+    "sha256": {
+      "result.json": "9549d4976eb3e36a5a9f862f065c7fff5b9d5a8890ec76df17894b61e1db1b5e",
+      "spec.json": "617e3d1988357355874ba88a26613e6e1ac9c0eabe3b186106781c80a4cacb2a",
+      "trace.jsonl": "54e03bfc1baf82aad63b56c24d6dbd79916f1e894f2fa8469e3a8938ad689ca2"
+    },
+    "source": "e1_dev01/episodes/dev/brush_1_u2"
+  },
+  "e1_eval/episodes/dev/brush_2_u2": {
+    "sha256": {
+      "result.json": "a698ce53119fe70d60f2515a9c0aa619ad6d4a1bfd632e7e5d693b0864266de4",
+      "spec.json": "4bb15efbea55f8b25da4bc6fe0d7501672e4059be58d1f49d126de5b3897eb47",
+      "trace.jsonl": "86bb473beec4389bb644bdd88996ea9f13032fce69c94040d7fbad09c4fc25a0"
+    },
+    "source": "e1_dev01/episodes/dev/brush_2_u2"
+  },
+  "e1_eval/episodes/dev/corner_0_u2": {
+    "sha256": {
+      "result.json": "ac664437bf1aff94cc20e29b4abebe70e5fc45b8857e5c464b9ed26a63815abf",
+      "spec.json": "644382979dcd922ace36005c972f17f3ed46cdc8eb3292de395d1044f6a9c3f5",
+      "trace.jsonl": "909ca70c21a2d16d2a5d628ed3514e72900cb48f65cc69e669161e7d847bb96b"
+    },
+    "source": "e1_dev01/episodes/dev/corner_0_u2"
+  },
+  "e1_eval/episodes/dev/corner_1_u2": {
+    "sha256": {
+      "result.json": "4cabbb8f7406936a793838baf2be6758ea0f8d8cfa0a02cf776818a565ba6462",
+      "spec.json": "e962d21dc6cfe38c6ac98738b879908083f46ef6f7798b6e514f08852f075fe2",
+      "trace.jsonl": "fdfa72b7602838e18d47b4c306f1749f83256a59ca48b4ad561808420c963914"
+    },
+    "source": "e1_dev01/episodes/dev/corner_1_u2"
+  },
+  "e1_eval/episodes/dev/corner_2_u2": {
+    "sha256": {
+      "result.json": "4cd8be8b505ccc4ac2c744ea42aaca7416fa3d35a13049205a4239e7da226fdc",
+      "spec.json": "03f22c1d87ffdcfb172a54b51b2576036162fbc86a6e48a769cabb6ada660771",
+      "trace.jsonl": "e2a07dab307a0caefd5cb57148998b15f09d608a0af8dc01c603d78a8ff2c04c"
+    },
+    "source": "e1_dev01/episodes/dev/corner_2_u2"
+  },
+  "e1_eval/episodes/dev/flat_0_u2": {
+    "sha256": {
+      "result.json": "694ee74d811796cde22f7c40b3961af124713e5afc80f9f8b10fbace045d50be",
+      "spec.json": "ee149dc8ac95d39ba416e404cdd8758c204cf6256fade4f40fea79f0608ac348",
+      "trace.jsonl": "2a8a680d497a0c0551a230d3961aa916d8f2cfc7865adc357b3ee43bdffc4cce"
+    },
+    "source": "e1_dev02/episodes/dev/flat_0_u2"
+  },
+  "e1_eval/episodes/dev/pit_0_u2": {
+    "sha256": {
+      "result.json": "b92119d596eb7f8cd20d1a29e8ed01f3260db0bb262711e78fe0d1c75c550449",
+      "spec.json": "220f3e11b19c28cd54f4309b29cda8d2d8c528f2978c1810d607394ad9aa75e6",
+      "trace.jsonl": "17d2255f47b508e8595df04aa65e0fc58b234c2864efb6e3db944969029cced8"
+    },
+    "source": "e1_dev01/episodes/dev/pit_0_u2"
+  },
+  "e1_eval/episodes/dev/pit_1_u2": {
+    "sha256": {
+      "result.json": "22826a1914ee980c13ef8e6de1940db7b8f52e53db1b5c4c626e6beb6dca2df8",
+      "spec.json": "e469a6844a4bcbc340247218d4b29c99983bf7ac425ede87f508e16044a323bc",
+      "trace.jsonl": "9cb58a729cec03cf2f5b35d4967bf6970c9efc2881f6709a086c7f488e641bd3"
+    },
+    "source": "e1_dev01/episodes/dev/pit_1_u2"
+  },
+  "e1_eval/episodes/dev/pit_2_u2": {
+    "sha256": {
+      "result.json": "52c136b419f040b32e3e68821048c9a772a0e29b8bd1c7f10e31cb4f7f125a2a",
+      "spec.json": "d87bffe702de47b5a6c7c9db097f76e57d83ab8e560ca3849757a6f56f2b4442",
+      "trace.jsonl": "395fad91dd584c03cbc9eeb44b2a3cbd50857d0cd35775ed7838b5a071442040"
+    },
+    "source": "e1_dev01/episodes/dev/pit_2_u2"
+  },
+  "e1_eval/episodes/dev/sealed_0_u2": {
+    "sha256": {
+      "result.json": "4efdddc9b9b3b715952c763b24285e74f1212ce1086569e49f8c129696bad6af",
+      "spec.json": "4fd7872727596a75e3cdf6756cbcb40c1ae447a29b7f5bd108051c47d91c3e78",
+      "trace.jsonl": "e5cbf38e4b573130d9e63ad52e60546f755c564ada84e9a9fcd4b62f73809d5f"
+    },
+    "source": "e1_dev01/episodes/dev/sealed_0_u2"
+  },
+  "e1_eval/episodes/dev/trench_0_u2": {
+    "sha256": {
+      "result.json": "4e682b648ebfecc472d976fad8fbd6566a847006a8a76f311e81445a11238192",
+      "spec.json": "3c5bc71233b876bb428b3e49d62df175e5c8b02d07af57426811954b0452da6b",
+      "trace.jsonl": "1ac671976e01a34b2082c90e6f7f823ddfc21c0549e9a4cb94cc7563ba66ac36"
+    },
+    "source": "e1_dev01/episodes/dev/trench_0_u2"
+  },
+  "e1_eval/episodes/dev/trench_1_u2": {
+    "sha256": {
+      "result.json": "45bb27d772ee29c01b789916e07881784165fafb64313f3e1e06c9e6060c441b",
+      "spec.json": "458f5cc9d1608a91f5c83a33f4278bdacfc2d27b0c957aee233f22d85fcbc7ee",
+      "trace.jsonl": "50bc7b6b25037e2d25d3021f2ddf3d3cb6ed6af752251e2b48a176ad9282b8f1"
+    },
+    "source": "e1_dev01/episodes/dev/trench_1_u2"
+  },
+  "e1_eval/episodes/dev/trench_2_u2": {
+    "sha256": {
+      "result.json": "064f4632535f0e0cebfd7852e313bb8d7dbbd09fc2abfae67d806b3c114a62fd",
+      "spec.json": "18258bb662d4f21e24b7a35beb6b5859412c60eff83981406976d03b7743dac6",
+      "trace.jsonl": "9d6c63a2b7d77370e93c58f8888cc013457b79ab0a2b4205c49cda453fe99ec6"
+    },
+    "source": "e1_dev01/episodes/dev/trench_2_u2"
+  }
+}

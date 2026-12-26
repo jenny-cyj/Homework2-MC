@@ -54,6 +54,26 @@ class TestWalk(unittest.TestCase):
                 actor._before(s,water)
                 self.assertEqual(actor.reason,'stalled')
 
+    def test_copied_reference_requires_content_match(self):
+        import hashlib
+        from unittest.mock import patch
+        from scripts import escape_reuse
+        key='sample/episodes/dev/first'
+        with TemporaryDirectory() as temp:
+            p=Path(temp)/key
+            p.mkdir(parents=True)
+            h={}
+            for k in ['spec.json','result.json','trace.jsonl']:
+                (p/k).write_text(k)
+                h[k]=hashlib.sha256((p/k).read_bytes()).hexdigest()
+            with patch.dict(escape_reuse._REFERENCES,{key:{'sha256':h}}):
+                self.assertTrue(escape_reuse.reused(p))
+                (p/'trace.jsonl').write_text('corrupt')
+                with self.assertRaises(ValueError):
+                    escape_reuse.reused(p)
+                (p/'result.json').write_text('new trial')
+                self.assertFalse(escape_reuse.reused(p))
+
     def test_bank_ledge_scope(self):
         actor=EscapeWalk(Base(),revision=6)
         actor.start=dict(y=69)

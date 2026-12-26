@@ -10,6 +10,7 @@ import numpy as np
 import torch
 
 from scripts.escape_layouts import check_seed
+from scripts.escape_reuse import reused
 from scripts.escape_paths import witness
 from scripts.escape_trial import WalkScore
 from mc_rl.target_metrics import TargetMetrics
@@ -21,7 +22,7 @@ def check(roots):
     totals=Counter()
     for root in roots:
         for path in sorted((root/'episodes').glob('*/*/result.json')):
-            if path.parent.is_symlink():
+            if reused(path.parent):
                 continue
             job=json.loads(path.with_name('spec.json').read_text())
             res=json.loads(path.read_text())

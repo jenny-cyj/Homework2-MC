@@ -8,6 +8,7 @@ from pathlib import Path
 import zipfile
 
 from scripts.escape_export import git, BASE, digest
+from scripts.escape_reuse import reused
 
 VIEWS=['escape','bank_view','e2_view','e3_view','e4_view','e5_view']
 BATCHES=['e1_dev01','e1_dev02','e1_dev03','e1_eval','e1_hold','e1_bank','e1_guard',
@@ -25,6 +26,7 @@ def handoff(path):
             records.append(hashlib.sha256(content).hexdigest()+'  '+name)
             z.writestr(name,content)
 
+        add('REUSE.json',Path('scripts/escape_reuse.json').read_bytes())
         add('source.zip',git('archive','--format=zip','--prefix=project/','HEAD'))
         add('B.patch',git('diff','--binary',BASE,'HEAD'))
         add('VERSION.txt',f'Base {BASE}\nHead {head}\n'.encode())
@@ -46,7 +48,7 @@ def handoff(path):
                     p=result.with_name(filename)
                     if p.is_file():
                         files.append(p)
-                if not result.parent.is_symlink():
+                if not reused(result.parent):
                     count+=1
                     ticks+=json.loads(result.read_text())['ticks']
         for p in sorted(set(files)):
