@@ -1,6 +1,9 @@
 """Bound parallelism across this pool and other local Java clients on this WSL distro."""
 import argparse
 import os
+import fcntl
+import json
+from contextlib import contextmanager
 from pathlib import Path
 import subprocess
 import sys
@@ -17,6 +20,25 @@ def resources():
     data={s.split(':')[0]:int(s.split()[1])//1024 for s in Path('/proc/meminfo').read_text().splitlines()
           if s.split(':')[0] in ('MemAvailable','SwapFree','SwapTotal')}
     return java,data['MemAvailable'],data['SwapTotal']-data['SwapFree']
+
+
+@contextmanager
+def slot_guard(lock_file=None):
+    """Serialize admission. A Python worker may take many seconds to spawn Java."""
+    path=lock_file or Path.home()/'.route4-escape-clients.lock'
+    with path.open('a+') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        lock.seek(0)
+        entries=json.loads(lock.read() or '{}')
+        live={pid:t for pid,t in entries.items() if Path('/proc',pid).exists()
+              and 0<=time.monotonic()-t<45}
+        try:
+            yield live
+        finally:
+            lock.seek(0)
+            lock.truncate()
+            json.dump(live,lock)
+            lock.flush()
 
 
 def run(args):
@@ -45,19 +67,21 @@ def run(args):
                 raise RuntimeError('Repeated exits, check unfinished orders')
             return
         if not close and waiting and len(live)<args.workers and time.time()>=cooldown:
-            j,mem,swap=resources()
-            if j<args.total and mem>=args.free and swap<1024 and os.statvfs(root).f_bavail*os.statvfs(root).f_frsize>1_500_000_000:
-                count+=1
-                if count>args.restarts+args.workers:
-                    exhausted=True
-                    continue
-                idx=next(i for i in range(1,100) if i not in live and not (root/f'worker{i}.job').exists())
-                print(time.ctime(),'launch',idx,'existing_java',j,'mem',mem,'swap',swap,'queue',waiting,flush=True)
-                f=(root/'log'/f'client{idx}.log').open('a')
-                cmd=[sys.executable,'-u','-m','scripts.escape_course','worker',str(root),
-                     '--id',str(idx),'--idle',str(min(args.idle,80))]
-                live[idx]=subprocess.Popen(cmd,stdout=f,stderr=subprocess.STDOUT),f
-                cooldown=time.time()+22
+            with slot_guard() as pending:
+                j,mem,swap=resources()
+                if j+len(pending)<args.total and mem>=args.free and swap<1024 and os.statvfs(root).f_bavail*os.statvfs(root).f_frsize>1_500_000_000:
+                    count+=1
+                    if count>args.restarts+args.workers:
+                        exhausted=True
+                        continue
+                    idx=next(i for i in range(1,100) if i not in live and not (root/f'worker{i}.job').exists())
+                    print(time.ctime(),'launch',idx,'existing_java',j,'mem',mem,'swap',swap,'queue',waiting,flush=True)
+                    f=(root/'log'/f'client{idx}.log').open('a')
+                    cmd=[sys.executable,'-u','-m','scripts.escape_course','worker',str(root),
+                         '--id',str(idx),'--idle',str(min(args.idle,80))]
+                    live[idx]=subprocess.Popen(cmd,stdout=f,stderr=subprocess.STDOUT),f
+                    pending[str(live[idx][0].pid)]=time.monotonic()
+                    cooldown=time.time()+22
         time.sleep(2)
 
 
