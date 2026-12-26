@@ -51,3 +51,38 @@ class VerifiedPrey(GuardedPrey):
         kept = [b for b in boxes if self.score(pov,b) >= self.cutoff]
         self.rejected += len(boxes) - len(kept)
         return kept
+
+
+class RecallPrey(VerifiedPrey):
+    """Optional U1 acquisition. The fifth value is a policy score, not a probability."""
+    acquire_at = .30
+
+    def candidates(self, pov, threshold):
+        if threshold == .16:
+            # Preserve the tracker's weak association checks (score below .30).
+            boxes = GuardedPrey.candidates(self, pov, .15)
+            kept = []
+            for box in boxes:
+                if box[4] >= .17:
+                    kept.append(box)
+                elif min(box[2:4]) >= .018 and max(box[2:4]) >= .04 and self.score(pov, box) >= .80:
+                    kept.append([*box[:4], .17])
+            self.rejected += len(boxes) - len(kept)
+            return kept
+        if threshold != self.acquire_at:
+            return super().candidates(pov, threshold)
+        from mc_rl.visual_tracking import iou
+        boxes = GuardedPrey.candidates(self, pov, .15)
+        kept = []
+        for box in sorted(boxes, key=lambda b: -b[4]):
+            if min(box[2:4]) < .018 or max(box[2:4]) < .04:
+                continue
+            weak = box[4] <= self.acquire_at
+            if self.score(pov, box) < (.80 if weak else self.cutoff):
+                continue
+            if any(iou(box, other) >= .50 for other in kept):
+                continue
+            # Admit verified weak detections at the gate, below all original strong boxes.
+            kept.append([*box[:4], self.acquire_at] if weak else box)
+        self.rejected += len(boxes) - len(kept)
+        return kept

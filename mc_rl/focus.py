@@ -26,6 +26,9 @@ class FocusPrey(MotionPrey):
         now = s['ticks']
         if self.last is not None and not 0 < now-self.last[0] <= GAP:
             self.clear()
+        if self.last is None and getattr(self.detector, 'acquire_at', None) == .30:
+            # Use the same discovery path as Explore until a track exists.
+            threshold = .30
         boxes = [b for b in self.detector.candidates(pov,threshold)
                  if b[4]>=.17 and min(b[2:4])>=.018 and max(b[2:4])>=.04]
         box,method = self.select(boxes,pov,s)
