@@ -83,6 +83,12 @@ def run(world,base,dest,job,version):
         obs,_,done,_=world.step(world.action_space.no_op())
         if done:
             raise RuntimeError('mission ended at reset')
+    extra=0
+    while np.abs(np.diff(obs['pov'][308:470].astype(float),axis=1)).mean()<.19 and extra<64:
+        obs,_,done,_=world.step(world.action_space.no_op())
+        if done:
+            raise RuntimeError('mission ended while awaiting a rendered frame')
+        extra+=1
     start=sample(obs)
     Image.fromarray(obs['pov']).save(dest/'start.png')
     ground=float(np.abs(np.diff(obs['pov'][308:470].astype(float),axis=1)).mean())
@@ -151,7 +157,7 @@ def run(world,base,dest,job,version):
     trigger=getattr(actor,'trigger',None)
     outcome='death' if hp<=0 else ('stable' if success else ('ended' if done else 'timeout'))
     result={k:job[k] for k in ('task','lane','group','variant','seed','kind','arm','limit')}
-    result.update(outcome=outcome,start=start,end=q,first_texture=ground,version=version,
+    result.update(extra_warm=extra,outcome=outcome,start=start,end=q,first_texture=ground,version=version,
                   model_sha256=hashlib.sha256(Path(job['model']).read_bytes()).hexdigest() if job.get('model') else None,
                   ticks=ticks,cost=ticks if success else job['limit'],alive=hp>0,min_hp=hp,min_air=air,
                   stalls=audit.summary()['stuck_events'],motion=move,ineffective=bad,invalid_ratio=bad/max(move,1),
