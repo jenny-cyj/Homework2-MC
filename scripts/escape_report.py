@@ -58,6 +58,12 @@ def events(rows,res):
             result.append([i,'停滞'])
         if r.get('nav',{}).get('veto') and (not i or not rows[i-1].get('nav',{}).get('veto')):
             result.append([i,'避撞' if r['nav'].get('repeated_block') else '拦截'])
+        if r['nav'].get('near_water_veto') and (not i or not rows[i-1]['nav'].get('near_water_veto')):
+            result.append([i,'近水延后接管'])
+        if r['nav'].get('bank_drop') is not None:
+            result.append([i,'岸边落差'])
+        if r['nav'].get('dropped_place'):
+            result.append([i,'试验丢弃首个放置请求'])
         if r.get('place','none')!='none':
             result.append([i,'放置'])
         if r['nav'].get('placement_ok') is not None:

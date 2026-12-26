@@ -7,6 +7,21 @@ from mc_rl.escape_special import Specialist, angle, cues
 from mc_rl.day_safety import GroundView
 
 
+def center_exit(image):
+    """Small strafe corrections when the visible exit is next to a wall."""
+    r,g,b=image[155:326:2,48:464:2].astype(np.int16).transpose(2,0,1)
+    sky=(b>g+12)&(b>r+20)&(g>100)
+    columns=np.flatnonzero(sky.sum(axis=0)>=5)*2+48
+    if len(columns)<14 or len(columns)>158:
+        return None
+    left,right=np.percentile(columns,[5,95])
+    if right<274 and (left+right)/2<221:
+        return 'left'
+    if left>238 and (left+right)/2>291:
+        return 'right'
+    return None
+
+
 class Threat(Specialist):
     def reset(self):
         super().reset()
@@ -70,11 +85,16 @@ class Threat(Specialist):
                 self.stop('unsafe')
                 return
             self.last=s
-            self.move=13 if self.rev==1 else 17
+            self.move=17 if self.rev==2 else 13
         self.trace.update(phase='retreat',toward=self.direction)
         turn=angle(self.direction*90,s['yaw'])
         if abs(turn)>1.5 or abs(s['pitch'])>1.5:
             a['camera']=[-s['pitch'],turn]
             return
+        if self.rev==3:
+            steer=center_exit(img)
+            if steer and not (GroundView(img).water_path() or GroundView(img).lava()):
+                a[steer]=1
+                self.trace['alignment']=steer
         a['forward']=a['sprint']=1
         self.move-=1

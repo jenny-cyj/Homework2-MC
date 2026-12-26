@@ -8,6 +8,7 @@ import torch
 
 from mc_rl.day_safety import GroundView
 from mc_rl.features import snapshot
+from mc_rl.woodland_v2 import exposed_drop
 
 
 def angle(goal, actual):
@@ -66,6 +67,7 @@ class EscapeWalk:
         self.start = None
         self.low = 0
         self.surround = deque(maxlen=64)
+        self.water_seen = None
         self.last_work = -60
         self.reason = ''
         self.forward_count = 0
@@ -85,6 +87,10 @@ class EscapeWalk:
         allowed = getattr(self.base,'stage','start') in ('start','explore','search','wood','idle')
         confined = False
         if self.trigger is None and self.t%4==0 and abs(s['pitch'])<2:
+            # Revision 5 only limits the passive trigger. A true stall or a
+            # looping trajectory still activates the same dry escape policy.
+            if self.revision>=5 and GroundView(rgb).water_path():
+                self.water_seen=(self.t,s['x'],s['z'])
             # Each sample covers three bearings using the 130 degree sensor.
             for shift in (-136,0,136):
                 value = sky_score(rgb[144:267,237+shift:275+shift])
@@ -95,6 +101,11 @@ class EscapeWalk:
             confined=(self.t>=32 and self.t-self.last_work>32 and len(walled)>=12 and
                       len(walled)>.78*len(recent) and
                       any(abs(angle(a,b))>129 for a in walled for b in walled))
+        if self.water_seen is not None and confined:
+            tick,x,z=self.water_seen
+            if self.t-tick<=40 and hypot(s['x']-x,s['z']-z)<1.75:
+                self.trace['near_water_veto']=True
+                confined=False
         if self.trigger is None and safe and (self.forced or (allowed and (stalled or local or confined))):
             self.trigger = self.t
             self.reason = 'forced' if self.forced else ('stalled' if stalled else ('loop' if local else 'enclosed_scan'))
@@ -137,6 +148,14 @@ class EscapeWalk:
                           mask=mask.tolist(), features=self.feats.tolist(), logits=logits.tolist())
         return selected
 
+    def _bank_drop(self,s,rgb):
+        if self.revision<6 or self.water_seen is None or abs(s['pitch'])>2:
+            return False
+        # Only extend the existing ledge check during a local shoreline escape.
+        tick,x,z=self.water_seen
+        return (self.t-tick<200 and hypot(s['x']-x,s['z']-z)<10 and
+                s['y']>=self.start['y']+.9 and exposed_drop(rgb))
+
     def _special(self,s,obs,view):
         a = view.action_space.no_op()
         self.active_ticks += 1
@@ -161,7 +180,10 @@ class EscapeWalk:
             if abs(angle(90*k,s['yaw']))<1.5 and abs(s['pitch'])<1.5:
                 self.feats[k,0:2] = (passage(rgb) if self.revision>=4 else opening(rgb)),1.
                 terrain = GroundView(rgb)
-                self.veto[k] = terrain.water_path() or terrain.lava()
+                ledge=self._bank_drop(s,rgb)
+                self.veto[k] = terrain.water_path() or terrain.lava() or ledge
+                if ledge:
+                    self.trace['bank_drop']=k
                 self.scan.popleft()
             if self.scan:
                 a['camera'] = [-s['pitch'],angle(self.scan[0]*90,s['yaw'])]
@@ -180,7 +202,10 @@ class EscapeWalk:
             a['camera'] = [-s['pitch'],turn]
             return a
         terrain = GroundView(rgb)
-        if terrain.lava() or terrain.water_path():
+        ledge=self._bank_drop(s,rgb)
+        if ledge:
+            self.trace['bank_drop']=self.picked
+        if terrain.lava() or terrain.water_path() or ledge:
             self.trace.update(veto=True, executed=None)
             self.veto[self.picked] = True
             self.remaining = 0

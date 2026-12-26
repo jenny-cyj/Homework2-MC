@@ -28,6 +28,8 @@ def check(roots):
             seed=job['seed']
             check_seed(seed)
             split='dev' if job['group'] in ('dev','penalty','stride','recheck','initial','pilot') else job['group']
+            if split=='bank_guard':
+                split='bank_dev'
             if split=='penalty_valid':
                 split='valid'
             key=(job['task'],seed)
@@ -36,7 +38,12 @@ def check(roots):
                 assert res[key]==job[key]
             start=res['start']
             expected=job.get('pose') or [.5,64,.5,job['yaw'],0]
-            if job['task']!='E5':
+            if job['task']=='E5':
+                assert math.dist([start[k] for k in ('x','y','z')],expected[:3])<=.08
+                assert abs((start['yaw']-expected[3]+180)%360-180)<.3
+                assert abs(start['pitch']-expected[4])<.3
+                assert (start['life'],start['air'])==(20,300)
+            else:
                 if math.dist([start[k]for k in ('x','y','z')],expected[:3])>=.12:
                     assert job.get('pose'),(path,'pose')
                     totals['off_requested_spawn']+=1
@@ -57,6 +64,9 @@ def check(roots):
                 if not job.get('pose'):
                     assert list(map(list,witness(job)))==job['walk_check']
                 judge=WalkScore(job,start)
+            else:
+                from scripts.escape_special_score import Judge
+                judge=Judge(job,start)
             audit=TargetMetrics()
             for i,row in enumerate(rows):
                 assert row['t']==i
@@ -69,6 +79,13 @@ def check(roots):
                     if nav.get('active'):
                         assert not set(row['keys'])-{'forward','jump','back','left','right'}
                         assert row['place']=='none' and row['equip']=='none'
+                else:
+                    if job['task']!='E2':
+                        judge.observe(row,post,None)
+                    judge.step(i+1,post,audit.stalled)
+                if nav.get('dropped_place'):
+                    assert job.get('drop_first_place')==1 and row['place']=='none'
+                    totals['injected_drops']+=1
                 if nav.get('active') and job['task']=='E3' and 'attack' in row['keys']:
                     assert abs(row['pitch'])<2,(path,i,'digging at feet')
                 if not nav.get('decision') or not job['arm'].startswith('ppo'):
@@ -81,8 +98,18 @@ def check(roots):
                 if nav.get('mask') is not None and nav['executed'] is not None:
                     assert nav['executed']==int(np.where(nav['mask'],-np.inf,logits).argmax()),path
                 totals['model_decisions']+=1
-            if job['task']=='E1':
-                assert all(res[k]==v for k,v in judge.extra().items())
+            for k,v in judge.extra().items():
+                if k=='event_observed' and job['task']=='E3' and k not in res:
+                    assert v==(res['hits']>0)
+                elif k not in ('first_view','after_view'):
+                    assert res[k]==v,(path,k,res[k],v)
+            if job['task']=='E5':
+                if job['arm']!='u2':
+                    first=res['first_hit']
+                    assert res['trigger']==(first if first!=res['ticks'] else None),(path,'trigger')
+                totals['attacked_games']+=int(res['hits']>0)
+            assert res['min_hp']==min([r['life']for r in rows]+[res['end']['life']])
+            assert res['cost']==(res['ticks'] if res['stable'] else job['limit'])
             assert res['stalls']==audit.summary()['stuck_events']
             totals['actual_games']+=1
             totals['ticks']+=len(rows)

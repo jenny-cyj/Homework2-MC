@@ -33,6 +33,41 @@ class TestWalk(unittest.TestCase):
             actor(frame(i*.16),None)
         self.assertIsNone(actor.trigger)
 
+    def test_shore_only_suppresses_passive_scan(self):
+        water=np.zeros((512,512,3),np.uint8)
+        water[320:,:,2]=180
+        s=dict(x=0,y=64,z=0,air=300,life=20,pitch=0,yaw=0)
+        for rev in [4,5]:
+            actor=EscapeWalk(Base(),revision=rev)
+            for t in range(0,33,4):
+                actor.t=t
+                actor._before(dict(s,yaw=t*7.5),water)
+            if rev==4:
+                self.assertEqual(actor.reason,'enclosed_scan')
+            else:
+                self.assertIsNone(actor.trigger)
+                self.assertTrue(actor.trace['near_water_veto'])
+                actor.prev=s
+                actor.moves.extend([0]*8)
+                actor.walking=True
+                actor.t=33
+                actor._before(s,water)
+                self.assertEqual(actor.reason,'stalled')
+
+    def test_bank_ledge_scope(self):
+        actor=EscapeWalk(Base(),revision=6)
+        actor.start=dict(y=69)
+        actor.t=100
+        s=dict(x=0,y=70,z=1,pitch=0)
+        im=np.random.RandomState(7).randint(0,255,(512,512,3),dtype=np.uint8)
+        self.assertFalse(actor._bank_drop(s,im))
+        actor.water_seen=(26,0,0)
+        self.assertTrue(actor._bank_drop(s,im))
+        self.assertFalse(actor._bank_drop(dict(s,y=69),im))
+        self.assertFalse(actor._bank_drop(dict(s,x=12),im))
+        actor.revision=5
+        self.assertFalse(actor._bank_drop(s,im))
+
     def test_trigger_and_bail(self):
         actor=EscapeWalk(Base())
         view=SimpleNamespace(action_space=SimpleNamespace(no_op=lambda:dict()))

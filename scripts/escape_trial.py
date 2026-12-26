@@ -93,7 +93,7 @@ def run(world,base,dest,job,version):
     obs=world.reset()
     time.sleep(.45)  # Allow chunk upload on software rendering before warm-up.
     # Fixed pre-roll across arms. Do not begin before the world has rendered.
-    warm=4 if job['task']=='E5' else 36
+    warm=(12 if job['group']=='hold' else 4) if job['task']=='E5' else 36
     for _ in range(warm):
         obs,_,done,_=world.step(world.action_space.no_op())
         if done:
@@ -129,6 +129,9 @@ def run(world,base,dest,job,version):
     prev=None
     decision_count=0
     success=False
+    drops=job.get('drop_first_place',0)
+    if drops:
+        assert job['task']=='E4' and job['group']=='fault' and drops==1
     q=start
     with (dest/'trace.jsonl').open('x') as out:
         for t in range(job['limit']):
@@ -139,6 +142,12 @@ def run(world,base,dest,job,version):
             nav=dict(getattr(actor,'trace',{})) if actor is not base else {}
             if not nav.get('active'):
                 nav.update(stage=base.stage,base_phase=base.phase,pending=base.pending)
+            # Harness-only resilience test. Simulate an unexecuted request.
+            # The trace distinguishes requested vs. transmitted commands.
+            if drops and cmd.get('place','none')!='none':
+                drops-=1
+                nav['dropped_place']=str(cmd['place'])
+                cmd=dict(cmd,place='none')
             keys=[k for k in KEYS if cmd.get(k)]
             camera=list(map(float,cmd['camera']))
             if nav.get('decision'):

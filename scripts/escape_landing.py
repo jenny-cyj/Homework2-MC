@@ -19,6 +19,7 @@ def landing(root):
         if not rows:
             continue
         task=rows[0]['task']
+        subtitle='自然岸边补测' if folder.name=='bank_view' else ''
         summary=[]
         for p in sorted(folder.glob('*_comparison.csv')):
             for r in load(p):
@@ -50,11 +51,19 @@ def landing(root):
                        cost=float(r['mean_cost']),stalls=float(r['mean_stalls']),**r)
             main+='<td>'+link+'</td></tr>'
         main+='</tbody></table></div>'
+        if (folder/'review.md').is_file():
+            main+=f'<p><a href="{folder.name}/review.md">逐局复核</a>　<a href="{folder.name}/events.csv">关键时刻表</a></p>'
+        if task=='E4':
+            main+='<p>fault 为测试端丢弃首次放置请求的故障试验。recheck 为修改仰视后重新验证的开发起点。负例见逐局复核。</p>'
+        if task=='E5':
+            main+='<p>遭遇由真实生命下降确认。攻击布局也可能未受击，封闭布局不能走出。上表混合不同遭遇，不能当作遇袭后脱险率。</p>'
+            if (folder/'encounters.csv').is_file():
+                main+=f'<p><a href="{folder.name}/encounters_summary.csv">按遭遇和出口分组</a>　<a href="{folder.name}/encounters.csv">受击与交回记录</a>　<a href="e5_pilot/index.html">受击复现实验</a></p>'
         total=sum(r['reused']=='False' for r in rows)
         groups.append(f'<section><div class="line"><h2>{task}　'+
-                      dict(E1='陆地受困',E2='洞穴与边坡',E3='挖台阶',E4='垫块与缺口',E5='遇袭与封顶').get(task,'')+
+                      dict(E1='陆地受困'+subtitle,E2='洞穴与边坡',E3='挖台阶',E4='垫块与缺口',E5='遇袭与封顶').get(task,'')+
                       f'</h2><a class="button" href="{folder.name}/index.html">打开同步回放 →</a></div>'+
-                      f'<p>完整实机记录 {total} 局，含开发与强制接管。表内只列三臂齐全、严格配对的自动触发样本。</p>'+main+
+                      f'<p>完整实机记录 {total} 局，含开发与复核。表内只列三臂齐全、严格配对的自动触发样本。</p>'+main+
                       f'<p><a href="{folder.name}/lanes.csv">分地形</a>　<a href="{folder.name}/pairs.csv">配对差值</a>　'+
                       f'<a href="{folder.name}/unique.csv">逐局去重记录</a></p></section>')
     html="""<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

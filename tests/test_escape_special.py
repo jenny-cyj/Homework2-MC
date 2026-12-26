@@ -12,6 +12,17 @@ from mc_rl.escape_support import Support
 
 
 class Fixtures(unittest.TestCase):
+    def test_alignment(self):
+        from mc_rl.escape_threat import center_exit
+        img=np.full((512,512,3),40,np.uint8)
+        self.assertIsNone(center_exit(img))
+        img[172:281,145:255]=[133,171,247]
+        self.assertEqual(center_exit(img),'left')
+        self.assertEqual(center_exit(img[:,::-1]),'right')
+        img[172:281,256:370]=[133,171,247]
+        self.assertIsNone(center_exit(img))
+        self.assertIsNone(center_exit(np.full_like(img,[130,180,255])))
+
     def test_dark_shaft(self):
         from scripts.escape_trial import rendered
         from mc_rl.escape_support import overhead

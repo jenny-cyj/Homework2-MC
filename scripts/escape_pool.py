@@ -74,7 +74,7 @@ def run(args):
                     if count>args.restarts+args.workers:
                         exhausted=True
                         continue
-                    idx=next(i for i in range(1,100) if i not in live and not (root/f'worker{i}.job').exists())
+                    idx=next(i for i in range(args.first_id,100) if i not in live and not (root/f'worker{i}.job').exists())
                     print(time.ctime(),'launch',idx,'existing_java',j,'mem',mem,'swap',swap,'queue',waiting,flush=True)
                     f=(root/'log'/f'client{idx}.log').open('a')
                     cmd=[sys.executable,'-u','-m','scripts.escape_course','worker',str(root),
@@ -88,6 +88,7 @@ def run(args):
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('root',type=Path)
+    p.add_argument('--first-id',type=int,default=1)
     p.add_argument('--workers',type=int,default=3)
     p.add_argument('--total',type=int,default=3)
     p.add_argument('--free',type=int,default=5600)

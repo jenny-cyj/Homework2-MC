@@ -2,7 +2,7 @@
 # Run from the project root, in the course MineRL environment.
 set -euo pipefail
 task=${1:?choose E2, E3, E4 or E5}
-mode=${2:?choose train, pilot, dev, hold or report}
+mode=${2:?choose train, pilot, dev, hold, recheck or report}
 id=${task,,}
 case "$task" in
     E2) actor=long113 ;;
@@ -42,13 +42,23 @@ elif [ "$mode" = dev ] || [ "$mode" = hold ]; then
     python -m scripts.escape_scenarios "$folder" "$task" "$mode" --model "$model" --revision "$rev"
     python -m scripts.escape_pool "$folder" --workers "${B_CLIENTS:-2}" --total "${B_LIMIT:-3}" --idle 45
     test "$(find "$folder"/done -name '*.json'|wc -l)" -eq 18
+elif [ "$mode" = recheck ]; then
+    folder=runs/${id}_hold
+    if [ "$task" = E3 ]; then folder=runs/e3_dev; fi
+    test ! -e "$folder/stop"
+    python -m scripts.escape_recheck "$task"
+    python -m scripts.escape_pool "$folder" --workers "${B_CLIENTS:-2}" --total "${B_LIMIT:-3}" --idle 45
 elif [ "$mode" = report ]; then
     folder=runs/${id}_view
-    python -m scripts.escape_report "$folder" "runs/${id}_dev" "runs/${id}_hold" --train "$training"
-    python -m scripts.check_escape "runs/${id}_dev" "runs/${id}_hold" >"$folder"/audit.json
+    batches=("runs/${id}_dev" "runs/${id}_hold")
+    if [ "$task" = E5 ] && [ -d runs/e5_shift ]; then batches+=(runs/e5_shift); fi
+    python -m scripts.escape_report "$folder" "${batches[@]}" --train "$training"
+    python -m scripts.check_escape "${batches[@]}" >"$folder"/audit.json
     python -m scripts.escape_tables "$folder" "${id}_dev"
     python -m scripts.escape_tables "$folder" "${id}_hold"
+    if [ "$task" = E5 ] && [ -d runs/e5_shift ]; then python -m scripts.escape_tables "$folder" e5_shift; fi
     python -m scripts.escape_brief "$folder"
+    if [ "$task" = E5 ]; then python -m scripts.escape_encounters "$folder"; fi
     python -m scripts.escape_landing runs
 else
     exit 2

@@ -44,7 +44,7 @@ let t=0,limit=0,pair=[],timer=null,L=0;
 const sides=['left','right'];
 const options=(s,a,v,desc=k=>k)=>{s.replaceChildren(...a.map(x=>new Option(desc(x),x)));if(a.includes(v))s.value=v};
 function cases(){const filter=$('kind').value;
-const filtered=list.filter(k=>D.groups[k].some(([r])=>({all:true,failure:!r.stable&&r.kind!=='negative',ppo:r.arm==='ppo'&&!r.stable,trigger:r.arm==='ppo'&&r.trigger===null,review:r.review,negative:r.kind==='negative',field:r.group==='field',hold:r.group==='hold'})[filter]));
+const filtered=list.filter(k=>D.groups[k].some(([r])=>({all:true,failure:!r.stable&&r.kind!=='negative',ppo:r.arm==='ppo'&&!r.stable,trigger:r.arm==='ppo'&&r.trigger===null,review:r.review,negative:r.kind==='negative',field:r.group==='field'||r.kind==='natural',hold:r.group==='hold'})[filter]));
 options($('scene'),filtered,query.get('scene'));load()}
 function stop(){clearInterval(timer);timer=null;$('play').textContent='播放'}
 function load(){stop();const g=D.groups[$('scene').value]||[],arms=g.map(([r])=>r.arm);
@@ -83,7 +83,7 @@ c.fillStyle='#aec4ca';c.fillText('N ↑',10,16);
 for(const [end,color] of [[r.ticks,'#425254'],[k,i?'#86dfcb':'#ffc779']]){c.beginPath();c.moveTo(115,115);for(let h=0;h<=end;h++)c.lineTo(...pos(rows[h]));c.strokeStyle=color;c.lineWidth=2;c.stroke()}
 const [x,y]=pos(q);c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.strokeStyle='#fff';c.stroke();
 let angle=q.yaw*Math.PI/180;c.beginPath();c.moveTo(x,y);c.lineTo(x-13*Math.sin(angle),y+13*Math.cos(angle));c.stroke();
-a.querySelector('pre').textContent=['t '+k+'　位置 '+[q.x,q.y,q.z].map(x=>x.toFixed(1)).join(' / ')+'　朝向 '+q.yaw.toFixed(0)+'°','生命 '+q.life+'　氧气 '+q.air+'　'+(n.phase||'')+' '+(n.base_phase||'')+' '+(n.reason||''),'按键 '+(q.keys.join(' + ')||'—')+'　镜头 '+q.camera.map(x=>x.toFixed(1)).join(', '),n.logits?'动作得分 '+n.logits.map(a=>a.toFixed(2)).join(' / '):'',n.decision?'提议 '+n.proposed+'　执行 '+n.executed:'',n.veto?(n.repeated_block?'已避开刚才的受阻方向':'安全拦截'):'',q.place&&q.place!=='none'?'放置 '+q.place:'',r.task==='E3'||r.task==='E4'?'手持 '+q.hand+'　泥土 '+q.dirt+'　圆石 '+q.cobblestone:'',n.handoff||''].filter(Boolean).join('\n')})}
+a.querySelector('pre').textContent=['t '+k+'　位置 '+[q.x,q.y,q.z].map(x=>x.toFixed(1)).join(' / ')+'　朝向 '+q.yaw.toFixed(0)+'°','生命 '+q.life+'　氧气 '+q.air+'　'+(n.phase||'')+' '+(n.base_phase||'')+' '+(n.reason||''),'按键 '+(q.keys.join(' + ')||'—')+'　镜头 '+q.camera.map(x=>x.toFixed(1)).join(', '),n.logits?'动作得分 '+n.logits.map(a=>a.toFixed(2)).join(' / '):'',n.decision?'提议 '+n.proposed+'　执行 '+n.executed:'',n.veto?(n.repeated_block?'已避开刚才的受阻方向':'安全拦截'):'',q.place&&q.place!=='none'?'放置 '+q.place:'',r.task==='E3'||r.task==='E4'?'手持 '+q.hand+'　泥土 '+q.dirt+'　圆石 '+q.cobblestone:'',n.dropped_place?'测试丢弃 '+n.dropped_place:'',n.near_water_veto?'水边延后接管':'',n.alignment?'出口横移 '+n.alignment:'',n.handoff||''].filter(Boolean).join('\n')})}
 function play(){if(timer){stop();return}if(!pair.length)return;if(t>=limit)draw(0);$('play').textContent='暂停';timer=setInterval(()=>{draw(t+1);if(t>=limit)stop()},+$('speed').value)}
 $('prev').onclick=()=>{stop();draw(t-1)};$('next').onclick=()=>{stop();draw(t+1)};$('seek').oninput=e=>draw(+e.target.value);
 $('play').onclick=play;$('speed').onchange=()=>{if(timer){stop();play()}};$('kind').onchange=cases;$('scene').onchange=()=>{query.set('t','0');load()};for(const side of sides)$(side).onchange=()=>{query.set('t',t);show()};

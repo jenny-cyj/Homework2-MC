@@ -24,6 +24,7 @@ def digest(p):
 def export(out,task,batches,viewer):
     if git('status','--porcelain').strip():
         raise ValueError('Commit source first')
+    train_id='e1' if task=='E1B' else task.lower()
     head=git('rev-parse','HEAD').decode().strip()
     tag=f'{task}_{head[:8]}'
     code=out/'code'
@@ -42,7 +43,7 @@ def export(out,task,batches,viewer):
         for name in ['LICENSE','weights/c3/LICENSE','weights/README_C.md','weights/da2mc/README.md','weights/C_SHA256SUMS']:
             if Path(name).is_file():
                 z.write(name,name)
-        for p in sorted(Path('runs',task.lower()+'_train').glob('**/*')):
+        for p in sorted(Path('runs',train_id+'_train').glob('**/*')):
             if p.is_file():
                 z.write(p,p.as_posix())
         for p in sorted(viewer.glob('*')):
@@ -55,7 +56,7 @@ def export(out,task,batches,viewer):
     pack.write_bytes(x.getvalue())
     files=[repo,patch,pack]
     records=[digest(f)+'  '+f.relative_to(out).as_posix() for f in files]
-    for folder in [Path('runs',task.lower()+'_train'),viewer]+batches:
+    for folder in [Path('runs',train_id+'_train'),viewer]+batches:
         for p in sorted(folder.rglob('*')):
             if p.is_file():
                 records.append(digest(p)+'  '+p.as_posix())
