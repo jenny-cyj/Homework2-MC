@@ -77,3 +77,24 @@ decision = policy.trace
 开发集 12 个步行起点中原 U2 为 3/12，规则和长跑 113 均为 10/12。含超时均耗时分别为 203.3、138.7 和 139.3 刻，均全程满血。平均停滞从 0.33 增至 1.42，累计转角从 430 度增至 938 与 924 度。树丛 1 的 PPO 首帧像素相同但游戏光照字段为 11，其余两臂为 14。三臂严格配对排除此组后分别为 3/11、9/11、9/11。平地未接管，封闭坑第 32 刻接管、第 188 刻交回。以上数据不能作为盲测结论。
 
 调度器曾因无画面启动超过限制打断两次验证。保留 log/interrupted_*，其中一局有 225 刻，另一局尚未操作。中断没有完整终局，按原配置补跑。在 log 中另保留无地面纹理的启动失败。后续只自动重试进入策略前的空画面，已观察到的超时与死亡不补跑。
+
+## 选型与独立验证
+
+4 个验证布局全部通过配对检查。U2 为 0/4，规则、长跑 113、加大碰撞惩罚的 59 均为 2/4，全部存活。后三组含超时均值均为 168.25 刻。长跑 113 每局停滞 1.0 次，平均无效移动 26.2%，平均转角 724 度。惩罚版 59 相应为 1.5 次、30.0%、881 度。选用长跑 113 第 36 次更新，累计 73,728 次策略决策，固定代理验证 133/192。共训练三组种子各两种奖励，另有一次短跑。各训练共 501,760 条有效决策，不等于实机刻数。
+
+主候选相对路径为 runs/e1_train/long113/best.torchscript，SHA-256 为 4401666c5c73ae131cd7cbaa007cf1d35c6dca94ae989f3a39b1153d6db16922。训练状态为同目录的 36.pt。部署请显式传 revision=4。长沟槽验证时原权重在第 175 刻、半空中触发 motion_recovered，落地后仍未到安全区，最终超时，说明运动恢复不代表已经脱险。一个树丛布局三臂都未接管。开发与验证共 90 局完整记录，15,256 刻，18 个受控场景种子，实机 353 个 PPO 决策已复核。未发现 PPO 稳定优于同架构规则的依据。
+
+```bash
+A=runs/e1_train/long113/best.torchscript
+python -m scripts.escape_course plan runs/e1_hold --group hold --arms u2 rule --revision 4 --prefix 10
+python -m scripts.escape_course plan runs/e1_hold --group hold --arms ppo --revision 4 --prefix 10p --model "$A"
+python -m scripts.escape_field runs/e1_hold "$A" field
+python -m scripts.escape_pool runs/e1_hold --workers 2 --idle 45
+python -m scripts.check_escape runs/e1_dev01 runs/e1_dev02 runs/e1_dev03 runs/e1_eval runs/e1_hold
+python -m scripts.escape_report runs/escape runs/e1_dev01 runs/e1_dev02 runs/e1_dev03 runs/e1_eval runs/e1_hold --train runs/e1_train
+python -m scripts.escape_tables runs/escape e1_eval
+python -m scripts.escape_tables runs/escape e1_hold
+python -m scripts.escape_landing runs
+```
+
+实机结果总览在 runs/index.html，逐刻回放在 runs/escape/index.html，完整决策保存在各局 trace.jsonl。图像每两刻一张，并保留首尾 PNG。分组文件名后缀 comparison，含严格与全量配对。episodes.csv 中 reused 表示复用已跑的精确对照，unique.csv 按真实对局去重。对照复用时保留原始日志与任务文件，并核对生成参数。开发期平地 U2 在 e1_dev02 完成后回链到 e1_dev01。独立验证不剔除死亡或超时。
