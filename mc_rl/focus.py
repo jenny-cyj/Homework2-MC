@@ -21,6 +21,8 @@ class FocusPrey(MotionPrey):
 
     def clear(self):
         super().clear()
+        self.handoff = None
+        self.last_width = None
         self.neighbours = []
         self.reference = None
         self.level = None
@@ -62,10 +64,18 @@ class FocusPrey(MotionPrey):
                 colour = old_colour
             colour = .8*old_colour+.2*colour
         self.neighbours = [direction(b,s) for b in boxes if list(b[:5])!=box and b[4]>=.30]
+        self.last_width = box[2]
         self.last = now,yaw,pitch,size,colour
         return [box]
 
     def select(self, boxes, pov, s):
+        hint,self.handoff = self.handoff,None
+        if self.last is None and hint is not None and hint[0]==s['ticks']:
+            # Explore and the first tracking decision use the very same RGB frame.
+            for candidate in boxes:
+                if math.dist(candidate[:4],hint[1][:4]) < .005:
+                    return list(candidate[:5]),'start'
+            return None,'missing'
         ordinary = choose_prey(boxes,s['yaw'],None,small=self.small_prey)
         if self.last is None:
             box = list(ordinary[:5]) if ordinary else None
@@ -102,6 +112,18 @@ class FocusPrey(MotionPrey):
             # A second animal already visible beside the target must not inherit
             # the lock simply because the target disappears for a few frames.
             old_dist = math.hypot(abs(angle(y-yaw)),dy)
+            if self.small_prey and gap<=12 and not flash and self.neighbours:
+                # A wide merged box spanning both animals must not update the
+                # reference appearance, even if its centre is near the lock.
+                if self.last_width and b[2] > 1.55*self.last_width:
+                    half = math.degrees(math.atan(.7*b[2]))
+                    if abs(angle(y-yaw))<=half and any(
+                            abs(angle(y-a))<=half and abs(p-bp)<=half+2
+                            for a,bp in self.neighbours):
+                        continue
+                if any(math.hypot(angle(y-a),p-bp)+1.5 < min(old_dist,math.hypot(dx,dy))
+                       for a,bp in self.neighbours):
+                    continue
             if gap<=6 and not flash and any(
                     math.hypot(angle(y-a),p-bp)+4 < min(old_dist,math.hypot(dx,dy))
                     for a,bp in self.neighbours):

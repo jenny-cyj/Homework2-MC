@@ -96,7 +96,14 @@ class FastAim(PursuitDay):
                 pitch = correction(dy)
                 pitch = min(max(0,(75-s['pitch'])/STEP),
                             max(min(0,(-60-s['pitch'])/STEP),pitch))
-            if yaw or pitch:
+            # A moving pig can cross the reticle between two fine corrections.
+            # Keep centering during the swing, still using Hunter's normal
+            # range, strike count and cooldown gates below.
+            in_reach = (near and getattr(self.prey,'small_prey',False) is True
+                        and self.strikes < 2 and abs(dx) <= .32*w and abs(dy) <= .32*h)
+            if in_reach:
+                self.aim_camera = np.array([pitch,yaw],dtype=np.float32)
+            elif yaw or pitch:
                 self.phase = 'track'
                 self.aim_camera = np.array([pitch,yaw],dtype=np.float32)
                 # Request the same guarded movement as a centered distant box.

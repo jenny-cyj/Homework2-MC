@@ -264,28 +264,72 @@ class Explore(Skill):
     def reset(self):
         super().reset()
         self.last = {}
+        self.sighting = None
+        self.missed_once = False
         self.scans = self.walk = self.rechecks = 0
+
+    def _confirm_prey(self, boxes, s):
+        """Match all current boxes to one preceding target, allowing one blank frame."""
+        tick = s['ticks']
+        primary = choose_prey(boxes,s['yaw'],None,small=True)
+        old = self.sighting
+        self.sighting = None
+        if old is not None and 0 < tick-old[0] <= 24:
+            _,yaw,pitch,size,pos = old
+            if math.dist(pos,(s['x'],s['y'],s['z'])) <= .35:
+                matches = []
+                for b in boxes:
+                    candidate = choose_prey([b],s['yaw'],None,small=True)
+                    if not candidate:
+                        continue
+                    y,p = direction(b,s)
+                    gap = math.hypot(angle(y-yaw),p-pitch)
+                    ratio = math.sqrt(b[2]*b[3])/size
+                    if gap <= min(8,2+35*size) and .55 <= ratio <= 1.8:
+                        matches.append((gap+2*abs(math.log(ratio)),candidate))
+                matches.sort(key=lambda item:item[0])
+                if matches and (len(matches)==1 or matches[1][0]-matches[0][0]>.6):
+                    return matches[0][1],True
+                if not primary and not self.missed_once:
+                    self.sighting = old
+                    self.missed_once = True
+                    return None,False
+        self.missed_once = False
+        if primary:
+            self.sighting = (tick,*direction(primary,s),math.sqrt(primary[2]*primary[3]),
+                             (s['x'],s['y'],s['z']))
+        return primary,False
 
     def survey(self, pov, s, hunt, mine):
         seen = {}
+        temporal = getattr(self.prey,'small_prey',False) is True
+        matched = False
         if hunt:
-            seen['hunt'] = choose_prey(self.prey.candidates(pov, .30), s['yaw'], None,
-                                       small=getattr(self.prey,'small_prey',False))
+            boxes = self.prey.candidates(pov, .30)
+            if temporal:
+                seen['hunt'],matched = self._confirm_prey(boxes,s)
+            else:
+                seen['hunt'] = choose_prey(boxes,s['yaw'],None)
+        else:
+            self.sighting = None
         if mine:
             seen['mine'] = visible_coal(pov, self.minerals)
-        confirmed = [k for k,b in seen.items() if b and k in self.last and
+        confirmed = [k for k,b in seen.items() if not (temporal and k=='hunt') and b and k in self.last and
                      math.dist(self.last[k][:2], b[:2]) <= .12]
+        if matched:
+            confirmed.insert(0,'hunt')
         self.last = {k:b for k,b in seen.items() if b}
         if confirmed:
             return 'mine' if s['meat'] and 'mine' in confirmed else confirmed[0]
-        self.rechecks = self.rechecks + 1 if self.last else 0
+        self.rechecks = self.rechecks + 1 if self.last or self.sighting else 0
         if self.rechecks >= 3:
             self.last.clear()
+            self.sighting = None
             self.rechecks = 0
         return None
 
     def step(self, pov, s):
-        if self.last:
+        if self.last or self.sighting:
             return Proposal('noop', 'confirm')
         if abs(s['pitch']) > 10:
             return Proposal('look_level', 'scan')

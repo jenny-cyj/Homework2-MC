@@ -130,6 +130,8 @@ class UnifiedPolicy:
                 if choice:
                     self._stop(s, Status.SUCCESS, 'confirmed')
                     self._start_skill(choice, s, 'confirmed')
+                    if choice == 'hunt' and getattr(self.prey,'small_prey',False) is True:
+                        self.prey.handoff = (t,self.skills['explore'].last['hunt'])
         self.stage = self.active
 
     def navigation_stage(self):

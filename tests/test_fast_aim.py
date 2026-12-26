@@ -59,6 +59,22 @@ class AimTests(unittest.TestCase):
         pitch,yaw = cmd['camera']
         self.assertTrue(-TURN_RATE < pitch < 0 < yaw <= TURN_RATE)
 
+    def test_pig_swing_during_fine_correction(self):
+        self.prey.small_prey = True
+        self.box(.56,.55,.22)
+        agent = FastAim(Mock(),self.prey,True)
+        moves = self.play(agent,16)
+        self.assertEqual([m['attack'] for m in moves],[1]*8+[0]*8)
+        self.assertGreater(moves[0]['camera'][1],0)
+        self.assertEqual(agent.strikes,1)
+
+    def test_pig_edge_and_distance_still_gate_attack(self):
+        self.prey.small_prey = True
+        for u,size in ((.58,.22),(.51,.08)):
+            self.box(u,.5,size)
+            agent = FastAim(Mock(),self.prey,True)
+            self.assertFalse(self.play(agent,1)[0]['attack'])
+
     def test_strike_waveform_and_reset(self):
         for fine in (False,True):
             agent = FastAim(Mock(),self.prey,fine)
