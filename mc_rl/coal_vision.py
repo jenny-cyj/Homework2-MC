@@ -78,7 +78,11 @@ def _detect(pov, reject_cracks):
     """Return at most one local coal texture window in 512px xyxy coordinates."""
     if pov.shape != (512, 512, 3) or pov.dtype != np.uint8:
         raise ValueError("Expected uint8 RGB frame of shape (512, 512, 3)")
-    score, x, y, side = _candidate(pov)
+    return _from_candidate(pov, _candidate(pov), reject_cracks)
+
+
+def _from_candidate(pov, candidate, reject_cracks):
+    score, x, y, side = candidate
     if score < .8 or not _accept(pov, x, y, side):
         return []
     if reject_cracks and _overlay(pov, x, y, side):
