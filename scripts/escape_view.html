@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Route 4 · 脱困实机对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101819;color:#e8eff0;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1280px;margin:auto;padding:24px 3vw 60px}h1{margin:4px 0 8px;font-size:clamp(22px,3vw,33px);letter-spacing:.03em}small,.note{color:#a3bbbb}
+a{color:#86dfcb;text-decoration:none}nav,.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0}
+select,button{background:#203032;color:#e0ecee;border:1px solid #3a5052;border-radius:6px;padding:8px 12px;max-width:100%;font:inherit;cursor:pointer}
+button:hover{border-color:#78cfb6}button:focus-visible,select:focus-visible{outline:2px solid #ffd68b}
+#play{background:#82debf;color:#122427;font-weight:bold;min-width:82px}input{accent-color:#82debf;min-width:110px;flex:1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}article,details{min-width:0;border:1px solid #304547;border-radius:9px;background:#162425;padding:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+header b{color:#ffc779}article:last-child header b{color:#83e3c5}.view{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:10px}
+img,canvas{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:4px;background:#0f1718}
+span{font-variant-numeric:tabular-nums}#events button{padding:5px 9px;font-size:13px}#events{min-height:40px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,monospace;margin:7px 0}summary{cursor:pointer;font-weight:600}
+details{margin-top:12px;overflow:auto}td,th{text-align:left;padding:6px 12px;border-bottom:1px solid #304547;white-space:nowrap}table{width:100%;border-collapse:collapse}
+#curve{aspect-ratio:5/1;min-height:86px}#status{color:#eecc95}.mini{display:flex;gap:5px;margin-top:6px}.mini img{width:calc(33% - 3px);cursor:pointer}
+@media(max-width:800px){main{padding:12px}.grid{grid-template-columns:1fr}article{padding:8px}.view{grid-template-columns:1.8fr 1fr}pre{font-size:12px}button,select{padding:6px;font-size:13px}}
+</style>
+<main>
+<small>ROUTE 4　 /　 B 组实验室　 /　 真实 Minecraft 回放</small>
+<h1>脱困策略同步对照</h1>
+<nav><a href="summary.csv">分组成绩</a> · <a href="pairs.csv">配对差值</a> · <a href="episodes.csv">逐局指标</a><span class="note">按执行前观测对齐，图像间隔 2 刻，终帧单独保存</span></nav>
+<div class="bar"><select id="kind" aria-label="筛选"><option value="all">全部场景</option><option value="failure">含失败</option><option value="ppo">PPO 未通过</option><option value="trigger">未接管</option><option value="review">配对待核</option><option value="negative">负例</option></select>
+<select id="scene" aria-label="布局"></select><select id="left" aria-label="左臂"></select>对比<select id="right" aria-label="右臂"></select></div>
+<div id="status"></div>
+<div class="bar"><button id="prev">−1</button><button id="play">播放</button><button id="next">+1</button>
+<input aria-label="游戏刻" id="seek" type="range" min="0" value="0"><span id="tick"></span>
+<select id="speed" aria-label="速度"><option value="200">¼×</option><option value="100">½×</option><option value="50" selected>1×</option><option value="25">2×</option></select></div>
+<div class="grid" id="split"></div><div id="events" class="bar"></div>
+<small>轨迹图以北为上，圆圈标出当前落点。点击相邻缩略图或事件跳转，浏览器地址保留布局、实验臂和当前刻。较短的一局结束后停在终帧。</small>
+<details><summary>分组统计和复核提示</summary><p>未脱险按上限计时。无出口和平地单独统计。强制接管用于检查策略能力，需与自然触发结果分开。首帧差异大或实测状态不同的对照应复核后解释。</p><table id="table"></table></details>
+<details open><summary>代理训练曲线与候选权重</summary><div class="bar"><select id="training" aria-label="训练种子"></select><span id="trainInfo"></span></div>
+<canvas id="curve" width="1000" height="200"></canvas><nav id="weights"></nav><small>横轴为有效策略决策数，纵轴为代理验证成功率。实机指标见上方逐局对照。</small></details>
+</main>
+<script>
+const D=/*DATA*/;
+const $=id=>document.getElementById(id), list=Object.keys(D.groups), query=new URLSearchParams(location.hash.slice(1));
+const armNames={u2:'U2 原版',rule:'规则',ppo:'PPO',rule_forced:'规则 · 强制',ppo_forced:'PPO · 强制'};
+let t=0,limit=0,pair=[],timer=null,L=0;
+const sides=['left','right'];
+const options=(s,a,v,desc=k=>k)=>{s.replaceChildren(...a.map(x=>new Option(desc(x),x)));if(a.includes(v))s.value=v};
+function cases(){const filter=$('kind').value;
+const filtered=list.filter(k=>D.groups[k].some(([r])=>({all:true,failure:!r.stable&&r.kind!=='negative',ppo:r.arm==='ppo'&&!r.stable,trigger:r.arm==='ppo'&&r.trigger===null,review:r.review,negative:r.kind==='negative'})[filter]));
+options($('scene'),filtered,query.get('scene'));load()}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='播放'}
+function load(){stop();const g=D.groups[$('scene').value]||[],arms=g.map(([r])=>r.arm);
+for(const s of sides)options($(s),arms,query.get(s)||(s==='left'?(arms.includes('rule')?'rule':arms[0]):(arms.includes('ppo')?'ppo':arms.at(-1))),k=>armNames[k]||k);
+show()}
+function show(){stop();const g=D.groups[$('scene').value];$('split').replaceChildren();$('events').replaceChildren();pair=[];limit=0;
+if(!g){$('status').textContent='没有符合条件的场景';$('seek').max=0;$('tick').textContent='';return}
+pair=sides.map(k=>g.find(([r])=>r.arm===$(k).value));limit=Math.max(...pair.map(([r])=>r.ticks));$('seek').max=limit;
+const pts=pair.flatMap(([r,rows])=>rows);L=Math.max(4,...pts.map(q=>Math.max(Math.abs(q.x-pts[0].x),Math.abs(q.z-pts[0].z))))*1.14;
+$('status').textContent='种子 '+g[0][0].seed+'　'+(pair.some(([r])=>r.review)?'实测配对待核':'实测起点一致')+'　首帧差异 '+pair.map(([r])=>r.first_mae).join(' / ');
+let div=-1;
+for(let i=0;i<Math.min(...pair.map(([r])=>r.ticks));i++){let a=pair[0][1][i],b=pair[1][1][i];if(JSON.stringify([a.keys,a.camera,a.equip,a.place])!==JSON.stringify([b.keys,b.camera,b.equip,b.place])){div=i;break}}
+function event(k,label){const b=document.createElement('button');b.textContent=label+' · '+k;b.onclick=()=>{stop();draw(k)};$('events').appendChild(b)}
+if(div>=0)event(div,'首次分歧');
+pair.forEach(([r,rows],i)=>{const a=document.createElement('article');a.innerHTML='<header><b></b><span></span></header><div class="view"><img alt="当前视角"><div><canvas width="230" height="230"></canvas><div class="mini"></div></div></div><pre></pre><small></small>';
+a.querySelector('b').textContent=armNames[r.arm]||r.arm;
+a.querySelector('header span').textContent=r.cause+' · '+r.ticks+' 刻 · 最低生命 '+r.min_hp;
+a.querySelector('small').textContent='停滞 '+r.stalls+'　转角 '+r.turn+'°　无效移动 '+(100*r.invalid_ratio).toFixed(1)+'%　拦截 '+r.blocked;
+for(let n=0;n<3;n++){let z=document.createElement('img');z.alt='相邻帧';a.querySelector('.mini').append(z)}
+$('split').appendChild(a);for(const [k,label]of r.events)event(k,(i?'右 ':'左 ')+label)});
+draw(Number(query.get('t')||0))}
+function draw(u){if(!pair.length)return;t=Math.max(0,Math.min(limit,Math.round(u)||0));$('seek').value=t;$('tick').textContent=t+' / '+limit+' 刻';
+const url=new URLSearchParams({scene:$('scene').value,left:$('left').value,right:$('right').value,t});history.replaceState(null,'','#'+url);
+pair.forEach(([r,rows],i)=>{let k=Math.min(t,r.ticks),q=rows[k],n=q.nav||{},a=$('split').children[i],base=rows[0];
+const src=j=>r.path+'/'+(j>=r.ticks?r.ticks:Math.max(0,j-j%2))+'.jpg';a.querySelector('img').src=src(k);
+a.querySelectorAll('.mini img').forEach((img,j)=>{let kk=k+(j-1)*8;img.src=src(kk);img.onclick=()=>{stop();draw(kk)}});
+const pos=v=>[115+(v.x-base.x)*102/L,115+(v.z-base.z)*102/L];
+const c=a.querySelector('canvas').getContext('2d');c.fillStyle='#0b1419';c.fillRect(0,0,230,230);
+c.strokeStyle='#2a393c';c.lineWidth=1;for(let h=0;h<231;h+=23){c.beginPath();c.moveTo(h,0);c.lineTo(h,230);c.moveTo(0,h);c.lineTo(230,h);c.stroke()}
+c.fillStyle='#aec4ca';c.fillText('N ↑',10,16);
+for(const [end,color] of [[r.ticks,'#425254'],[k,i?'#86dfcb':'#ffc779']]){c.beginPath();c.moveTo(115,115);for(let h=0;h<=end;h++)c.lineTo(...pos(rows[h]));c.strokeStyle=color;c.lineWidth=2;c.stroke()}
+const [x,y]=pos(q);c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.strokeStyle='#fff';c.stroke();
+let angle=q.yaw*Math.PI/180;c.beginPath();c.moveTo(x,y);c.lineTo(x-13*Math.sin(angle),y+13*Math.cos(angle));c.stroke();
+a.querySelector('pre').textContent=['t '+k+'　位置 '+[q.x,q.y,q.z].map(x=>x.toFixed(1)).join(' / ')+'　朝向 '+q.yaw.toFixed(0)+'°','生命 '+q.life+'　氧气 '+q.air+'　'+(n.phase||'')+' '+(n.base_phase||'')+' '+(n.reason||''),'按键 '+(q.keys.join(' + ')||'—')+'　镜头 '+q.camera.map(x=>x.toFixed(1)).join(', '),n.decision?'提议 '+n.proposed+'　执行 '+n.executed:'',n.veto?'安全拦截':'',q.place&&q.place!=='none'?'放置 '+q.place:'',n.handoff||''].filter(Boolean).join('\n')})}
+function play(){if(timer){stop();return}if(!pair.length)return;if(t>=limit)draw(0);$('play').textContent='暂停';timer=setInterval(()=>{draw(t+1);if(t>=limit)stop()},+$('speed').value)}
+$('prev').onclick=()=>{stop();draw(t-1)};$('next').onclick=()=>{stop();draw(t+1)};$('seek').oninput=e=>draw(+e.target.value);
+$('play').onclick=play;$('speed').onchange=()=>{if(timer){stop();play()}};$('kind').onchange=cases;$('scene').onchange=()=>{query.set('t','0');load()};for(const side of sides)$(side).onchange=()=>{query.set('t',t);show()};
+const cols={task:'专项',group:'分组',kind:'类别',arm:'策略',n:'局',alive:'存活',stable:'稳定',min_hp:'最低生命',triggered:'触发',flagged:'待核',mean_cost:'均耗时',mean_stalls:'均停滞'};
+for(const row of [cols,...D.stats]){const tr=$('table').insertRow();for(const k in cols)tr.insertCell().textContent=row[k]}
+function curve(){let a=D.curves[$('training').value];if(!a)return;let c=$('curve').getContext('2d');c.fillStyle='#091315';c.fillRect(0,0,1000,200);
+c.font='14px sans-serif';for(let i=0;i<=4;i++){c.fillStyle='#8baba9';c.fillText(100-i*25+'%',6,19+i*43);c.fillRect(58,14+i*43,920,.3)}
+c.beginPath();for(let v of a)c.lineTo(58+920*v.decisions/a.at(-1).decisions,186-172*v.wins/v.validation);
+c.strokeStyle='#82debf';c.lineWidth=3;c.stroke();$('trainInfo').textContent=a.at(-1).decisions+' 次决策 · 最高验证率 '+(100*Math.max(...a.map(q=>q.wins/q.validation))).toFixed(1)+'%'}
+options($('training'),Object.keys(D.curves));$('training').onchange=curve;curve();
+for(const f of D.weights){let a=document.createElement('a');a.href=f;a.download='';a.textContent=f.split('/').slice(-3,-1).join('/')+' ↓';$('weights').append(a)}
+cases();
+</script></html>

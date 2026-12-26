@@ -1,0 +1,172 @@
+"""Optional terrestrial escape. Standard RGB, location, inventory and issued actions only."""
+from collections import deque
+from math import hypot
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from mc_rl.day_safety import GroundView
+from mc_rl.features import snapshot
+
+
+def angle(goal, actual):
+    return (goal - actual + 180) % 360 - 180
+
+
+def opening(rgb):
+    # Elevation of the skyline through the middle of a level 130 degree view.
+    r,g,b = rgb[144:267,237:275].astype(np.int16).transpose(2,0,1)
+    sky = ((b > r+24) & (b > g+12) & (g > 133)) | ((r > 206) & (g > 214) & (b > 226))
+    rows = np.flatnonzero(sky.mean(1) > .55)
+    if not len(rows):
+        return .18
+    return float(np.clip((rows[-1]+144-184)/70,0,1))
+
+
+class EscapeWalk:
+    """Use auto in deployment. Forced mode is for a separate ability diagnostic."""
+    def __init__(self, base, model=None, *, forced=False, duration=9):
+        self.base = base
+        self.model = torch.jit.load(str(Path(model)),map_location='cpu').eval() if model else None
+        self.forced = forced
+        self.duration = duration
+        self.reset()
+
+    def reset(self):
+        self.t = self.stalls = self.age = self.active_ticks = self.remaining = 0
+        self.trigger = self.release = self.origin = self.prev = self.last = None
+        self.trace = {}
+        self.moves = deque(maxlen=8)
+        self.attempts = deque(maxlen=26)
+        self.feats = np.zeros((4,7),np.float32)
+        self.visited = []
+        self.scan = deque()
+        self.active = self.walking = False
+        self.picked = None
+        self.veto = np.zeros(4,bool)
+        self.start = None
+        self.low = 0
+        self.reason = ''
+        self.forward_count = 0
+
+    def _before(self,s):
+        if self.prev is not None and self.walking:
+            self.moves.append(hypot(s['x']-self.prev['x'],s['z']-self.prev['z']))
+            self.attempts.append((s['x'],s['z']))
+        else:
+            self.moves.clear()
+        if self.start is None:
+            self.start = s
+        stalled = len(self.moves)==8 and sum(self.moves)<.25
+        local = (len(self.attempts)==26 and
+                 max(hypot(s['x']-x,s['z']-z) for x,z in self.attempts)<2.1)
+        safe = s['air']==300 and s['life']>=self.start['life']
+        allowed = getattr(self.base,'stage','start') in ('start','explore','search','wood','idle')
+        if self.trigger is None and safe and (self.forced or (allowed and (stalled or local))):
+            self.trigger = self.t
+            self.reason = 'forced' if self.forced else ('stalled' if stalled else 'loop')
+            self.origin = s
+            self.active = True
+            self.scan.extend(range(4))
+            self.low = s['y']
+        if self.active:
+            self.low = min(self.low,s['y'])
+            if not safe:
+                self.stop('water_or_damage')
+            elif self.active_ticks>=156:
+                self.stop('budget')
+            elif self.forward_count>=4 or (self.forward_count>=2 and s['y']>=self.low+1.85
+                                            and abs(s['y']-round(s['y']))<.02):
+                self.stop('motion_recovered')
+
+    def stop(self,why):
+        self.active = False
+        self.release = self.t
+        self.trace['handoff'] = why
+
+    def choose(self,s):
+        for i,(dx,dz) in enumerate(((0,1),(-1,0),(0,-1),(1,0))):
+            self.feats[i,5] = float(any(hypot(s['x']+dx*1.4-x,s['z']+dz*1.4-z)<.87
+                                       for x,z in self.visited))
+        if self.model is not None:
+            with torch.no_grad():
+                logits = self.model(torch.from_numpy(self.feats.copy())[None])[0][0].numpy()
+        else:
+            f = self.feats
+            logits = f[:,0]*.9 - f[:,2]*1.5 + .35*f[:,3] - .45*f[:,5]
+        raw = int(logits.argmax())
+        allowed = np.where(self.veto,-np.inf,logits)
+        selected = int(allowed.argmax()) if not self.veto.all() else None
+        self.trace.update(decision=True, proposed=raw, executed=selected, veto=selected!=raw,
+                          features=self.feats.tolist(), logits=logits.tolist())
+        return selected
+
+    def _special(self,s,obs,view):
+        a = view.action_space.no_op()
+        self.active_ticks += 1
+        rgb = obs['pov']
+        if self.remaining==0 and self.last is not None:
+            prev = self.last
+            d = hypot(s['x']-prev['x'],s['z']-prev['z'])
+            self.feats[:,1] *= .75
+            self.feats[:,2] *= .74
+            self.feats[self.picked,2] = float(d<.65)
+            self.feats[:,3] = np.arange(4)==self.picked
+            self.feats[:,4] = np.arange(4)==(self.picked+2)%4
+            self.feats[:,6] = float(s['y']-prev['y']>.6)
+            self.forward_count = self.forward_count+1 if d>1.25 else 0
+            self.visited.append((prev['x'],prev['z']))
+            self.last = None
+            if d<.65:
+                self.stalls += 1
+                self.scan.extend((self.picked+j)%4 for j in range(4))
+        if self.scan:
+            k = self.scan[0]
+            if abs(angle(90*k,s['yaw']))<1.5 and abs(s['pitch'])<1.5:
+                self.feats[k,0:2] = opening(rgb),1.
+                terrain = GroundView(rgb)
+                self.veto[k] = terrain.water_path() or terrain.lava()
+                self.scan.popleft()
+            if self.scan:
+                a['camera'] = [-s['pitch'],angle(self.scan[0]*90,s['yaw'])]
+                self.trace.update(phase='inspect', toward=self.scan[0])
+                return a
+        if not self.remaining:
+            self.picked = self.choose(s)
+            if self.picked is None:
+                self.stop('all_unsafe')
+                return a
+            self.last = s
+            self.remaining = self.duration
+        turn = angle(self.picked*90,s['yaw'])
+        self.trace.update(phase='walk', toward=self.picked)
+        if abs(turn)>1. or abs(s['pitch'])>1.:
+            a['camera'] = [-s['pitch'],turn]
+            return a
+        terrain = GroundView(rgb)
+        if terrain.lava() or terrain.water_path():
+            self.trace.update(veto=True, executed=None)
+            self.veto[self.picked] = True
+            self.remaining = 0
+            self.last = None
+            return a
+        a['forward'] = a['jump'] = 1
+        self.remaining -= 1
+        return a
+
+    def __call__(self,obs,view):
+        s = snapshot(obs)
+        self.trace = dict(phase='base',decision=False,veto=False)
+        self._before(s)
+        if self.active:
+            a = self._special(s,obs,view)
+        else:
+            a = self.base(obs,view)
+            self.trace.update(base_phase=getattr(self.base,'phase',''),stage=getattr(self.base,'stage',''))
+        self.trace.update(trigger=self.trigger,release=self.release,reason=self.reason,
+                          active=self.active,active_ticks=self.active_ticks)
+        self.prev = s
+        self.walking = any(a.get(k) for k in ('forward','back','left','right'))
+        self.t += 1
+        return a
