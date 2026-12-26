@@ -3,7 +3,7 @@ import cv2
 import numpy as np
 
 
-def _candidate(rgb):
+def _candidate(rgb, *, inspect_scale=None):
     # rank neutral, textured surfaces by the density of enclosed dark flecks
     red,g,blue=cv2.split(rgb)
     neutral=(cv2.max(cv2.max(red,g),blue)-cv2.min(cv2.min(red,g),blue)<=4)
@@ -32,6 +32,8 @@ def _candidate(rgb):
         hits=cv2.boxFilter(count,-1,(side,side),normalize=False,borderType=cv2.BORDER_CONSTANT)
         score=np.minimum(hits,8)*np.minimum(density,.20)
         _,v,_,(u,t)=cv2.minMaxLoc(score)
+        if inspect_scale is not None:
+            inspect_scale(side, score)
         if v>best[0]:best=(round(v,4),u,t,side)
     return best
 
