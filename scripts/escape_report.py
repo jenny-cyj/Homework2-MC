@@ -62,6 +62,7 @@ def collect(root,runs):
         for file in sorted((run/'episodes').glob('*/*/result.json')):
             r=json.loads(file.read_text())
             key='/'.join([run.name,r['group'],r['lane'],str(r['variant'])])
+            r['batch']=run.name
             r['case']=key
             r['path']=os.path.relpath(file.parent,root)
             r['cause']=failure(r)
@@ -104,9 +105,9 @@ def package(root,runs,train):
                 diff_success=int(b['stable'] is not None)-int(a['stable'] is not None),
                 **{'diff_'+k:b[k]-a[k] for k in ('cost','stalls','invalid_ratio','min_hp','turn','reverse','blocked')}))
     stats=[]
-    for task,g,kind,arm in sorted({(r['task'],r['group'],r['kind'],r['arm']) for r in rows}):
-        v=[r for r in rows if (r['task'],r['group'],r['kind'],r['arm'])==(task,g,kind,arm)]
-        stats.append(dict(task=task,group=g,kind=kind,arm=arm,n=len(v),alive=sum(r['alive'] for r in v),
+    for batch,task,g,kind,arm in sorted({(r['batch'],r['task'],r['group'],r['kind'],r['arm']) for r in rows}):
+        v=[r for r in rows if (r['batch'],r['task'],r['group'],r['kind'],r['arm'])==(batch,task,g,kind,arm)]
+        stats.append(dict(batch=batch,task=task,group=g,kind=kind,arm=arm,n=len(v),alive=sum(r['alive'] for r in v),
             stable=sum(r['stable']!=None for r in v),min_hp=min(r['min_hp']for r in v),
             triggered=sum(r['trigger']!=None for r in v),flagged=sum(r['review']for r in v),
             **{'mean_'+k:round(mean(r[k]for r in v),4)for k in ('cost','stalls','turn','invalid_ratio','reverse','blocked','takeover_ticks')}))

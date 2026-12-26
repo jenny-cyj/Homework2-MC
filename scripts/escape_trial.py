@@ -68,7 +68,7 @@ def make_agent(base,job):
     if job['task']=='E1':
         from mc_rl.escape_walk import EscapeWalk
         return EscapeWalk(base,job.get('model'),forced=job['arm'].endswith('_forced'),
-                          duration=job.get('duration',9))
+                          duration=job.get('duration',9), revision=job.get('revision',3))
     from mc_rl.escape_special import Special
     return Special(base,job['task'],job.get('model'),forced=job['arm'].endswith('_forced'))
 
@@ -84,7 +84,9 @@ def run(world,base,dest,job,version):
         if done:
             raise RuntimeError('mission ended at reset')
     extra=0
-    while np.abs(np.diff(obs['pov'][308:470].astype(float),axis=1)).mean()<.19 and extra<64:
+    while np.abs(np.diff(obs['pov'][308:470].astype(float),axis=1)).mean()<.19 and extra<144:
+        if extra%12==0:
+            time.sleep(.28)
         obs,_,done,_=world.step(world.action_space.no_op())
         if done:
             raise RuntimeError('mission ended while awaiting a rendered frame')
@@ -157,7 +159,7 @@ def run(world,base,dest,job,version):
     trigger=getattr(actor,'trigger',None)
     outcome='death' if hp<=0 else ('stable' if success else ('ended' if done else 'timeout'))
     result={k:job[k] for k in ('task','lane','group','variant','seed','kind','arm','limit')}
-    result.update(extra_warm=extra,outcome=outcome,start=start,end=q,first_texture=ground,version=version,
+    result.update(revision=job.get("revision"), repeated_block=sum(r["nav"].get("repeated_block",False) for r in rows),extra_warm=extra,outcome=outcome,start=start,end=q,first_texture=ground,version=version,
                   model_sha256=hashlib.sha256(Path(job['model']).read_bytes()).hexdigest() if job.get('model') else None,
                   ticks=ticks,cost=ticks if success else job['limit'],alive=hp>0,min_hp=hp,min_air=air,
                   stalls=audit.summary()['stuck_events'],motion=move,ineffective=bad,invalid_ratio=bad/max(move,1),

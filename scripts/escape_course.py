@@ -138,6 +138,7 @@ if __name__=='__main__':
     p.add_argument('--id',type=int,default=1)
     p.add_argument('--idle',type=int,default=45)
     p.add_argument('--model',type=Path)
+    p.add_argument('--revision',type=int,choices=(2,3,4),default=3)
     p.add_argument('--prefix',default='01')
     p.add_argument('--group',default='dev')
     p.add_argument('--lanes',nargs='+',choices=LANES,default=LANES)
@@ -147,4 +148,4 @@ if __name__=='__main__':
     if a.mode=='worker':
         worker(a.out,a.id,a.idle)
     else:
-        enqueue(a.out,task_list(a.group,a.arms,a.lanes,a.variants),a.model,a.prefix)
+        enqueue(a.out,(dict(j,revision=a.revision) for j in task_list(a.group,a.arms,a.lanes,a.variants)),a.model,a.prefix)

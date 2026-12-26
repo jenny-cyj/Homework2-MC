@@ -23,7 +23,7 @@ details{margin-top:12px;overflow:auto}td,th{text-align:left;padding:6px 12px;bor
 <main>
 <small>ROUTE 4　 /　 B 组实验室　 /　 真实 Minecraft 回放</small>
 <h1>脱困策略同步对照</h1>
-<nav><a href="summary.csv">分组成绩</a> · <a href="pairs.csv">配对差值</a> · <a href="episodes.csv">逐局指标</a><span class="note">按执行前观测对齐，图像间隔 2 刻，终帧单独保存</span></nav>
+<nav><a href="../terrain.html">C 地形对照</a> · <a href="summary.csv">分组成绩</a> · <a href="pairs.csv">配对差值</a> · <a href="episodes.csv">逐局指标</a><span class="note">按执行前观测对齐，图像间隔 2 刻，终帧单独保存</span></nav>
 <div class="bar"><select id="kind" aria-label="筛选"><option value="all">全部场景</option><option value="failure">含失败</option><option value="ppo">PPO 未通过</option><option value="trigger">未接管</option><option value="review">配对待核</option><option value="negative">负例</option></select>
 <select id="scene" aria-label="布局"></select><select id="left" aria-label="左臂"></select>对比<select id="right" aria-label="右臂"></select></div>
 <div id="status"></div>
@@ -82,7 +82,7 @@ a.querySelector('pre').textContent=['t '+k+'　位置 '+[q.x,q.y,q.z].map(x=>x.t
 function play(){if(timer){stop();return}if(!pair.length)return;if(t>=limit)draw(0);$('play').textContent='暂停';timer=setInterval(()=>{draw(t+1);if(t>=limit)stop()},+$('speed').value)}
 $('prev').onclick=()=>{stop();draw(t-1)};$('next').onclick=()=>{stop();draw(t+1)};$('seek').oninput=e=>draw(+e.target.value);
 $('play').onclick=play;$('speed').onchange=()=>{if(timer){stop();play()}};$('kind').onchange=cases;$('scene').onchange=()=>{query.set('t','0');load()};for(const side of sides)$(side).onchange=()=>{query.set('t',t);show()};
-const cols={task:'专项',group:'分组',kind:'类别',arm:'策略',n:'局',alive:'存活',stable:'稳定',min_hp:'最低生命',triggered:'触发',flagged:'待核',mean_cost:'均耗时',mean_stalls:'均停滞'};
+const cols={batch:'批次',task:'专项',group:'分组',kind:'类别',arm:'策略',n:'局',alive:'存活',stable:'稳定',min_hp:'最低生命',triggered:'触发',flagged:'待核',mean_cost:'均耗时',mean_stalls:'均停滞'};
 for(const row of [cols,...D.stats]){const tr=$('table').insertRow();for(const k in cols)tr.insertCell().textContent=row[k]}
 function curve(){let a=D.curves[$('training').value];if(!a)return;let c=$('curve').getContext('2d');c.fillStyle='#091315';c.fillRect(0,0,1000,200);
 c.font='14px sans-serif';for(let i=0;i<=4;i++){c.fillStyle='#8baba9';c.fillText(100-i*25+'%',6,19+i*43);c.fillRect(58,14+i*43,920,.3)}

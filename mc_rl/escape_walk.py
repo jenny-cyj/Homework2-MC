@@ -16,21 +16,39 @@ def angle(goal, actual):
 
 def opening(rgb):
     # Elevation of the skyline through the middle of a level 130 degree view.
-    r,g,b = rgb[144:267,237:275].astype(np.int16).transpose(2,0,1)
+    return sky_score(rgb[144:267,237:275])
+
+
+def sky_score(patch):
+    r,g,b = patch.astype(np.int16).transpose(2,0,1)
     sky = ((b > r+24) & (b > g+12) & (g > 133)) | ((r > 206) & (g > 214) & (b > 226))
     rows = np.flatnonzero(sky.mean(1) > .55)
     if not len(rows):
         return .18
-    return float(np.clip((rows[-1]+144-184)/70,0,1))
+    horizon = rows[-1]+144
+    return float(np.clip((horizon-184)/70,0,1))
+
+
+def passage(rgb):
+    """A lit, horizontal lip under an elevated skyline is a plausible step."""
+    sky = opening(rgb)
+    if not .43 < sky < .94:
+        return sky
+    offset = 72-70*sky
+    a,b = int(256+1.64*offset),int(256+2.38*offset)
+    profile = rgb[:,240:272].mean((1,2))
+    ledge = profile[a:b].mean()-max(profile[a-12:a-3].mean(),profile[b+3:b+13].mean())
+    return 1. if ledge>16 else sky
 
 
 class EscapeWalk:
     """Use auto in deployment. Forced mode is for a separate ability diagnostic."""
-    def __init__(self, base, model=None, *, forced=False, duration=9):
+    def __init__(self, base, model=None, *, forced=False, duration=9, revision=3):
         self.base = base
         self.model = torch.jit.load(str(Path(model)),map_location='cpu').eval() if model else None
         self.forced = forced
         self.duration = duration
+        self.revision = revision
         self.reset()
 
     def reset(self):
@@ -47,10 +65,12 @@ class EscapeWalk:
         self.veto = np.zeros(4,bool)
         self.start = None
         self.low = 0
+        self.surround = deque(maxlen=64)
+        self.last_work = -60
         self.reason = ''
         self.forward_count = 0
 
-    def _before(self,s):
+    def _before(self,s,rgb):
         if self.prev is not None and self.walking:
             self.moves.append(hypot(s['x']-self.prev['x'],s['z']-self.prev['z']))
             self.attempts.append((s['x'],s['z']))
@@ -63,9 +83,21 @@ class EscapeWalk:
                  max(hypot(s['x']-x,s['z']-z) for x,z in self.attempts)<2.1)
         safe = s['air']==300 and s['life']>=self.start['life']
         allowed = getattr(self.base,'stage','start') in ('start','explore','search','wood','idle')
-        if self.trigger is None and safe and (self.forced or (allowed and (stalled or local))):
+        confined = False
+        if self.trigger is None and self.t%4==0 and abs(s['pitch'])<2:
+            # Each sample covers three bearings using the 130 degree sensor.
+            for shift in (-136,0,136):
+                value = sky_score(rgb[144:267,237+shift:275+shift])
+                self.surround.append((self.t,s['x'],s['z'],s['yaw']+shift*.36,value))
+            recent=[(y,v) for t,x,z,y,v in self.surround
+                    if self.t-t<=40 and hypot(x-s['x'],z-s['z'])<1.75]
+            walled=[y for y,v in recent if v<.936]
+            confined=(self.t>=32 and self.t-self.last_work>32 and len(walled)>=12 and
+                      len(walled)>.78*len(recent) and
+                      any(abs(angle(a,b))>129 for a in walled for b in walled))
+        if self.trigger is None and safe and (self.forced or (allowed and (stalled or local or confined))):
             self.trigger = self.t
-            self.reason = 'forced' if self.forced else ('stalled' if stalled else 'loop')
+            self.reason = 'forced' if self.forced else ('stalled' if stalled else ('loop' if local else 'enclosed_scan'))
             self.origin = s
             self.active = True
             self.scan.extend(range(4))
@@ -96,10 +128,13 @@ class EscapeWalk:
             f = self.feats
             logits = f[:,0]*.9 - f[:,2]*1.5 + .35*f[:,3] - .45*f[:,5]
         raw = int(logits.argmax())
-        allowed = np.where(self.veto,-np.inf,logits)
+        mask = self.veto | ((self.feats[:,2]>.71) & (self.revision>=3))
+        if mask.all():
+            mask = self.veto
+        allowed = np.where(mask,-np.inf,logits)
         selected = int(allowed.argmax()) if not self.veto.all() else None
-        self.trace.update(decision=True, proposed=raw, executed=selected, veto=selected!=raw,
-                          features=self.feats.tolist(), logits=logits.tolist())
+        self.trace.update(repeated_block=bool(mask[raw] and not self.veto[raw]),decision=True, proposed=raw, executed=selected, veto=selected!=raw,
+                          mask=mask.tolist(), features=self.feats.tolist(), logits=logits.tolist())
         return selected
 
     def _special(self,s,obs,view):
@@ -124,7 +159,7 @@ class EscapeWalk:
         if self.scan:
             k = self.scan[0]
             if abs(angle(90*k,s['yaw']))<1.5 and abs(s['pitch'])<1.5:
-                self.feats[k,0:2] = opening(rgb),1.
+                self.feats[k,0:2] = (passage(rgb) if self.revision>=4 else opening(rgb)),1.
                 terrain = GroundView(rgb)
                 self.veto[k] = terrain.water_path() or terrain.lava()
                 self.scan.popleft()
@@ -158,7 +193,7 @@ class EscapeWalk:
     def __call__(self,obs,view):
         s = snapshot(obs)
         self.trace = dict(phase='base',decision=False,veto=False)
-        self._before(s)
+        self._before(s,obs['pov'])
         if self.active:
             a = self._special(s,obs,view)
         else:
@@ -166,6 +201,8 @@ class EscapeWalk:
             self.trace.update(base_phase=getattr(self.base,'phase',''),stage=getattr(self.base,'stage',''))
         self.trace.update(trigger=self.trigger,release=self.release,reason=self.reason,
                           active=self.active,active_ticks=self.active_ticks)
+        if a.get('attack') or a.get('use'):
+            self.last_work = self.t
         self.prev = s
         self.walking = any(a.get(k) for k in ('forward','back','left','right'))
         self.t += 1
