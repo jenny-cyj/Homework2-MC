@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="zh-Hans"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Route4 · 场景复核</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101a22;color:#e7f2f6;font:15px/1.55 system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:28px 20px}header{font:600 12px monospace;color:#68dfc2;letter-spacing:.2em}
+h1{font-size:25px;line-height:1.3;margin:10px 0}p{color:#b2c8d4;margin:6px 0 18px}section{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(255px,1fr);gap:16px}
+article,aside{background:#192932;border:1px solid #344651;border-radius:13px;padding:15px}
+figure{margin:0;position:relative;aspect-ratio:1;background:#0b1015}canvas,img{width:100%;display:block}#marks{position:absolute;inset:0}
+input{accent-color:#68dfc2}#seek{margin:18px 0;width:100%}nav{display:flex;flex-wrap:wrap;align-items:center;gap:7px}button,select{font:inherit;border:1px solid #41616c;background:#203d4a;color:inherit;border-radius:6px;padding:5px 11px;cursor:pointer}
+button:hover,button.on{color:#0e2328;background:#68dfc2}b{font:600 16px/1.5 monospace;color:#ffd378}
+#info{white-space:pre-wrap;overflow-wrap:anywhere;max-height:270px;overflow:auto;font:13px/1.5 monospace;color:#bdd2db}#map{background:#10212a;border-radius:8px;margin:12px 0}
+#grid{margin:12px 0;display:grid;gap:5px;grid-template-columns:repeat(6,1fr);max-height:284px;overflow:auto}#grid button{padding:4px;font-size:12px}
+#pos{margin:10px 0}label{font-size:14px}@media(max-width:720px){main{padding:18px 10px}section{grid-template-columns:1fr}article,aside{padding:10px}h1{font-size:20px}}
+</style><main><header>ROUTE 04　 /　 FIELD REVIEW</header><h1></h1><p id="note"></p><section>
+<article><figure><img id="frame" alt="场景原始画面"><canvas id="marks" width="512" height="512"></canvas></figure>
+<input type="range" id="seek" min="0" value="0" aria-label="定位画面">
+<nav><button id="prev">←</button><button id="play">播放</button><button id="next">→</button>
+<select id="speed" aria-label="播放速度"><option value="1000">1 帧/秒</option><option value="200">5 帧/秒</option><option value="100">10 帧/秒</option></select>
+<label id="overlay"><input type="checkbox" id="show">检测叠层</label></nav></article>
+<aside><b id="number"></b><div id="pos"></div><div id="grid"></div><canvas id="map" width="330" height="220"></canvas><pre id="info"></pre></aside>
+</section></main><script>
+const [title,rows,note]=__RECORDS__,get=id=>document.getElementById(id),range=get('seek'),live=rows[0].t!=null;
+document.querySelector('h1').textContent=title;get('note').textContent=note;range.max=rows.length-1;
+let i=0,timer;get('map').hidden=!live;get('map').style.display=live?'block':'none';get('overlay').hidden=live;
+if(live)get('speed').value='100';else rows.forEach((r,j)=>{let b=document.createElement('button');b.textContent=j+1;b.onclick=()=>go(j);get('grid').append(b)});
+const x=rows.map(r=>r.x),z=rows.map(r=>r.z);
+function route(){let c=get('map').getContext('2d'),a=Math.min(...x),b=Math.min(...z),w=Math.max(...x)-a,h=Math.max(...z)-b,k=Math.min(294/(w||1),180/(h||1));
+const pt=j=>[165+(x[j]-a-w/2)*k,110+(z[j]-b-h/2)*k];c.clearRect(0,0,330,220);
+for(let j=1;j<rows.length;j++){c.beginPath();c.moveTo(...pt(j-1));c.lineTo(...pt(j));c.strokeStyle=j>i?'#3f5560':rows[j].stuck?'#ff7955':'#68dfc2';c.lineWidth=3;c.stroke()}
+c.fillStyle='#ffd378';c.beginPath();c.arc(...pt(i),5,0,Math.PI*2);c.fill()}
+function go(j){i=(j+rows.length)%rows.length;let r=rows[i],p=r.pose||r;range.value=i;get('frame').src=r.frame;
+get('number').textContent=(i+1)+' / '+rows.length+'  ·  '+(live?'t='+r.t:r.frame);
+get('pos').textContent=[p.x,p.y,p.z].map(v=>v.toFixed(2)).join('  /  ')+'　偏航 '+p.yaw.toFixed(1)+'°　俯仰 '+p.pitch.toFixed(1)+'°';
+let c=get('marks').getContext('2d');c.clearRect(0,0,512,512);
+if(live){route();get('info').textContent=JSON.stringify(r,null,2);return}
+Array.from(get('grid').children).forEach((el,k)=>el.classList.toggle('on',i===k));
+get('info').textContent=get('show').checked?JSON.stringify(r,null,2):'检测结果已隐藏。用左右方向键浏览。';
+if(!get('show').checked)return;
+function box(b,color){if(!b)return;c.strokeStyle=color;c.lineWidth=2;c.strokeRect(b[0],b[1],b[2]-b[0],b[3]-b[1])}
+if(r.u2_xywh_normalized){let [x,y,w,h]=r.u2_xywh_normalized.map(v=>v*512);box([x-w/2,y-h/2,x+w/2,y+h/2],'#4effe6')}
+let d=r.payload;if(!d)return;box(r.source==='raw'?d[0][1]:d.box,'#ffd158');
+if(d.point){c.strokeStyle='#ffd158';c.lineWidth=2;c.beginPath();c.arc(...d.point,9,0,2*Math.PI);c.stroke()}}
+function stop(){clearInterval(timer);timer=null;get('play').textContent='播放'}
+get('play').onclick=()=>{if(timer)return stop();if(i===rows.length-1)go(0);get('play').textContent='暂停';timer=setInterval(()=>{go(i+1);if(i===rows.length-1)stop()},+get('speed').value)};
+get('speed').onchange=()=>{if(timer){stop();get('play').click()}};
+get('show').onchange=()=>go(i);range.oninput=()=>go(+range.value);get('next').onclick=()=>go(i+1);get('prev').onclick=()=>go(i-1);
+document.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();go(i+(e.key==='ArrowLeft'?-1:1))}};go(0);
+</script></html>

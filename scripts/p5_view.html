@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>林间与矿壁 · Route 04 / P5</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f1;color:#163b36;font:14px/1.55 system-ui,"Microsoft Yahei",sans-serif;font-variant-numeric:tabular-nums}header{background:#103630;color:#fff}header>div,main{max-width:1410px;padding:18px 3vw;margin:auto}header>div,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}b,h1,h2,p{margin:0}h1{font-size:24px;letter-spacing:.04em}header small,.tag{font:600 11px/2 monospace;letter-spacing:.15em;color:#92dcc2}h2{font-size:16px}a{color:inherit}header a{text-decoration:none;border:1px solid #458275;border-radius:8px;padding:7px 12px}main{display:grid;gap:14px}nav{justify-content:flex-start}button,select{color:inherit;background:white;border:1px solid #cad8d2;padding:8px 11px;border-radius:8px;cursor:pointer;font:inherit}button:hover,select:hover,tr[data-name]:hover{background:#e2f1ea}button.primary{background:#12624f;color:white;border:none;min-width:80px}small,.muted{color:#648179;font-size:12px}.board,.bottom{display:grid;grid-template-columns:1fr 1fr .8fr;gap:14px}.card{padding:13px;background:white;border-radius:13px;box-shadow:0 2px 7px #17393109;border:1px solid #dce6de;min-width:0}.feed{position:relative;margin:10px auto 8px;background:#122820;aspect-ratio:1;max-width:455px;overflow:hidden;border-radius:7px}.feed img,.feed canvas{position:absolute;width:100%;height:100%;inset:0}.pill{border-radius:5px;background:#edf5ed;color:#18705e;padding:3px 7px;font-weight:600}.fail{color:#9e4927;background:#fcf0e5}.feed span{position:absolute;left:10px;top:10px;color:white;background:#142825cc;padding:4px 9px;border-radius:5px;font-size:12px}.data{font:12px/1.65 ui-monospace,Consolas,monospace;margin-top:6px}.keys{font-weight:650}.event{background:#eef4ef;padding:5px 8px;margin:3px 0;border-radius:5px;cursor:pointer;font-size:12px;border-left:3px solid var(--c)}.side{display:flex;flex-direction:column;gap:8px}.side canvas{width:100%;max-height:310px;background:#f3f7f4;border-radius:7px}.list{overflow:auto;max-height:164px}.timeline{display:grid;gap:5px}input{accent-color:#18705e}input[type=range]{width:100%;cursor:pointer;margin:0}.track{height:8px;display:flex;border-radius:3px;overflow:hidden;background:#e9efeb}.track i{cursor:pointer}.tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.table{overflow:auto}table{width:100%;text-align:right;border-collapse:collapse;white-space:nowrap}td,th{padding:9px;border-bottom:1px solid #e6ede7}th{font-size:12px;color:#5e7971}th:first-child,td:first-child{text-align:left}tr[data-name]{cursor:pointer}.picked{background:#edf6ed}.bottom{grid-template-columns:1.45fr 1fr}.curve{width:100%;height:178px}summary{cursor:pointer;font-weight:bold;margin-bottom:4px}.code{overflow-wrap:anywhere}#scene{font-weight:650}.hint{color:#5c756c;font-size:13px;margin:7px 0}#link{margin-left:auto}#clock{font:600 17px monospace}
+@media(max-width:1000px){.board{grid-template-columns:1fr 1fr}.side{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}.side canvas{grid-row:2/4}.list{max-height:220px}.bottom{grid-template-columns:1fr}}
+@media(max-width:620px){.board{gap:5px}.card{padding:7px}.side{grid-template-columns:1fr}.side canvas{max-height:245px;grid-row:auto}header>div,main{padding:12px 8px}.data,.feed span{font-size:10px}.feed span{top:3px;left:3px;padding:2px}button,select{font-size:12px;padding:7px;max-width:100%}.row{gap:4px}h1{font-size:20px}h2{font-size:14px}}
+</style>
+<header><div><div><small>ROUTE 04　 /　 EXPERIMENT 05</small><h1>林间与矿壁　<span style="font-weight:400">自然视觉导航</span></h1></div><a href="P5.torchscript" download>↓　下载 P5 权重</a></div></header>
+<main>
+<nav><select id="group" aria-label="实验"></select><select id="filter" aria-label="筛选"><option value="">全部场景</option><option value="wood">木头</option><option value="coal">煤矿</option><option value="natural">天然地形</option><option value="controlled">受控场地</option><option value="lost">右侧未入包</option></select><select id="scene" aria-label="场景"></select><span id="info" class="muted"></span><button id="link">复制当前刻链接</button></nav>
+<div class="board"><div id="left" class="card"></div><div id="right" class="card"></div>
+<div class="card side"><h2>行走轨迹 · X / Z</h2><canvas id="map" width="660" height="530"></canvas>
+<div><div class="row"><b>关键事件</b><small>点击定位</small></div><div id="events" class="list"></div></div>
+<small>上北下南 · 圆圈为起点，箭头为当前朝向。虚线表示后续路线，红点为停滞。</small></div></div>
+<div class="card timeline"><div class="row"><div class="tools"><button class="primary" id="play">▶ 播放</button><button id="back">−4</button><button id="next">+4</button><select id="speed" aria-label="速度"><option value="5">0.25×</option><option value="10">0.5×</option><option value="20" selected>1×</option><option value="40">2×</option></select></div><span id="clock"></span><label><input type="checkbox" id="overlay" checked> 决策框</label><small>实线为当前决策，虚线沿用上次框 · 每 2 刻一帧</small></div>
+<input type="range" min="0" value="0" id="bar" aria-label="游戏刻"><div class="track" id="t0"></div><div class="track" id="t1"></div>
+<small>上排左侧，下排右侧　<span style="color:#15765c">● 接近 / 重锁</span>　<span style="color:#6176bc">● 采集</span>　<span style="color:#c48b28">● 拾取</span>　<span style="color:#c84e39">● 避险 / 停滞</span>　● 其他</small></div>
+<div class="card"><div class="row"><h2>配对成绩</h2><a id="export" class="muted" href="metrics.json" download>导出各组指标</a></div><p id="note" class="hint"></p><div class="table"><table id="summary"></table></div>
+<p class="hint">入包按背包首次增长计。失败按 240 刻计入均值。连续走 8 刻不足 0.25 格计一次停滞，空走为移动不足 0.04 格的按键刻。转角为水平转动的绝对值之和，转向变化为相邻刻水平命令之差绝对值的累计均值。</p></div>
+<div class="bottom"><div class="card"><h2>场景索引</h2><div class="table"><table id="cases"></table></div></div><div class="card"><div class="row"><h2>代理环境训练</h2><select id="curve" aria-label="训练批次"></select></div><canvas id="plot" class="curve" width="800" height="330"></canvas><p id="caption" class="hint"></p><details><summary>当前策略输入与动作</summary><div id="raw" class="data code"></div></details></div></div>
+</main>
+<script>
+const $=x=>document.getElementById(x), colors=['#1977ad','#df7531'],query=new URLSearchParams(location.search)
+const titles={test:'首批留出',brake:'开发 · 采集回归',cliff:'天然矿壁压力测试',confirm:'新图确认',extra:'树冠补充新图',canopy:'开发 · 树冠回测',vine:'开发 · 藤蔓拾取',pickup:'开发 · 拾取回测',walk:'开发 · 雪线取木',peek:'开发 · 地面复核',retrieve:'开发 · 侧向取物',finish:'开发 · 最后复测',low:'开发 · 树底采集',under:'开发 · 树底接近',repair:'开发 · 短树干',repeat:'开发 · 重复对照',stress:'安全压力测试',refine:'开发 · 难例复测',tune:'开发 · 两轮 PPO',fix:'开发 · 控制器修正',pilot:'开发 · SAM2 开关',legacy:'开发 · U2 与初版 P3'}
+const labels={old:'调整前 P5',u2:'原版 U2',p3:'P3 适配',rule:'同框架规则',v1:'PPO ① + SAM2',v1rgb:'PPO ①',v2rgb:'P5 · PPO ①',v3rgb:'PPO ②'}
+const names={falls:'瀑布上方',scree:'砂砾岩壁',hill:'高地树冠',snow:'雪地台阶',fir:'冷杉下坡',grove:'双树',step:'台阶矿墙',ore:'斜视矿墙',wall:'矿壁',ridge:'陡坡白桦',leaf:'低树冠',coast:'海岸针叶林',turn:'背向独木',birch:'河畔桦林',near:'近身白桦',oak:'林下橡树',alpine:'高山雪线',vein:'原生煤层',granite:'侧方矿脉',seam:'近壁矿脉',valley:'桦林谷地',vines:'藤蔓遮挡',glade:'树林空地',plain:'草原远树',jungle:'高树冠藤蔓',meadow:'羊群与树林',pocket:'岩壁小矿脉',boulder:'岩石遮挡',lava:'熔岩边缘',water:'河岸'}
+const phases={scan:'环视',approach:'接近',relock:'搜寻 / 重锁',align:'瞄准',cut:'采集',pickup:'拾取',collect:'拾取',wait_drop:'等待掉落',around:'绕桩拾取',reject:'拒绝泥土',inspect:'低头检查',understory:'清理树叶',clear_pickup:'清叶拾取',avoid:'避险',swim:'上浮',unstick:'脱困',level:'回正',verify:'复核',check:'复查',viewpoint:'换位',wood:'采木',mine:'采矿',got:'已入包',timeout:'超时',death:'死亡'}
+const phase=k=>phases[k]||k, txt=k=>labels[k]||k, opt=(id,keys,fn,v)=>{$(id).replaceChildren(...keys.map(k=>new Option(fn(k),k)));if(keys.includes(v))$(id).value=v}
+let db,group,scenes,arms,chosen,ds=[],tick=0,max=240,timer=null,version=0
+const sides=['left','right']
+sides.forEach((s,i)=>{$(s).innerHTML='<div class="row"><select aria-label="对比策略" id="a'+i+'" style="color:'+colors[i]+';font-weight:bold"></select><b id="result'+i+'"></b></div><div class="feed"><img alt="回放"><canvas height="512" width="512"></canvas><span></span></div><div class="row"><b class="keys"></b><small></small></div><div class="data"></div>'})
+const val=id=>$(id).value
+function selectGroup(first=false){
+ group=val('group');scenes=db.groups[group];arms=[...new Set(Object.values(scenes).flatMap(s=>Object.keys(s)))].sort((a,b)=>['u2','rule','p3','v1','v1rgb','v2rgb','v3rgb'].indexOf(a)-['u2','rule','p3','v1','v1rgb','v2rgb','v3rgb'].indexOf(b))
+ const preferred=['test','stress','confirm','extra','brake','cliff','canopy','vine','pickup','retrieve','walk','peek'].includes(group)?db.model:arms.at(-1)
+ opt('a0',arms,txt,first&&query.get('a')||arms[0]);opt('a1',arms,txt,first&&query.get('b')||preferred)
+ $('filter').value='';refresh(first)
+}
+function refresh(first=false){
+ stop();chosen=[val('a0'),val('a1')]
+ let f=val('filter'),list=Object.keys(scenes).filter(k=>{let s=scenes[k],r=s[chosen[1]];return r&&s[chosen[0]]&&(!f||[r.item,r.kind].includes(f)||f==='lost'&&r.outcome!=='got')})
+ if(!list.length){$('filter').value='';if(f){refresh();$('note').innerText='这个筛选条件没有配对，已显示全部场景。'}return}
+ opt('scene',list,k=>names[k]||k,first?(query.get('scene')||(group==='test'?'granite':null)):val('scene'))
+ let html='<tr><th>策略</th><th>入包</th><th>存活</th><th>均值 / 刻</th><th>累计停滞</th><th>空走 / 移动</th><th>均转角</th><th>转向变化</th><th>PPO 决策</th></tr>'
+ for(let a of arms){let rows=list.map(k=>scenes[k][a]).filter(Boolean),n=rows.length;if(!n)continue
+ let sum=k=>rows.reduce((v,r)=>v+r[k],0),avg=k=>(sum(k)/n).toFixed(1)
+ html+='<tr><td>'+txt(a)+'</td>'+[rows.filter(r=>r.outcome==='got').length+'/'+n,sum('survived')+'/'+n,avg('cost'),sum('stuck'),sum('idle')+' / '+sum('moving'),avg('turn')+'°',avg('jerk'),sum('decisions')].map(x=>'<td>'+x+'</td>').join('')+'</tr>'}
+ $('summary').innerHTML=html
+ $('note').innerText=(['test','stress','confirm','extra','cliff'].includes(group)?'冻结后实机评测。':'开发与诊断记录，不计入正式结果。')+'当前左右配对 '+list.length+' 个场景。原版 U2 含任务调度，同框架规则用于分离移动策略贡献。'
+ $('cases').innerHTML='<tr><th>场景</th>'+arms.map(a=>'<th>'+txt(a)+'</th>').join('')+'</tr>'+list.map(k=>'<tr data-name="'+k+'"><td>'+(names[k]||k)+'</td>'+arms.map(a=>{let r=scenes[k][a];return '<td>'+(r?r.outcome==='got'?r.ticks+' 刻':'<span class="fail">'+phase(r.outcome)+'</span>':'—')+'</td>'}).join('')+'</tr>').join('')
+ document.querySelectorAll('tr[data-name]').forEach(r=>r.onclick=()=>{$('scene').value=r.dataset.name;loadPair();scrollTo(0,0)})
+ loadPair(first?Number(query.get('t')):0)
+}
+const trackColor=r=>r.stuck||['avoid','swim','unstick'].includes(r.phase)?'#c84e39':r.keys.includes('attack')?'#6176bc':['pickup','collect','wait_drop','around','clear_pickup'].includes(r.phase)?'#c48b28':['approach','relock'].includes(r.phase)?'#15765c':'#9fafac'
+async function loadPair(t=0){
+ stop();let key=val('scene'),token=++version
+ let info=chosen.map(a=>scenes[key][a])
+ let loaded=await Promise.all(info.map(r=>fetch(r.pathURL+'/trace.json').then(r=>r.json())))
+ if(version!==token)return
+ ds=loaded;max=Math.max(...ds.map(d=>d.rows.length));$('bar').max=max
+ $('info').innerText='Seed '+info[0].seed+'　'+(info[0].kind==='natural'?'自然地形':'受控场地')+' · '+(info[0].item==='coal'?'煤矿':'木头')
+ document.querySelectorAll('tr[data-name]').forEach(r=>r.classList.toggle('picked',r.dataset.name===key))
+ let events=[]
+ ds.forEach((d,i)=>{
+  d.url=info[i].pathURL;let s=d.summary,res=$('result'+i)
+  res.innerText=phase(s.outcome)+' · '+s.ticks+' 刻';res.className='pill'+(s.outcome==='got'?'':' fail')
+  let spans=[],prev,prevColor,start=0
+  d.rows.forEach((r,t)=>{
+    let c=trackColor(r)
+    if(t&&prevColor!==c){spans.push([start,t,prevColor]);start=t}
+    prevColor=c
+    if(!prev||r.phase!==prev.phase||(r.stuck&&!prev.stuck)||t===s.first)events.push([t,i,(r.stuck?'停滞':t===s.first?'首次攻击':phase(r.phase))])
+    prev=r
+  })
+  spans.push([start,s.ticks,prevColor]);events.push([s.ticks,i,phase(s.outcome)])
+  $('t'+i).innerHTML=spans.map(([a,b,c])=>'<i style="width:'+((b-a)*100/max)+'%;background:'+c+'" data-t="'+a+'" title="'+a+'–'+b+'"></i>').join('')
+ })
+ $('events').innerHTML=events.sort((a,b)=>a[0]-b[0]).map(([t,i,m])=>'<div class="event" style="--c:'+colors[i]+'" data-t="'+t+'">'+String(t).padStart(3,'0')+'　'+(i?'右':'左')+'　'+m+'</div>').join('')
+ document.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>{stop();seek(+e.dataset.t)})
+ seek(t||0)
+}
+function map(){
+ let ctx=$('map').getContext('2d'),all=ds.flatMap(d=>[...d.rows,d.end])
+ let range=k=>{let a=all.map(r=>r[k]);return [Math.min(...a),Math.max(...a)]}
+ let [x,X]=range('x'),[z,Z]=range('z'),scale=Math.min(550/Math.max(X-x,3),420/Math.max(Z-z,3))
+ let pt=r=>[330+(r.x-(X+x)/2)*scale,265+(r.z-(Z+z)/2)*scale]
+ ctx.clearRect(0,0,660,530);ctx.lineWidth=1;ctx.strokeStyle='#dbe8df'
+ let grid=scale<27?5:1
+ for(let i=330% (grid*scale);i<660;i+=grid*scale)ctx.strokeRect(i,0,0,530)
+ for(let i=265% (grid*scale);i<530;i+=grid*scale)ctx.strokeRect(0,i,660,0)
+ ctx.fillStyle='#516e65';ctx.font='23px system-ui';ctx.fillText('N ↑',24,38);ctx.fillText('每格 '+grid+' m',530,505)
+ ds.forEach((d,i)=>{
+ let a=[...d.rows,d.end],t=Math.min(tick,d.rows.length)
+ ctx.strokeStyle=colors[i];ctx.lineWidth=i?5:9;ctx.lineCap='round'
+ for(let k=0;k<2;k++){
+ ctx.beginPath();ctx.setLineDash(k?[8,14]:[]);ctx.globalAlpha=k?.36:.95
+ a.slice(k?t:0,k?undefined:t+1).forEach((r,j)=>j?ctx.lineTo(...pt(r)):ctx.moveTo(...pt(r)));ctx.stroke()}
+ ctx.globalAlpha=1;ctx.setLineDash([]);ctx.beginPath();ctx.arc(...pt(a[0]),13,0,7);ctx.stroke()
+ ctx.fillStyle='#cc4537';a.slice(0,t+1).forEach((r,j)=>{if(r.stuck&&!a[j-1]?.stuck){ctx.beginPath();ctx.arc(...pt(r),10,0,7);ctx.fill()}})
+ ctx.save();ctx.translate(...pt(a[t]));ctx.rotate(a[t].yaw*Math.PI/180);ctx.fillStyle=colors[i];ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,23);ctx.lineTo(-14,-12);ctx.lineTo(0,-6);ctx.lineTo(14,-12);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()})
+}
+const keynames={forward:'前进',jump:'跳跃',left:'左移',right:'右移',attack:'攻击',back:'后退',sprint:'疾跑',sneak:'潜行'}
+function seek(t){
+ if(ds.length<2)return
+ tick=Math.max(0,Math.min(t,max));$('bar').value=tick;$('clock').innerText=tick+' / '+max
+ $('raw').innerHTML=''
+ ds.forEach((d,i)=>{
+  let el=$(sides[i]),s=d.summary,end=tick>=s.ticks,r=end?d.end:d.rows[tick],n=r.nav||{},im=el.querySelector('img'),frame=end?s.ticks:tick-tick%2,url=d.url+'/'+frame+'.jpg'
+  if(im.getAttribute('src')!==url)im.src=url
+  let c=el.querySelector('canvas').getContext('2d');c.clearRect(0,0,512,512)
+  if($('overlay').checked&&!end){
+    for(let [b,col] of [[n.box,'#ffe056'],[n.mask,'#58ebe0']]){
+     if(!Array.isArray(b)||b.length<4||Math.max(...b.slice(0,4))>1)continue
+     c.lineWidth=3;c.strokeStyle=col;c.setLineDash(n.decision?[]:[8,6]);c.strokeRect((b[0]-b[2]/2)*512,(b[1]-b[3]/2)*512,b[2]*512,b[3]*512)
+    }
+    c.fillStyle='white';c.fillRect(247,255,18,2);c.fillRect(255,247,2,18)
+  }
+  el.querySelector('.feed span').innerText=(end?phase(s.outcome):phase(r.phase))+'　'+(n.policy?'PPO':'')+(r.stuck?' 停滞':'')
+  el.querySelector('.keys').innerText=(r.keys||[]).map(k=>keynames[k]||k).join(' + ')||(end?'结束':'静止')
+  el.querySelector('small').innerText=(n.source||'')+' '+(n.risk||'')+'　HP '+r.life+' · O₂ '+r.air
+  el.querySelector('.data').innerText='XYZ　'+[r.x,r.y,r.z].map(v=>v.toFixed(1)).join(' / ')+'　朝向 '+r.yaw.toFixed(0)+'°\n本局 '+s.path.toFixed(1)+' 格　转动 '+s.turn+'°　停滞 '+s.stuck+' 次'
+  $('raw').innerHTML+='<p>'+txt(chosen[i])+'　'+(n.policy?'动作 '+n.action+'　输入 ['+n.features.map(x=>x.toFixed(2)).join(', ')+']':'此刻没有 PPO 接管')+'</p>'
+ })
+ map();history.replaceState(null,'','?'+new URLSearchParams({group,scene:val('scene'),a:chosen[0],b:chosen[1],t:tick}))
+}
+function stop(){clearInterval(timer);timer=null;$('play').innerText='▶ 播放'}
+function play(){if(timer)return stop();if(tick>=max)seek(0);$('play').innerText='Ⅱ 暂停';timer=setInterval(()=>{seek(tick+1);if(tick>=max)stop()},1000/+val('speed'))}
+function curve(){
+ let k=val('curve');if(!db.curves[k]){$('caption').innerText='此批只复测现有权重。';return}let {data,best}=db.curves[k],ctx=$('plot').getContext('2d'),x=r=>70+680*r.steps/data.at(-1).steps,y=r=>260-220*r
+ ctx.clearRect(0,0,800,330);ctx.font='21px system-ui';ctx.fillStyle='#516e65'
+ for(let i=0;i<=1;i+=.5){ctx.fillText(Math.round(100*i)+'%',7,y(i)+6);ctx.strokeStyle='#c8dcd3';ctx.strokeRect(70,y(i),680,0)}
+ ctx.fillText('0',70,298);ctx.fillText(data.at(-1).steps+' 次决策',570,298)
+ ctx.strokeStyle='#e4a331';ctx.beginPath();ctx.moveTo(x(best),25);ctx.lineTo(x(best),262);ctx.stroke()
+ for(let [f,c] of [['success','#147159'],['clean','#4072bc']]){ctx.beginPath();ctx.strokeStyle=c;ctx.lineWidth=4;data.forEach(r=>ctx.lineTo(x(r),y(r[f])));ctx.stroke();ctx.lineWidth=1}
+ $('caption').innerText='绿线为到达率，蓝线为无碰撞到达率，金线为所选更新 '+best.update+'。'+(k==='seed53'?'第一轮按 48 步内结束的局统计。':'第二轮为固定 256 局，含超时。')+'两轮代理统计口径不同，不能直接横比，实机以入包为准。'
+}
+$('group').onchange=()=>selectGroup();$('curve').onchange=curve
+for(let k of ['filter','a0','a1'])$(k).onchange=()=>refresh()
+$('scene').onchange=()=>loadPair();$('overlay').onchange=()=>seek(tick)
+$('bar').oninput=()=>{stop();seek(+val('bar'))};$('play').onclick=play
+$('speed').onchange=()=>{if(timer){stop();play()}}
+$('back').onclick=()=>{stop();seek(tick-4)};$('next').onclick=()=>{stop();seek(tick+4)}
+$('link').onclick=async()=>{await navigator.clipboard.writeText(location.href);$('link').innerText='已复制';setTimeout(()=>$('link').innerText='复制当前刻链接',1500)}
+onkeydown=e=>{if(['SELECT','INPUT','BUTTON'].includes(e.target.tagName))return;if(e.key===' '){e.preventDefault();play()}if(e.key.startsWith('Arrow')){stop();seek(tick+(e.key==='ArrowLeft'?-1:1))}}
+fetch('index.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{db=d;opt('group',Object.keys(titles).filter(k=>db.groups[k]),k=>titles[k],query.get('group'));opt('curve',Object.keys(db.curves).sort(),k=>k==='seed53'?'① Seed 53':'② Seed 83',db.model==='v3rgb'?'seed83':'seed53');curve();selectGroup(true)})
+</script></html>

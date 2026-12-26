@@ -1,0 +1,1335 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>水域脱困 · 路线四实验室</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #f2f5f3;
+      color: #193630;
+      margin: 0;
+      font:
+        14px/1.55 system-ui,
+        -apple-system,
+        "Microsoft Yahei",
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+      --g: #087566;
+      --b: #4564ae;
+      --warn: #c45c26;
+      --line: #dce5e0;
+    }
+    header {
+      background: #102f2b;
+      color: #fff;
+    }
+    header > div,
+    main {
+      max-width: 1380px;
+      margin: auto;
+      padding: 16px 3vw;
+    }
+    header > div,
+    .flex,
+    .controls,
+    .top {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .logo {
+      width: 40px;
+      height: 40px;
+      margin-right: 5px;
+    }
+    .muted,
+    small {
+      color: #637874;
+    }
+    header small {
+      color: #99cec0;
+      font: 600 11px monospace;
+      letter-spacing: 2px;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 21px;
+      letter-spacing: 0.5px;
+    }
+    h2 {
+      font-size: 18px;
+    }
+    h3 {
+      font-size: 15px;
+    }
+    button,
+    select {
+      font: inherit;
+      color: inherit;
+      background: white;
+      border: 1px solid var(--line);
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    button:hover,
+    button.on,
+    button.primary {
+      color: white;
+      background: var(--g);
+      border-color: var(--g);
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    button:focus-visible,
+    select:focus-visible {
+      outline: 3px solid #dc9342;
+    }
+    #status {
+      margin-left: auto;
+      color: #c9eee5;
+      font-size: 13px;
+    }
+    #status:before {
+      content: "●";
+      color: #76d6b6;
+      padding-right: 7px;
+    }
+    select {
+      max-width: 100%;
+    }
+    main {
+      padding-top: 20px;
+    }
+    .box,
+    .kpi {
+      background: white;
+      padding: 17px;
+      border-radius: 13px;
+      border: 1px solid var(--line);
+      box-shadow: 0 2px 3px #102e2404;
+      margin-bottom: 14px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+    .kpi {
+      padding: 12px 15px;
+    }
+    .kpi b {
+      display: block;
+      font-size: 24px;
+      letter-spacing: -0.5px;
+      line-height: 1.4;
+      color: var(--g);
+    }
+    .kpi i {
+      color: var(--b);
+      font-weight: 600;
+      font-style: normal;
+    }
+    .kpi small {
+      display: block;
+      font-size: 12px;
+    }
+    .top {
+      margin-bottom: 12px;
+    }
+    .spacer {
+      flex: 1;
+    }
+    .panel {
+      position: relative;
+      min-width: 0;
+    }
+    .caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 0 7px;
+      font-weight: 650;
+      color: var(--g);
+    }
+    .base {
+      color: var(--b);
+    }
+    .visual {
+      position: relative;
+      background: #eaf0ed;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      aspect-ratio: 1;
+      overflow: hidden;
+    }
+    .visual img,
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .visual img {
+      position: absolute;
+    }
+    .tag {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      padding: 3px 8px;
+      font-size: 12px;
+      background: #0d2422ce;
+      color: white;
+      border-radius: 4px;
+    }
+    .keys {
+      display: flex;
+      gap: 4px;
+      margin: 8px 0;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    kbd {
+      font: 600 12px system-ui;
+      padding: 4px 8px;
+      background: #f0f3f3;
+      border-radius: 5px;
+      color: #889793;
+    }
+    .pressed {
+      background: var(--g);
+      color: #fff;
+    }
+    .danger {
+      color: #b9491f;
+    }
+    .details {
+      font-size: 12px;
+      min-height: 39px;
+    }
+    .controls {
+      margin-top: 12px;
+    }
+    .controls button {
+      padding: 5px 11px;
+    }
+    .clock {
+      font:
+        600 14px ui-monospace,
+        monospace;
+    }
+    input[type="range"] {
+      width: 100%;
+      margin: 3px 0;
+      accent-color: var(--g);
+      cursor: pointer;
+    }
+    .strip {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      font-size: 11px;
+      margin-bottom: 3px;
+    }
+    .track {
+      height: 9px;
+      position: relative;
+      flex: 1;
+      background: #f0f3f1;
+      border-radius: 4px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .track span {
+      position: absolute;
+      height: 100%;
+    }
+    .events {
+      margin: 9px 0 2px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .events button {
+      font-size: 12px;
+      padding: 3px 8px;
+    }
+    .pill {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      background: #e3f4ec;
+      color: var(--g);
+    }
+    .bad {
+      background: #fff0e4;
+      color: #af4f24;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      margin: 8px 0;
+    }
+    .dot {
+      display: inline-block;
+      vertical-align: middle;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      margin-right: 4px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      white-space: nowrap;
+      text-align: right;
+    }
+    th,
+    td {
+      font-size: 13px;
+      padding: 8px;
+      border-bottom: 1px solid #edf2ef;
+    }
+    th {
+      font-weight: 500;
+      color: #5b746f;
+      background: #f6f9f7;
+    }
+    td:first-child,
+    th:first-child {
+      text-align: left;
+    }
+    tr.active {
+      background: #e8f4ef;
+    }
+    tbody tr:hover {
+      background: #eef7f4;
+    }
+    .scroller {
+      overflow: auto;
+      max-height: 460px;
+    }
+    .scroller thead {
+      position: sticky;
+      top: 0;
+    }
+    td button {
+      padding: 3px 7px;
+      font-size: 12px;
+    }
+    .foot {
+      color: #637975;
+      font-size: 12px;
+      margin-top: 9px;
+    }
+    .bar {
+      height: 6px;
+      background: #edf1ef;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .bar i {
+      display: block;
+      height: 100%;
+      background: #148473;
+    }
+    .bars {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      font-size: 12px;
+      margin-top: 12px;
+    }
+    details summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .train {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+    #curve {
+      height: 165px;
+    }
+    a {
+      color: var(--g);
+    }
+    .num {
+      font-size: 11px;
+      color: #578076;
+      font-weight: 650;
+      letter-spacing: 1.5px;
+      margin-right: 7px;
+    }
+    @media (max-width: 860px) {
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .grid .panel:last-child {
+        grid-column: 1/-1;
+      }
+      .map {
+        max-height: 310px;
+        width: 100%;
+        aspect-ratio: 1.8;
+      }
+      .cards {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .train {
+        display: block;
+      }
+      main {
+        padding: 10px;
+      }
+      .box {
+        padding: 12px;
+      }
+      .kpi {
+        padding: 8px;
+      }
+      .kpi b {
+        font-size: 19px;
+      }
+      .kpi small {
+        font-size: 11px;
+      }
+      .bars {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .caption {
+        font-size: 12px;
+      }
+      .caption span {
+        max-width: 65%;
+      }
+      .controls {
+        gap: 5px;
+      }
+      kbd {
+        font-size: 11px;
+        padding: 3px 5px;
+      }
+      #status {
+        margin: 0;
+      }
+      .details {
+        min-height: 54px;
+      }
+      .top {
+        gap: 7px;
+      }
+      h1 {
+        font-size: 18px;
+      }
+      .keys {
+        min-height: 43px;
+      }
+    }
+
+    #comparison {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 12px;
+    }
+    .lane {
+      padding: 12px 16px;
+      text-align: left;
+      line-height: 1.6;
+    }
+    .lane span {
+      float: right;
+      font-size: 12px;
+    }
+    .lane div {
+      display: grid;
+      grid-template-columns: 75px 1fr 49px;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      margin-top: 5px;
+    }
+    .lane i {
+      height: 7px;
+      border-radius: 4px;
+    }
+    .lane em {
+      font-style: normal;
+      text-align: right;
+    }
+    #stats {
+      padding: 6px 0 12px;
+      line-height: 1.9;
+    }
+    #files a {
+      color: var(--g);
+      text-decoration: underline;
+      margin-right: 15px;
+    }
+    #examples {
+      display: flex;
+      gap: 8px 18px;
+      flex-wrap: wrap;
+      margin: 0 0 12px;
+      font-size: 13px;
+    }
+    #examples a {
+      color: #096c5e;
+      text-underline-offset: 4px;
+    }
+    #note {
+      margin: 0 0 12px;
+      font-size: 13px;
+      color: #48635c;
+    }
+    .gauge {
+      display: block;
+      width: 100%;
+      height: 68px;
+      margin: 6px auto;
+      cursor: crosshair;
+    }
+    .meter {
+      display: flex;
+      height: 5px;
+      border-radius: 4px;
+      background: #dae4ef;
+      overflow: hidden;
+      margin-bottom: 5px;
+    }
+    .meter i {
+      transition: width 0.09s;
+    }
+    .caption small {
+      font-size: 12px;
+    }
+    .details {
+      line-height: 1.6;
+    }
+    .caption label {
+      font-size: 12px;
+    }
+    .swatch {
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: #e5f2ff;
+      color: #385998;
+      font-size: 12px;
+    }
+    #tip {
+      font-size: 13px;
+      background: #f3f8f8;
+      padding: 10px;
+      border-radius: 7px;
+    }
+    @media (max-width: 600px) {
+      .cards {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .kpi:last-child {
+        grid-column: span 2;
+      }
+      .kpi b {
+        font-size: 18px;
+      }
+      .tag {
+        font-size: 10px;
+        left: 4px;
+        bottom: 4px;
+      }
+      .caption {
+        flex-wrap: wrap;
+      }
+      .top {
+        gap: 6px;
+      }
+      #status {
+        font-size: 10px;
+      }
+      h1 {
+        font-size: 18px;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <svg class="logo" viewBox="0 0 40 40">
+        <path fill="#78d9ea" d="M3 11 20 2 37 11 20 20z" />
+        <path fill="#3685c1" d="M3 13 19 22V39L3 30Z" />
+        <path fill="#3cc2a7" d="M37 13 21 22V39L37 30Z" />
+        <path d="M8 11 18 6 25 10 19 13 26 16" fill="none" stroke="#153e35" stroke-width="2" />
+      </svg>
+      <div>
+        <small>ROUTE 04　/　WATER ESCAPE</small>
+        <h1>水域脱困实验</h1>
+      </div>
+      <div id="status">读取实机记录…</div>
+    </div>
+  </header>
+  <main>
+    <div class="top">
+      <h2>实机对照</h2>
+      <select id="split" aria-label="批次"></select
+      ><select id="left" aria-label="基线"></select>
+      对比
+      <select id="right" aria-label="候选"></select>
+      <span class="spacer"></span
+      ><select id="terrain" aria-label="场地">
+        <option value="">全部场地</option>
+      </select>
+    </div>
+    <nav id="examples"></nav>
+    <div id="shortcuts" class="foot"></div>
+    <p id="note"></p>
+    <div id="cards" class="cards"></div>
+    <section class="box">
+      <div class="top">
+        <h2 id="scene">等待对照</h2>
+        <select id="pick" aria-label="场景"></select
+        ><button id="before">上局</button><button id="after">下局</button><span class="spacer"></span
+        ><button id="link">复制回放链接</button>
+      </div>
+      <div class="grid" id="panels"></div>
+      <div class="controls">
+        <button id="play" class="primary">▶ 播放</button><button id="back">-1 刻</button
+        ><button id="next">+1 刻</button><button id="start">回到起点</button>
+        <select id="speed" aria-label="速度">
+          <option value=".25">0.25×</option>
+          <option value=".5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option></select
+        ><span class="spacer"></span><span class="clock" id="clock"></span>
+      </div>
+      <input type="range" min="0" value="0" id="seek" aria-label="同步游戏刻" />
+      <div id="strips"></div>
+      <div class="events" id="events"></div>
+      <div id="tip"></div>
+      <div class="top" style="margin: 12px 0 0">
+        <b>氧气余量</b><small>0 – 300　·　红色区域为缺氧风险区</small><span class="spacer"></span
+        ><span id="air"></span>
+      </div>
+      <canvas id="airchart" class="gauge"></canvas>
+      <p class="foot">
+        按游戏刻同步，画面每 2
+        刻记录，状态逐刻记录。金色为上浮或观察，红色为受阻，蓝绿为移动。按空格播放，方向键逐刻，按住 Shift 跳
+        10 刻。上岸后短片会停在终帧。
+      </p>
+      <div id="files" class="foot"></div>
+    </section>
+    <section class="box">
+      <div class="top">
+        <h2>分地形表现</h2>
+        <span class="spacer"></span
+        ><select id="metric" aria-label="对比指标">
+          <option value="ticks">脱困用时 · 刻</option>
+          <option value="first_air">首次换气 · 刻</option>
+          <option value="first_land">首次踩岸 · 刻</option>
+          <option value="path">路程 · 格</option>
+          <option value="turn">累计转向 · 度</option>
+          <option value="stuck">卡住 · 次</option>
+        </select>
+      </div>
+      <div id="stats"></div>
+      <div id="comparison"></div>
+      <p class="foot">
+        条形显示相同场地上的配对均值。未换气或未踩岸按本局时长计。点选地形进入该组差异最大的一局。
+      </p>
+    </section>
+    <section class="box">
+      <div class="top">
+        <h2>逐场景对照</h2>
+        <span class="spacer"></span>
+        <select id="filter">
+          <option value="">全部结果</option>
+          <option value="miss">任一未脱困</option>
+          <option value="harm">掉血或耗尽氧气</option>
+          <option value="stuck">发生卡住</option>
+          <option value="slow">候选较慢</option>
+        </select>
+      </div>
+      <div class="scroller">
+        <table>
+          <thead id="head"></thead>
+          <tbody id="body"></tbody>
+        </table>
+      </div>
+      <p class="foot">
+        点行回放。每格依次为左侧和右侧的结果。稳定脱困要求角色踩上池外陆地，距水边至少 2
+        格、满氧、无新增伤害并保持 12 刻，最后落地。卡住指连续 16 刻尝试移动且三维净位移小于 0.65
+        格，连续命中计一次。用时均值包含超时，生存按本局截止时仍有生命值统计。
+      </p>
+    </section>
+    <section class="box">
+      <div class="top">
+        <h2>模拟训练曲线</h2>
+        <select id="run"></select
+        ><span class="pill">与实机分开统计</span>
+      </div>
+      <div class="train">
+        <canvas id="curve"></canvas>
+        <div id="training"></div>
+      </div>
+    </section>
+    <p class="foot">
+      MineRL · 512 × 512 第一视角 · 每刻一条指令。俯视几何与岸距仅供裁判使用。PPO
+      选游动方向，上浮、顶棚应急、相机和离水交接由规则控制。实验只验证水中起步后的移动。
+    </p>
+  </main>
+  <script>
+    const $ = (k) => document.getElementById(k),
+      colors = ["#405bb2", "#008365"],
+      lanes = {
+        shallow: "浅滩",
+        deep: "深水",
+        cliff: "陡岸",
+        slot: "窄出口",
+        forest: "林岸",
+        wide: "宽水面",
+        roof: "水下顶棚",
+        bend: "遮挡绕行",
+      },
+      arms = {
+        rule: "U2",
+        heuristic: "同框架规则",
+        v1: "水域 W1",
+        v2: "W2 初版",
+        ppo: "水域 W2",
+        w3: "水域 W3",
+      },
+      groups = { dev: "开发集", hold: "留出集", critical: "低氧压力", extra: "扩展验证" },
+      phases = {
+        swim_out: "游向岸边",
+        route_retry: "重试路线",
+        site: "检查落脚点",
+        relocate: "调整位置",
+        aim: "瞄准",
+        scan: "环视",
+        align: "对准",
+        rise: "上浮",
+        surface: "换气",
+        swim: "游向岸边",
+        inland: "向内走",
+        safe: "交接",
+        bypass: "游出顶棚",
+        bank: "察看水边",
+        route_scan: "找路",
+        route_end: "重新规划",
+      },
+      key = (r) => r.lane + "_" + r.variant,
+      label = (k) => lanes[k.split("_")[0]] + " · " + k.split("_")[1],
+      uniq = (a) => [...new Set(a)],
+      fmt = (v) => (v == null ? "—" : v),
+      pass = (s) => s.outcome === "safe",
+      mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+    let data,
+      pairs = {},
+      keys = [],
+      cur = "",
+      tracks = [],
+      T = 0,
+      last = 0,
+      loop = null,
+      token = 0,
+      initial = location.hash.slice(1).split("/"),
+      first = true;
+    for (let k in lanes) $("terrain").append(new Option(lanes[k], k));
+    function options(id, list, labels, def) {
+      const val = $(id).value;
+      $(id).replaceChildren(...list.map((k) => new Option(labels[k] || k, k)));
+      $(id).value = [def, val, list[0]].find((k) => list.includes(k));
+    }
+    $("panels").innerHTML =
+      [0, 1]
+        .map(
+          (i) =>
+            `<div class="panel"><div class="caption" style="color:${colors[i]}" id="cap${i}"></div><div class="visual"><img id="pic${i}" alt="第一人称回放"><span class="tag" id="tag${i}"></span></div><div class="keys" id="keys${i}"></div><div class="meter"><i id="g${i}" style="background:${colors[i]}"></i></div><div class="details" id="d${i}"></div></div>`,
+        )
+        .join("") +
+      '<div class="panel"><div class="caption">俯视轨迹 <label><input type="checkbox" id="future" checked> 显示完整路径</label></div><div class="visual map"><canvas id="map"></canvas></div><div id="legend" class="legend"></div><div class="details muted" id="position"></div></div>';
+    function setup(reset = false) {
+      let gs = uniq(data.results.map((s) => s.group)).sort(
+        (a, b) =>
+          ["hold", "extra", "critical", "dev"].indexOf(a) - ["hold", "extra", "critical", "dev"].indexOf(b),
+      );
+      options("split", gs, groups, first ? initial[0] : null);
+      arms.ppo = $("split").value === "dev" ? "W2 试调" : "水域 W2";
+      if (reset) $("terrain").value = "";
+      let avail = uniq(data.results.filter((r) => r.group === $("split").value).map((s) => s.arm));
+      options(
+        "left",
+        avail,
+        arms,
+        first && avail.includes(initial[1])
+          ? initial[1]
+          : reset || first
+            ? avail.includes("rule")
+              ? "rule"
+              : "heuristic"
+            : null,
+      );
+      options(
+        "right",
+        avail,
+        arms,
+        first && avail.includes(initial[2])
+          ? initial[2]
+          : reset || first
+            ? ($("split").value === "dev" ? ["v2", "ppo", "v1"] : ["w3", "ppo", "v2", "v1"]).find((k) =>
+                avail.includes(k),
+              )
+            : null,
+      );
+      build(first ? initial[3] : cur, first ? Number(initial[4]) || 0 : reset ? 0 : T);
+      first = false;
+    }
+    function build(desired = cur, t = 0) {
+      let g = $("split").value,
+        l = $("left").value,
+        r = $("right").value,
+        all = data.results.filter((s) => s.group === g);
+      pairs = {};
+      for (let a of all.filter((s) => s.arm === l)) {
+        let b = all.find((s) => s.arm === r && key(a) === key(s));
+        if (b && (!$("terrain").value || a.lane === $("terrain").value)) pairs[key(a)] = [a, b];
+      }
+      keys = Object.keys(pairs).sort(
+        (a, b) =>
+          a.split("_")[1] - b.split("_")[1] ||
+          Object.keys(lanes).indexOf(a.split("_")[0]) - Object.keys(lanes).indexOf(b.split("_")[0]),
+      );
+      if (l === r) {
+        keys = [];
+        pairs = {};
+      }
+      const v = Object.values(pairs),
+        n = v.length;
+      $("note").innerText =
+        `${n} 组完整配对　·　${g === "dev" ? "开发调参，加载期初始氧气有波动" : "同场景同起始氧气"}　·　左侧 ${arms[l]}，右侧 ${arms[r]}　·　20 刻约为 1 游戏秒`;
+      if (g === "hold" && [l, r].includes("w3"))
+        $("note").innerText += "　·　W3 为改动后的回测，独立测试请切换至低氧或扩展验证";
+      $("cards").innerHTML = n
+        ? [
+            ["稳定上岸", (a) => a.filter(pass).length + "/" + n, "距水 ≥ 2 格"],
+            ["存活", (a) => a.filter((s) => s.min_hp > 0).length + "/" + n, "截至本局结束"],
+            ["平均耗时", (a) => mean(a.map((s) => s.ticks)).toFixed(1), "刻 · 包含超时"],
+            ["全程满血", (a) => a.filter((s) => s.min_hp >= 20).length + "/" + n, "未发生掉血"],
+            ["卡住次数", (a) => a.reduce((v, s) => v + s.stuck, 0), "累计事件"],
+          ]
+            .map(
+              ([name, f, unit]) =>
+                `<div class="kpi">${name}<b><i>${f(v.map((p) => p[0]))}</i> → ${f(v.map((p) => p[1]))}</b><small>${unit}</small></div>`,
+            )
+            .join("")
+        : "";
+      compare();
+      $("shortcuts").innerHTML = [
+        ["低氧时游出顶棚", "critical/rule/w3/roof_4/170"],
+        ["W3 避免游回顶棚", "critical/ppo/w3/roof_6/137"],
+        ["石墙后找出口", "extra/ppo/w3/bend_8/248"],
+        ["同框架规则对照", "hold/heuristic/ppo/bend_3/184"],
+      ]
+        .filter(([name, url]) => {
+          const [g, a, b, k] = url.split("/");
+          return [a, b].every((arm) =>
+            data.results.some((s) => s.group === g && s.arm === arm && key(s) === k),
+          );
+        })
+        .map(([name, url]) => '<a href="#' + url + '">' + name + " ↗</a>")
+        .join("　");
+      $("examples").innerHTML = ["roof", "bend", "slot", "wide", "shallow"]
+        .map((lane) => keys.find((k) => k.startsWith(lane)))
+        .filter(Boolean)
+        .map((k) => `<a href="#${g}/${l}/${r}/${k}/0" data-k="${k}">▶ ${label(k)}</a>`)
+        .join("");
+      for (let a of $("examples").children)
+        a.onclick = (e) => {
+          e.preventDefault();
+          select(a.dataset.k);
+        };
+      options("pick", keys, Object.fromEntries(keys.map((k) => [k, label(k)])), desired);
+      select(keys.includes(desired) ? desired : keys[0], t);
+    }
+    function compare() {
+      const measure = $("metric").value,
+        val = (s) => s[measure] ?? s.ticks,
+        ids = uniq(keys.map((k) => pairs[k][0].lane)),
+        all = Object.values(pairs);
+      const total = all.length,
+        better = all.filter((p) => val(p[0]) > val(p[1])).length,
+        same = all.filter((p) => val(p[0]) === val(p[1])).length;
+      $("comparison").closest("section").hidden = !total;
+      if (!total) return;
+      const top = Math.max(1, ...all.flat().map(val)),
+        change = mean(all.map((p) => val(p[1]) - val(p[0])));
+      $("stats").textContent =
+        `右侧数值较低 ${better} 局　相同 ${same} 局　较高 ${total - better - same} 局　·　右侧减左侧的平均差 ${change > 0 ? "+" : ""}${change.toFixed(2)}`;
+      $("comparison").replaceChildren();
+      for (const id of ids) {
+        const matches = keys.filter((k) => pairs[k][0].lane === id),
+          diff = (k) => Math.abs(val(pairs[k][0]) - val(pairs[k][1]));
+        let btn = document.createElement("button");
+        btn.className = "lane";
+        btn.innerHTML =
+          `<span>${matches.length} 组</span><b>${lanes[id]}</b>` +
+          [0, 1]
+            .map((i) => {
+              const m = mean(matches.map((k) => val(pairs[k][i])));
+              return `<div style="color:${colors[i]}">${arms[pairs[matches[0]][i].arm]}<i style="width:${(m / top) * 100}%;background:${colors[i]}"></i><em>${m.toFixed(1)}</em></div>`;
+            })
+            .join("");
+        btn.onclick = () => {
+          select(matches.sort((a, b) => diff(b) - diff(a))[0]);
+          $("scene").scrollIntoView({ behavior: "smooth" });
+        };
+        $("comparison").append(btn);
+      }
+    }
+    $("metric").onchange = compare;
+    function table() {
+      $("head").innerHTML =
+        "<tr>" +
+        ["场景", "稳定脱困", "总刻数", "换气", "踩岸", "最低氧气", "最低血量", "路程 / 格", "卡住", "回水"]
+          .map((v) => "<th>" + v + "</th>")
+          .join("") +
+        "</tr>";
+      const f = $("filter").value;
+      $("body").innerHTML = keys
+        .filter((k) => {
+          const p = pairs[k];
+          return (
+            !f ||
+            {
+              miss: p.some((s) => !pass(s)),
+              harm: p.some((s) => s.min_hp < 20 || s.min_air <= 0),
+              stuck: p.some((s) => s.stuck),
+              slow: p[1].ticks > p[0].ticks,
+            }[f]
+          );
+        })
+        .map(
+          (k) =>
+            `<tr data-k="${k}" style="cursor:pointer;${k === cur ? "background:#e1f3ef" : ""}"><td>${label(k)}</td>${["outcome", "ticks", "first_air", "first_land", "min_air", "min_hp", "path", "stuck", "returns"].map((m) => "<td>" + pairs[k].map((s, i) => (m === "outcome" ? `<span class="pill ${pass(s) ? "" : "bad"}">${pass(s) ? "上岸" : s.outcome === "timeout" ? "超时" : s.outcome === "death" ? "死亡" : "结束"}</span>` : `<span style="color:${colors[i]}">${fmt(s[m] == null ? null : Math.round(s[m] * 10) / 10)}</span>`)).join(" / ") + "</td>").join("")}</tr>`,
+        )
+        .join("");
+      for (let tr of $("body").children)
+        tr.onclick = () => {
+          select(tr.dataset.k);
+          $("scene").scrollIntoView({ behavior: "smooth", block: "start" });
+        };
+    }
+    function canvas(id) {
+      let el = $(id),
+        w = el.clientWidth,
+        h = el.clientHeight,
+        ratio = window.devicePixelRatio || 1,
+        c = el.getContext("2d");
+      el.width = w * ratio;
+      el.height = h * ratio;
+      c.scale(ratio, ratio);
+      return [c, w, h];
+    }
+    function line(c, xy, color, lw = 2, dash = []) {
+      c.strokeStyle = color;
+      c.lineWidth = lw;
+      c.setLineDash(dash);
+      c.beginPath();
+      xy.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+      c.stroke();
+      c.setLineDash([]);
+    }
+    function route() {
+      const [c, w, h] = canvas("map"),
+        blocks = tracks[0].spec.blocks,
+        rows = tracks.flatMap((d) => [...d.rows, d.end]);
+      let [x, , z, X, , Z] = blocks[0],
+        a = Math.min(x - 4, ...rows.map((r) => r.x - 1)),
+        b = Math.max(X + 5, ...rows.map((r) => r.x + 1)),
+        d = Math.min(z - 4, ...rows.map((r) => r.z - 1)),
+        e = Math.max(Z + 5, ...rows.map((r) => r.z + 1)),
+        u = Math.min((w - 16) / (b - a), (h - 16) / (e - d)),
+        px = (v) => w / 2 + (v - (a + b) / 2) * u,
+        pz = (v) => h / 2 + (v - (d + e) / 2) * u;
+      c.fillStyle = "#e2efda";
+      c.fillRect(0, 0, w, h);
+      for (let [l, y, m, r, Y, n, k] of blocks) {
+        if (k === "leaves") continue;
+        c.fillStyle = { water: "#a9d9ef", log: "#946539", sand: "#f2dfb3", stone: "#74818a" }[k];
+        c.fillRect(px(l), pz(m), (r - l + 1) * u, (n - m + 1) * u);
+      }
+      for (let j = -26; j <= 26; j++) {
+        line(
+          c,
+          [
+            [px(j), 0],
+            [px(j), h],
+          ],
+          "#10283c0d",
+          0.6,
+        );
+        line(
+          c,
+          [
+            [0, pz(j)],
+            [w, pz(j)],
+          ],
+          "#10283c0d",
+          0.6,
+        );
+      }
+      c.strokeStyle = "#4a8466";
+      c.lineWidth = 1;
+      c.setLineDash([3, 4]);
+      c.beginPath();
+      c.roundRect(px(x - 2), pz(z - 2), (X + 5 - x) * u, (Z + 5 - z) * u, 2 * u);
+      c.stroke();
+      c.setLineDash([]);
+      tracks.forEach((v, i) => {
+        let points = [...v.rows, v.end].map((r) => [px(r.x), pz(r.z)]);
+        if ($("future").checked) line(c, points, colors[i] + "8c", 2, [4, 3]);
+        line(c, points.slice(0, T + 1), colors[i], 2.8);
+        let q = v.rows[T] || v.end,
+          ang = (q.yaw * Math.PI) / 180;
+        c.save();
+        c.translate(px(q.x), pz(q.z));
+        c.rotate(ang);
+        c.fillStyle = colors[i];
+        c.beginPath();
+        c.moveTo(0, 10);
+        c.lineTo(-6, -6);
+        c.lineTo(6, -6);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = "white";
+        c.lineWidth = 1.5;
+        c.stroke();
+        c.restore();
+      });
+      c.fillStyle = "#264d48";
+      c.font = "12px sans-serif";
+      c.fillText("-Z ↑", 9, 17);
+      $("position").innerText = tracks
+        .map((v) => {
+          let q = v.rows[T] || v.end;
+          return `${arms[v.summary.arm]}  (${q.x.toFixed(1)}, ${q.z.toFixed(1)})`;
+        })
+        .join("　");
+    }
+    function oxygen() {
+      let [c, w, h] = canvas("airchart"),
+        p = (x) => (w * x) / last,
+        y = (v) => h - 5 - ((h - 10) * Math.max(0, v)) / 300;
+      c.fillStyle = "#eef4f7";
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = "#fce5dc";
+      c.fillRect(0, y(50), w, h - y(50));
+      tracks.forEach((d, i) =>
+        line(
+          c,
+          [...d.rows, d.end].map((r, t) => [p(t), y(r.air)]),
+          colors[i],
+          2,
+          i ? [5, 2] : [],
+        ),
+      );
+      line(
+        c,
+        [
+          [p(T), 0],
+          [p(T), h],
+        ],
+        "#132e37",
+        1.6,
+      );
+    }
+    function stop() {
+      clearInterval(loop);
+      loop = null;
+      $("play").innerText = "▶ 播放";
+    }
+    function toggle() {
+      if (loop) return stop();
+      if (!tracks.length) return;
+      if (T === last) draw(0);
+      $("play").innerText = "Ⅱ 暂停";
+      let time = performance.now(),
+        t = T;
+      loop = setInterval(() => {
+        draw(t + Math.floor(((performance.now() - time) * Number($("speed").value)) / 50));
+        if (T === last) stop();
+      }, 32);
+    }
+    function draw(t) {
+      if (!tracks.length) return;
+      T = Math.max(0, Math.min(Math.round(t), last));
+      $("seek").value = T;
+      $("clock").innerText = `${T} / ${last} 刻　${(T / 20).toFixed(2)} s`;
+      history.replaceState(
+        null,
+        "",
+        `#${$("split").value}/${$("left").value}/${$("right").value}/${cur}/${T}`,
+      );
+      tracks.forEach((d, i) => {
+        let s = d.summary,
+          r = d.rows[T] || d.end,
+          f = T >= s.ticks ? s.ticks : T - (T % 2),
+          k = r.keys || [];
+        const url = pairs[cur][i].url + "/" + f + ".jpg";
+        if ($("pic" + i).getAttribute("src") !== url) $("pic" + i).src = url;
+        $("tag" + i).innerText =
+          (T >= s.ticks ? "终帧" : r.stuck ? "受阻" : phases[r.phase] || r.phase) +
+          "　" +
+          Math.min(s.ticks, T) +
+          " t";
+        $("keys" + i).innerHTML = ["forward", "left", "back", "right", "jump", "sprint"]
+          .map(
+            (v, j) =>
+              `<kbd class="${k.includes(v) ? "pressed" : ""}">${["W", "A", "S", "D", "跳", "冲"][j]}</kbd>`,
+          )
+          .join("");
+        $("g" + i).style.width = Math.max(r.air / 3, 0) + "%";
+        $("d" + i).innerText =
+          `氧气 ${r.air}　生命 ${r.life.toFixed(1)}　高度 ${r.y.toFixed(2)}\n朝向 ${Math.round(((r.yaw % 360) + 360) % 360)}°　${r.nav?.goal != null ? "目标 " + r.nav.goal + "°" : "转动 " + Math.round(r.camera?.[1] || 0) + "°"}`;
+      });
+      let p = tracks[1],
+        q = p.rows
+          .slice(0, T + 1)
+          .reverse()
+          .find((r) => r.nav.pick);
+      $("tip").innerText =
+        T >= p.summary.ticks
+          ? `右侧已结束　${pass(p.summary) ? "稳定脱困" : "未达稳定脱困条件"} · ${p.summary.ticks} 刻 · 路程 ${p.summary.path} 格`
+          : q
+            ? `右侧最近一次选向　${q.t} 刻 · ${q.nav.goal}°　${q.nav.blind ? "出口被遮挡，探索其他方向" : "开放度 " + Math.round(q.nav.shore * 100) + "%"}　${q.nav.p == null ? "规则选向" : "PPO 动作概率 " + (100 * q.nav.p).toFixed(1) + "%（与上岸成功率不同）"}`
+            : "等待水面选向　·　水下优先上浮，遇顶棚时保持水平移动。";
+      if (q?.nav.expert && T < p.summary.ticks)
+        $("tip").innerText +=
+          "　·　" +
+          (q.nav.expert === "blind" ? "遮挡策略" : "常规策略") +
+          (q.nav.avoid ? " · 已记录顶棚方向" : "");
+      $("air").innerText = tracks.map((d) => (d.rows[T] || d.end).air).join(" / ");
+      route();
+      oxygen();
+    }
+    async function select(k, t = 0) {
+      stop();
+      let id = ++token;
+      cur = k;
+      tracks = [];
+      table();
+      $("scene").closest("section").hidden = !k;
+      if (!k) {
+        $("note").innerText = "当前组合没有完整配对，请切换批次或场地。";
+        return;
+      }
+      $("pick").value = k;
+      $("scene").innerText = label(k);
+      const pair = pairs[k],
+        res = await Promise.all(pair.map((r) => fetch(r.url + "/trace.json").then((x) => x.json())));
+      if (id !== token) return;
+      tracks = res;
+      last = Math.max(...pair.map((s) => s.ticks));
+      $("seek").max = last;
+      $("events").replaceChildren();
+      $("strips").replaceChildren();
+      pair.forEach((s, i) => {
+        $("cap" + i).innerHTML =
+          `${arms[s.arm]} <small class="pill ${pass(s) ? "" : "bad"}">${pass(s) ? "脱困" : s.outcome === "timeout" ? "超时" : "结束"} · ${s.ticks} 刻</small>`;
+        for (let [m, event] of [
+          ["first_air", "换气"],
+          ["first_land", "上岸"],
+          ["ready", "交接"],
+          ["ticks", pass(s) ? "安全" : "结束"],
+        ]) {
+          if (s[m] == null) continue;
+          let btn = document.createElement("button");
+          btn.textContent = arms[s.arm] + " " + event + " " + s[m];
+          btn.style.color = colors[i];
+          btn.onclick = () => {
+            stop();
+            draw(s[m]);
+          };
+          $("events").append(btn);
+        }
+        let bar = document.createElement("div");
+        bar.className = "strip";
+        let spans = [],
+          prev = null;
+        tracks[i].rows.forEach((r, t) => {
+          let c = r.stuck
+            ? "#c65338"
+            : r.keys.some((k) => ["forward", "left", "right", "back"].includes(k))
+              ? colors[i]
+              : ["rise", "scan", "surface", "align"].includes(r.phase)
+                ? "#e7b55a"
+                : "#c3cfce";
+          if (c !== prev) spans.push({ t, c, n: 0 });
+          prev = c;
+          spans.at(-1).n++;
+        });
+        bar.innerHTML = `<span style="width:68px">${arms[s.arm]}</span><div class="track">${spans.map((o) => `<span style="left:${(o.t * 100) / last}%;width:${(o.n * 100) / last}%;background:${o.c}"></span>`).join("")}</div>`;
+        bar.lastChild.onclick = seekCanvas;
+        $("strips").append(bar);
+      });
+      $("files").innerHTML =
+        pair
+          .map((s) => `<a href="${s.url}/trace.json" target="_blank">${arms[s.arm]} · 完整轨迹 JSON ↗</a>`)
+          .join("　") +
+        (data.package
+          ? '　<a href="water_ppo.zip">下载模型与代码 ↓</a>　<a href="route4-ppo-skill.zip">下载实验技能 ↓</a>　<a href="audit.json">核验记录 ↗</a>'
+          : "");
+      $("legend").innerHTML = [
+        ...pair.map((s, i) => [colors[i], arms[s.arm]]),
+        ["#a9d9ef", "水面"],
+        ["#74818a", "岩壁 / 顶棚"],
+        ["#4a8466", "安全线"],
+      ]
+        .map(([c, n]) => `<span><i class="dot" style="background:${c}"></i>${n}</span>`)
+        .join("");
+      draw(t);
+    }
+    function seekCanvas(e) {
+      stop();
+      draw(((e.clientX - e.currentTarget.getBoundingClientRect().left) / e.currentTarget.clientWidth) * last);
+    }
+    function curve() {
+      let run = data.runs[$("run").value];
+      if (!run?.length) return;
+      let [c, w, h] = canvas("curve"),
+        s = run.at(-1),
+        x = (t) => 39 + (t / s.steps) * (w - 52),
+        y = (p) => h - 27 - p * (h - 40);
+      c.font = "11px sans-serif";
+      c.fillStyle = "#526573";
+      for (let v of [0, 0.25, 0.5, 0.75, 1]) {
+        line(
+          c,
+          [
+            [37, y(v)],
+            [w - 12, y(v)],
+          ],
+          "#dde5e5",
+          1,
+        );
+        c.fillText(Math.round(v * 100) + "%", 3, y(v) + 4);
+      }
+      for (let [m, i] of [
+        ["success", 0],
+        ["clean", 1],
+      ])
+        line(
+          c,
+          run.map((v) => [x(v.steps), y(v[m])]),
+          colors[i],
+          2,
+        );
+      for (let v of [0, 0.25, 0.5, 0.75, 1])
+        c.fillText(Math.round((s.steps * v) / 1000) + "k", x(s.steps * v) - 10, h - 6);
+      $("training").innerHTML =
+        `<b>${s.steps.toLocaleString()} 次代理环境决策</b><p><span class="base">模拟上岸率 ${(s.success * 100).toFixed(2)}%</span> · <span style="color:${colors[1]}">无碰撞上岸率 ${(s.clean * 100).toFixed(2)}%</span></p><p class="foot">线图按更新次数记录评估结果。横轴为累计决策，右侧数值为末次更新。实机权重单独选取。</p>`;
+    }
+    $("split").onchange = () => setup(true);
+    for (let k of ["left", "right", "terrain"]) $(k).onchange = () => build();
+    $("pick").onchange = () => select($("pick").value);
+    $("filter").onchange = table;
+    $("before").onclick = () => select(keys[(keys.indexOf(cur) + keys.length - 1) % keys.length]);
+    $("after").onclick = () => select(keys[(keys.indexOf(cur) + 1) % keys.length]);
+    $("play").onclick = toggle;
+    $("speed").onchange = () => {
+      if (loop) {
+        stop();
+        toggle();
+      }
+    };
+    $("airchart").onclick = seekCanvas;
+    $("seek").oninput = () => {
+      stop();
+      draw(+$("seek").value);
+    };
+    $("future").onchange = () => draw(T);
+    $("run").onchange = curve;
+    for (let [id, delta] of [
+      ["back", -1],
+      ["next", 1],
+      ["start", -Infinity],
+    ])
+      $(id).onclick = () => {
+        stop();
+        draw(T + delta);
+      };
+    $("link").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        $("link").innerText = "已复制";
+        setTimeout(() => ($("link").innerText = "复制回放链接"), 1300);
+      } catch {
+        prompt("回放链接", location.href);
+      }
+    };
+    window.addEventListener("keydown", (e) => {
+      if (["SELECT", "INPUT"].includes(e.target.tagName)) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        toggle();
+      }
+      if (["ArrowLeft", "ArrowRight"].includes(e.code)) {
+        e.preventDefault();
+        stop();
+        draw(T + (e.code === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 10 : 1));
+      }
+    });
+    window.onresize = () => {
+      draw(T);
+      curve();
+    };
+    async function refresh() {
+      const d = await fetch("index.json", { cache: "no-store" }).then((r) => r.json());
+      $("status").innerText =
+        `实机 ${d.results.length} 局　${d.pending ? "待完成 " + d.pending + " 局" : "已完成"}`;
+      let changed =
+        !data ||
+        JSON.stringify(d.runs) !== JSON.stringify(data.runs) ||
+        data.results.length !== d.results.length ||
+        data.package !== d.package;
+      if (loop) return;
+      data = d;
+      if (!changed) return;
+      $("run").closest("section").hidden = !Object.keys(d.runs).length;
+      options(
+        "run",
+        Object.keys(d.runs),
+        { w1: "W1 初训", w2: "W2 遮挡训练", w3: "W3 方形岩石" },
+        first ? "w2" : null,
+      );
+      curve();
+      if (d.results.length) setup();
+    }
+    window.onhashchange = () => {
+      initial = location.hash.slice(1).split("/");
+      first = true;
+      setup(true);
+    };
+    refresh();
+    setInterval(refresh, 15000);
+  </script>
+</html>

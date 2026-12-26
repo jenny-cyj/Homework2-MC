@@ -1,0 +1,1511 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>固定目标移动 · 路线四实验室</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #f2f5f3;
+      color: #193630;
+      margin: 0;
+      font:
+        14px/1.55 system-ui,
+        -apple-system,
+        "Microsoft Yahei",
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+      --g: #087566;
+      --b: #4564ae;
+      --warn: #c45c26;
+      --line: #dce5e0;
+    }
+    header {
+      background: #102f2b;
+      color: #fff;
+    }
+    header > div,
+    main {
+      max-width: 1380px;
+      margin: auto;
+      padding: 16px 3vw;
+    }
+    header > div,
+    .flex,
+    .controls,
+    .top {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .logo {
+      width: 40px;
+      height: 40px;
+      margin-right: 5px;
+    }
+    .muted,
+    small {
+      color: #637874;
+    }
+    header small {
+      color: #99cec0;
+      font: 600 11px monospace;
+      letter-spacing: 2px;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 21px;
+      letter-spacing: 0.5px;
+    }
+    h2 {
+      font-size: 18px;
+    }
+    h3 {
+      font-size: 15px;
+    }
+    button,
+    select {
+      font: inherit;
+      color: inherit;
+      background: white;
+      border: 1px solid var(--line);
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    button:hover,
+    button.on,
+    button.primary {
+      color: white;
+      background: var(--g);
+      border-color: var(--g);
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    button:focus-visible,
+    select:focus-visible {
+      outline: 3px solid #dc9342;
+    }
+    #status {
+      margin-left: auto;
+      color: #c9eee5;
+      font-size: 13px;
+    }
+    #status:before {
+      content: "●";
+      color: #76d6b6;
+      padding-right: 7px;
+    }
+    select {
+      max-width: 100%;
+    }
+    main {
+      padding-top: 20px;
+    }
+    .box,
+    .kpi {
+      background: white;
+      padding: 17px;
+      border-radius: 13px;
+      border: 1px solid var(--line);
+      box-shadow: 0 2px 3px #102e2404;
+      margin-bottom: 14px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+    .kpi {
+      padding: 12px 15px;
+    }
+    .kpi b {
+      display: block;
+      font-size: 24px;
+      letter-spacing: -0.5px;
+      line-height: 1.4;
+      color: var(--g);
+    }
+    .kpi i {
+      color: var(--b);
+      font-weight: 600;
+      font-style: normal;
+    }
+    .kpi small {
+      display: block;
+      font-size: 12px;
+    }
+    .top {
+      margin-bottom: 12px;
+    }
+    .spacer {
+      flex: 1;
+    }
+    .panel {
+      position: relative;
+      min-width: 0;
+    }
+    .caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 0 7px;
+      font-weight: 650;
+      color: var(--g);
+    }
+    .base {
+      color: var(--b);
+    }
+    .visual {
+      position: relative;
+      background: #eaf0ed;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      aspect-ratio: 1;
+      overflow: hidden;
+    }
+    .visual img,
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .visual img {
+      position: absolute;
+    }
+    .tag {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      padding: 3px 8px;
+      font-size: 12px;
+      background: #0d2422ce;
+      color: white;
+      border-radius: 4px;
+    }
+    .keys {
+      display: flex;
+      gap: 4px;
+      margin: 8px 0;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    kbd {
+      font: 600 12px system-ui;
+      padding: 4px 8px;
+      background: #f0f3f3;
+      border-radius: 5px;
+      color: #889793;
+    }
+    .pressed {
+      background: var(--g);
+      color: #fff;
+    }
+    .danger {
+      color: #b9491f;
+    }
+    .details {
+      font-size: 12px;
+      min-height: 39px;
+    }
+    .controls {
+      margin-top: 12px;
+    }
+    .controls button {
+      padding: 5px 11px;
+    }
+    .clock {
+      font:
+        600 14px ui-monospace,
+        monospace;
+    }
+    input[type="range"] {
+      width: 100%;
+      margin: 3px 0;
+      accent-color: var(--g);
+      cursor: pointer;
+    }
+    .strip {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      font-size: 11px;
+      margin-bottom: 3px;
+    }
+    .track {
+      height: 9px;
+      position: relative;
+      flex: 1;
+      background: #f0f3f1;
+      border-radius: 4px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .track span {
+      position: absolute;
+      height: 100%;
+    }
+    .events {
+      margin: 9px 0 2px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .events button {
+      font-size: 12px;
+      padding: 3px 8px;
+    }
+    .pill {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      background: #e3f4ec;
+      color: var(--g);
+    }
+    .bad {
+      background: #fff0e4;
+      color: #af4f24;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      margin: 8px 0;
+    }
+    .dot {
+      display: inline-block;
+      vertical-align: middle;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      margin-right: 4px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      white-space: nowrap;
+      text-align: right;
+    }
+    th,
+    td {
+      font-size: 13px;
+      padding: 8px;
+      border-bottom: 1px solid #edf2ef;
+    }
+    th {
+      font-weight: 500;
+      color: #5b746f;
+      background: #f6f9f7;
+    }
+    td:first-child,
+    th:first-child {
+      text-align: left;
+    }
+    tr.active {
+      background: #e8f4ef;
+    }
+    tbody tr:hover {
+      background: #eef7f4;
+    }
+    .scroller {
+      overflow: auto;
+      max-height: 460px;
+    }
+    .scroller thead {
+      position: sticky;
+      top: 0;
+    }
+    td button {
+      padding: 3px 7px;
+      font-size: 12px;
+    }
+    .foot {
+      color: #637975;
+      font-size: 12px;
+      margin-top: 9px;
+    }
+    .bar {
+      height: 6px;
+      background: #edf1ef;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .bar i {
+      display: block;
+      height: 100%;
+      background: #148473;
+    }
+    .bars {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      font-size: 12px;
+      margin-top: 12px;
+    }
+    details summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .train {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+    #curve {
+      height: 165px;
+    }
+    a {
+      color: var(--g);
+    }
+    .num {
+      font-size: 11px;
+      color: #578076;
+      font-weight: 650;
+      letter-spacing: 1.5px;
+      margin-right: 7px;
+    }
+    @media (max-width: 860px) {
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .grid .panel:last-child {
+        grid-column: 1/-1;
+      }
+      .map {
+        max-height: 310px;
+        width: 100%;
+        aspect-ratio: 1.8;
+      }
+      .cards {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .train {
+        display: block;
+      }
+      main {
+        padding: 10px;
+      }
+      .box {
+        padding: 12px;
+      }
+      .kpi {
+        padding: 8px;
+      }
+      .kpi b {
+        font-size: 19px;
+      }
+      .kpi small {
+        font-size: 11px;
+      }
+      .bars {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .caption {
+        font-size: 12px;
+      }
+      .caption span {
+        max-width: 65%;
+      }
+      .controls {
+        gap: 5px;
+      }
+      kbd {
+        font-size: 11px;
+        padding: 3px 5px;
+      }
+      #status {
+        margin: 0;
+      }
+      .details {
+        min-height: 54px;
+      }
+      .top {
+        gap: 7px;
+      }
+      h1 {
+        font-size: 18px;
+      }
+      .keys {
+        min-height: 43px;
+      }
+    }
+
+    #comparison {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 12px;
+    }
+    .lane {
+      padding: 12px 16px;
+      text-align: left;
+      line-height: 1.6;
+    }
+    .lane span {
+      float: right;
+      font-size: 12px;
+    }
+    .lane div {
+      display: grid;
+      grid-template-columns: 75px 1fr 49px;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      margin-top: 5px;
+    }
+    .lane i {
+      height: 7px;
+      border-radius: 4px;
+    }
+    .lane em {
+      font-style: normal;
+      text-align: right;
+    }
+    #stats {
+      padding: 6px 0 12px;
+      line-height: 1.9;
+    }
+    #files a {
+      color: var(--g);
+      text-decoration: underline;
+      margin-right: 15px;
+    }
+    #examples {
+      display: flex;
+      gap: 8px 18px;
+      flex-wrap: wrap;
+      margin: 0 0 12px;
+      font-size: 13px;
+    }
+    #examples a {
+      color: #096c5e;
+      text-underline-offset: 4px;
+    }
+    #note {
+      margin: 0 0 12px;
+      font-size: 13px;
+      color: #48635c;
+    }
+  </style>
+  <header>
+    <div>
+      <svg class="logo" viewBox="0 0 40 40">
+        <path fill="#68ceb1" d="M3 11 20 2 37 11 20 20z" />
+        <path fill="#339a81" d="M3 13 19 22V39L3 30Z" />
+        <path fill="#fcce85" d="M37 13 21 22V39L37 30Z" />
+        <path d="M8 11 18 6 25 10 19 13 26 16" fill="none" stroke="#153e35" stroke-width="2" />
+      </svg>
+      <div>
+        <small>ROUTE 04　/　MOTION LAB</small>
+        <h1>固定目标移动实验</h1>
+      </div>
+      <div id="status">读取实机记录…</div>
+    </div>
+  </header>
+  <main>
+    <div class="top">
+      <h2>实机对照</h2>
+      <select id="split" aria-label="实验批次"></select
+      ><select id="left" aria-label="基线"></select>
+      对比
+      <select id="right" aria-label="候选策略"></select>
+      <span class="spacer"></span
+      ><select id="kind" aria-label="资源">
+        <option value="">全部资源</option>
+        <option value="wood">原木</option>
+        <option value="coal">煤炭</option></select
+      ><select id="terrain" aria-label="地形">
+        <option value="">全部地形</option>
+        <option value="complex">仅复杂地形</option>
+      </select>
+    </div>
+    <nav id="examples" aria-label="典型回放"></nav>
+    <p id="note"></p>
+    <div class="cards" id="cards"></div>
+    <section class="box">
+      <div class="top">
+        <h2 id="scene">等待对照</h2>
+        <select id="pick" aria-label="场景"></select
+        ><button id="before">上局</button><button id="after">下局</button><span class="spacer"></span
+        ><button id="link">复制回放链接</button>
+      </div>
+      <div class="grid" id="panels"></div>
+      <div class="controls">
+        <button id="play" class="primary">▶ 播放</button><button id="back">-1 刻</button
+        ><button id="next">+1 刻</button><button id="start">回到起点</button>
+        <select id="speed" aria-label="速度">
+          <option value=".25">0.25×</option>
+          <option value=".5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option></select
+        ><span class="spacer"></span><span class="clock" id="clock"></span>
+      </div>
+      <input type="range" min="0" value="0" id="seek" aria-label="同步游戏刻" />
+      <div id="strips"></div>
+      <div class="events" id="events"></div>
+      <p class="foot">
+        按游戏刻同步 · 蓝／绿为行走，浅灰为无位移指令，金色为采集，红色为受阻。每 2
+        刻保存一张画面，状态与按键逐刻记录。空格播放，方向键逐刻，Shift + 方向键跳 8 刻。
+      </p>
+      <details open style="margin-top: 12px">
+        <summary id="decision">PPO 步法分布</summary>
+        <div id="prob" class="bars"></div>
+        <p id="why" class="foot"></p>
+      </details>
+      <p class="foot" id="files"></p>
+    </section>
+    <section class="box">
+      <div class="top">
+        <h2>分地形表现</h2>
+        <span class="spacer"></span
+        ><select id="measure">
+          <option value="duration">到达耗时 · 刻</option>
+          <option value="changes">换键次数</option>
+          <option value="stalled_steps">按键后微动 · 刻</option>
+          <option value="invalid">停步或受阻 · 刻</option>
+          <option value="turn">累计转角 · 度</option>
+          <option value="pre_path">到达前路程 · 格</option>
+          <option value="stuck_events">全程卡住次数</option>
+        </select>
+      </div>
+      <div id="stats"></div>
+      <div id="comparison"></div>
+      <p class="foot">
+        按已完成配对算每局平均值。按键后微动表示到达前按下方向键但水平位移小于 0.04
+        格。点击地形可打开对应回放。到达耗时对未到达局计入整局时长。
+      </p>
+    </section>
+    <section class="box">
+      <div class="top">
+        <h2>逐场景结果</h2>
+        <span id="paired" class="muted"></span><span class="spacer"></span
+        ><select id="filter">
+          <option value="">全部状态</option>
+          <option value="stuck">有卡住</option>
+          <option value="miss">有未获物</option>
+          <option value="done">仅已配对</option>
+        </select>
+      </div>
+      <div class="scroller">
+        <table>
+          <thead id="head"></thead>
+          <tbody id="body"></tbody>
+        </table>
+      </div>
+      <p class="foot">
+        指标卡只统计同资源、同布局且两组均已完成的场次。到达要求距目标外缘 ≤ 1.5 格且脚底高度与目标底部相差
+        &lt; 0.55 格。未到达按全局耗时计。连续 8 刻发出移动指令且水平总路程 &lt; 0.25
+        格为卡住，持续受阻只计一次。换键统计到达前移动按键组合变化，包括启停。资源进包才算获物。到达和入包列单位为游戏刻。停步或受阻包含到达前的观察与瞄准。池边距离按角色中心到水面或岩浆外缘计算。
+      </p>
+    </section>
+    <section class="box">
+      <div class="top">
+        <h2>模拟训练曲线</h2>
+        <select id="run"></select
+        ><span class="pill">独立于实机成绩</span>
+      </div>
+      <div class="train">
+        <canvas id="curve"></canvas>
+        <div id="training"></div>
+      </div>
+    </section>
+    <p class="foot">
+      实验场景使用 MineRL 512 × 512
+      原始观测。蓝色为左侧基线，绿色为右侧候选。俯视图仅用于离线评估，障碍和目标坐标不输入策略。步法由 PPO
+      逐次选择，目标测量、相机与资源采集使用规则。
+    </p>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      lanes = {
+        flat: "平地",
+        step: "一级台阶",
+        stairs: "连续上坡",
+        wall: "正面挡墙",
+        gate: "窄门",
+        mix: "绕墙上坡",
+        slalom: "错位绕障",
+        water: "水池绕行",
+        lava: "岩浆绕行",
+        bank: "水岸直行",
+        shore: "岩浆旁直行",
+      },
+      items = { wood: "采木", coal: "采煤" },
+      colors = ["#4564ae", "#087566"],
+      arms = {
+        rule: "U2 原版",
+        shared: "同感知规则",
+        same: "同收尾规则",
+        v1: "PPO 初版",
+        v2: "PPO 二版",
+        v3: "PPO 三版",
+        v4: "P4 宽池",
+        pickup: "P3 补捡",
+        tuned: "P3 修订",
+        live: "P3 重测墙面",
+        close: "P3 贴近采集",
+        guard: "P3 最终版",
+        ppo: "P3 PPO",
+      },
+      splits = { dev: "开发", final: "留出评测", check: "修订留出", risk: "液体留出", audit: "扩展验证" },
+      moves = ["前进", "左前", "右前", "左移", "右移", "前跳", "左前跳", "右前跳", "左跳", "右跳"],
+      keyMap = { forward: "W", left: "A", back: "S", right: "D", jump: "跳", attack: "采集" },
+      phase = {
+        leave_heat: "远离热源",
+        avoid_lava: "避开岩浆",
+        navigate: "接近",
+        settle: "站稳",
+        cut: "采集",
+        aim: "瞄准",
+        scan: "环视",
+        explore: "探索",
+        chop: "挥砍",
+        align: "对准",
+        pickup: "拾取",
+        approach: "靠近",
+        confirm: "复核",
+        equip: "装备",
+        recover: "恢复",
+        route_scan: "脱困环视",
+        route_walk: "脱困移动",
+        lost_ore: "丢失矿石",
+      };
+    const name = (a) => arms[a] || a,
+      options = (id, arr, val, fn = (k) => k) => {
+        $(id).replaceChildren(...arr.map((k) => new Option(fn(k), k)));
+        if (arr.includes(val)) $(id).value = val;
+      },
+      unique = (arr) => Array.from(new Set(arr)),
+      fmt = (n) => (n == null ? "—" : Number(n).toFixed(1)),
+      key = (r) => [r.item, r.lane, r.variant].join("_"),
+      label = (id) => {
+        let [i, l, v] = id.split("_");
+        return items[i] + " · " + lanes[l] + " / " + v;
+      };
+    let data,
+      pairs = {},
+      active = [],
+      T = 0,
+      end = 1,
+      playing = false,
+      timer,
+      ids = [],
+      cur = "",
+      token = 0,
+      initial = true,
+      hash = location.hash.slice(1).split("/"),
+      lastCount = -1;
+    for (let k in lanes) $("terrain").append(new Option(lanes[k], k));
+    $("panels").innerHTML =
+      [0, 1]
+        .map(
+          (i) =>
+            `<div class="panel"><div class="caption" style="color:${colors[i]}" id="cap${i}"></div><div class="visual"><img alt="实机回放" id="pic${i}"><span class="tag" id="tag${i}"></span></div><div id="keys${i}" class="keys"></div><div class="details" id="detail${i}"></div></div>`,
+        )
+        .join("") +
+      '<div class="panel"><div class="caption">俯视轨迹 <label><input type="checkbox" id="estimate" checked>障碍估计</label><label><input type="checkbox" id="future" checked>完整路线</label></div><div class="visual map"><canvas id="map"></canvas></div><div id="legend" class="legend"></div><div class="details muted" id="position"></div></div>';
+    function aggregate(p, k, ratio = false) {
+      return p.map((list) =>
+        list.length
+          ? ratio
+            ? list.filter((r) => r[k]).length + "/" + list.length
+            : fmt(list.reduce((s, r) => s + r[k], 0) / list.length)
+          : "—",
+      );
+    }
+    function breakdown(common, labels) {
+      const k = $("measure").value,
+        groups = {},
+        wins = [0, 0],
+        results = [[], []];
+      for (let pair of common) {
+        (groups[pair[0].lane] ??= []).push(pair);
+        pair.forEach((r, i) => {
+          if (r.duration < pair[1 - i].duration) wins[i]++;
+          results[i].push(r);
+        });
+      }
+      let lines = Object.entries(groups).map(([lane, rows]) => [
+        lane,
+        rows,
+        [0, 1].map((i) => rows.reduce((s, p) => s + p[i][k], 0) / rows.length),
+      ]);
+      let peak = Math.max(0.1, ...lines.flatMap((l) => l[2]));
+      $("stats").innerHTML = common.length
+        ? results
+            .map(
+              (arr, i) =>
+                '<div style="color:' +
+                colors[i] +
+                '">' +
+                name(labels[i]) +
+                "　先到 " +
+                wins[i] +
+                " 局　到达前受阻 " +
+                arr.filter((r) => r.pre_stuck).length +
+                " 局　按键后微动 " +
+                arr.reduce((s, r) => s + r.stalled_steps, 0) +
+                " 刻　生命减少 " +
+                arr.filter((r) => r.hurt).length +
+                " 局　左右反向 " +
+                arr.reduce((s, r) => s + r.flips, 0) +
+                " 次" +
+                (i
+                  ? "　安全改步 " +
+                    arr.reduce((s, r) => s + r.interventions, 0) +
+                    " 次　交回 U2 " +
+                    arr.filter((r) => r.handoff).length +
+                    " 局"
+                  : "") +
+                "</div>",
+            )
+            .join("")
+        : "当前没有完整配对";
+      $("comparison").replaceChildren();
+      for (let [lane, rows, values] of lines) {
+        let btn = document.createElement("button");
+        btn.className = "lane";
+        btn.innerHTML =
+          lanes[lane] +
+          '<span class="muted">' +
+          rows.length +
+          " 对</span>" +
+          values
+            .map(
+              (v, i) =>
+                '<div style="color:' +
+                colors[i] +
+                '">' +
+                name(labels[i]) +
+                '<i style="background:' +
+                colors[i] +
+                ";width:" +
+                (100 * v) / peak +
+                '%"></i><em>' +
+                fmt(v) +
+                "</em></div>",
+            )
+            .join("");
+        btn.onclick = () => {
+          $("filter").value = "";
+          table();
+          select(key(rows[0][0]));
+          $("scene").scrollIntoView({ block: "start" });
+        };
+        $("comparison").append(btn);
+      }
+    }
+    $("measure").onchange = () => table();
+    function table() {
+      const labels = [$("left").value, $("right").value];
+      pairs = {};
+      for (const r of data.trials) {
+        if (
+          r.group != $("split").value ||
+          !labels.includes(r.arm) ||
+          ($("kind").value && r.item != $("kind").value)
+        )
+          continue;
+        let f = $("terrain").value;
+        if (f && (f == "complex" ? r.lane == "flat" : r.lane != f)) continue;
+        (pairs[key(r)] ??= [null, null])[labels.indexOf(r.arm)] = r;
+      }
+      ids = Object.keys(pairs).sort((a, b) => label(a).localeCompare(label(b), "zh"));
+      let common = ids.map((k) => pairs[k]).filter((p) => p.every(Boolean)),
+        P = [0, 1].map((i) => common.map((p) => p[i]));
+      breakdown(common, labels);
+      $("cards").innerHTML = [
+        ["到达目标", "reached", true],
+        ["资源进包", "got", true],
+        ["平均到达 / 刻", "duration"],
+        ["全程卡住 / 次", "stuck_events"],
+        ["平均换键 / 次", "changes"],
+      ]
+        .map(([t, k, ratio]) => {
+          let [a, b] = aggregate(P, k, ratio);
+          if (k == "stuck_events" && common.length) [a, b] = P.map((l) => l.reduce((s, r) => s + r[k], 0));
+          return `<div class="kpi"><small>${t}</small><b>${b}</b><small>${name(labels[0])}　<i>${a}</i></small></div>`;
+        })
+        .join("");
+      $("paired").textContent = common.length + " 对 / " + ids.length + " 场景";
+      $("head").innerHTML =
+        "<tr><th>场景</th>" +
+        labels
+          .map((a) =>
+            ["到达", "入包", "路程", "卡住", "换键", "转角", "停步或受阻"]
+              .map((k, i) => "<th>" + (i ? "" : name(a) + " · ") + k + "</th>")
+              .join(""),
+          )
+          .join("") +
+        "</tr>";
+      let show = $("filter").value;
+      ids = ids.filter(
+        (k) =>
+          !show ||
+          (show == "done"
+            ? pairs[k].every(Boolean)
+            : pairs[k].some((r) => r && (show == "miss" ? !r.got : r.stuck_events))),
+      );
+      $("body").innerHTML = ids
+        .map(
+          (k) =>
+            '<tr data-k="' +
+            k +
+            '"><td><button>' +
+            label(k) +
+            "</button></td>" +
+            pairs[k]
+              .map((r, i) =>
+                !r
+                  ? "<td colspan=7>待测</td>"
+                  : `<td style="color:${colors[i]}">${r.arrive ?? "未到"}</td><td><span class="pill ${r.got ? "" : "bad"}">${r.got ? r.ticks : "未获"}</span></td><td>${fmt(r.pre_path)}</td><td class="${r.stuck_events ? "danger" : ""}">${r.stuck_events}</td><td>${r.changes}</td><td>${fmt(r.turn)}°</td><td>${r.invalid} 刻</td>`,
+              )
+              .join("") +
+            "</tr>",
+        )
+        .join("");
+      options("pick", ids, cur, label);
+    }
+    function configure() {
+      $("note").textContent =
+        {
+          dev: "开发用例 · 用于调试，未配对的场次不计入指标。",
+          final: "首次留出 · P3 PPO 使用初始检测器。修订、补捡、重测墙面均为同场复测。",
+          check: "修订留出 · 自适应矿面识别，布局 10、11。重测墙面为事后复测。",
+          risk: "液体留出 · 两种模型共用最终视觉和采集规则。P4 额外训练过宽障碍。",
+          audit: "扩展验证 · 同收尾规则与 P3 最终版仅步法不同。移动固定后，采集逻辑在同场景迭代。",
+        }[$("split").value] || "";
+      let list = unique(data.trials.filter((r) => r.group == $("split").value).map((r) => r.arm));
+      let bases = ["rule", "same", "shared"].filter((x) => list.includes(x));
+      if (
+        list.includes("ppo") &&
+        list.some((v) => ["pickup", "v4", "tuned", "live", "close", "guard"].includes(v))
+      )
+        bases.push("ppo");
+      if (list.includes("guard") && list.includes("close")) bases.push("close");
+      if (list.includes("tuned") && list.includes("live")) bases.push("tuned");
+      if (list.includes("v1") && list.includes("v3")) bases.push("v1");
+      options(
+        "left",
+        bases,
+        initial ? hash[1] || (bases.includes("same") ? "same" : bases[0]) : $("left").value,
+        name,
+      );
+      options(
+        "right",
+        list
+          .filter((x) => !["rule", "shared", "same", $("left").value].includes(x))
+          .sort((a, b) => Number(b == "ppo") - Number(a == "ppo")),
+        initial ? hash[2] || (list.includes("guard") ? "guard" : "ppo") : $("right").value,
+        name,
+      );
+      table();
+    }
+    function canvas(id) {
+      const cv = $(id),
+        w = cv.clientWidth,
+        h = cv.clientHeight,
+        d = devicePixelRatio || 1;
+      cv.width = w * d;
+      cv.height = h * d;
+      const c = cv.getContext("2d");
+      c.scale(d, d);
+      return [c, w, h];
+    }
+    function route() {
+      const [c, w, h] = canvas("map"),
+        spec = active.find(Boolean)?.spec;
+      if (!spec) return;
+      let [gx, gy, gz] = spec.target,
+        coal = active.find(Boolean).summary.item == "coal";
+      let rows = active.filter(Boolean).flatMap((a) => a.rows),
+        xs = rows.map((r) => r.x),
+        zs = rows.map((r) => r.z);
+      let lo = Math.min(-5, ...xs) - 1,
+        hi = Math.max(6, ...xs) + 1,
+        z0 = Math.min(-1, ...zs) - 1,
+        z1 = Math.max(gz + 3, ...zs) + 1;
+      const u = Math.min((w - 20) / (hi - lo), (h - 16) / (z1 - z0)),
+        x = (v) => w / 2 + ((hi + lo) / 2 - v) * u,
+        y = (v) => h / 2 + ((z0 + z1) / 2 - v) * u;
+      c.fillStyle = "#eff4ee";
+      c.fillRect(0, 0, w, h);
+      for (let [a, b, d, e, f, g, k] of spec.blocks) {
+        c.fillStyle = { grass: "#8abf832a", water: "#5999d9", lava: "#ef7032" }[k] || "#748580";
+        c.fillRect(x(e + 1), y(g + 1), (e - a + 1) * u, (g - d + 1) * u);
+        if (k == "water" || k == "lava") {
+          c.fillStyle = "white";
+          c.font = "bold 12px system-ui";
+          c.fillText(
+            k == "water" ? "水" : "岩浆",
+            x((a + e + 1) / 2) - (k == "water" ? 6 : 12),
+            y((d + g + 1) / 2) + 4,
+          );
+        }
+        if (k == "grass") {
+          c.fillStyle = "#658963";
+          c.font = "11px system-ui";
+          c.fillText("+" + (b - 63) + " 格", 9, y(d) - 5);
+        }
+      }
+      c.strokeStyle = "#30483915";
+      c.lineWidth = 1;
+      c.beginPath();
+      for (let i = -60; i < 60; i++) {
+        c.moveTo(x(i), 0);
+        c.lineTo(x(i), h);
+        c.moveTo(0, y(i));
+        c.lineTo(w, y(i));
+      }
+      c.stroke();
+      c.fillStyle = "#d48b33";
+      c.fillRect(x(gx + (coal ? 2 : 1)), y(gz + (coal ? 2 : 1)), u * (coal ? 3 : 1), u * (coal ? 2 : 1));
+      c.fillStyle = "#85521d";
+      c.font = "bold 12px system-ui";
+      c.fillText(coal ? "煤" : "木", x(gx + 0.5) - 6, y(gz + (coal ? 2 : 1)) - 5);
+      const ref = active[1]?.rows[T - (T % 4)];
+      if ($("estimate").checked && ref?.nav.obstacles && T < active[1].rows.length) {
+        c.save();
+        c.setLineDash([4, 2]);
+        c.lineWidth = 2.5;
+        c.strokeStyle = "#914da4";
+        for (let [l, r, f, e] of ref.nav.obstacles) {
+          if (l === 8 && r === 9 && f === 12 && e === 13) continue;
+          c.strokeRect(x(ref.x - l), y(ref.z + e), (r - l) * u, (e - f) * u);
+        }
+        c.restore();
+      }
+      active.forEach((a, i) => {
+        if (!a) return;
+        for (let all of [true, false]) {
+          if (all && !$("future").checked) continue;
+          c.beginPath();
+          c.strokeStyle = colors[i];
+          c.lineWidth = all ? 1.6 : 2.8;
+          c.setLineDash(all ? [4, 4] : []);
+          c.globalAlpha = all ? 0.46 : 1;
+          for (let r of [...a.rows, a.end].slice(0, all ? undefined : T + 1)) c.lineTo(x(r.x), y(r.z));
+          c.stroke();
+          c.setLineDash([]);
+          c.globalAlpha = 1;
+        }
+        for (let r of a.rows)
+          if (r.stuck && (r.t <= T || $("future").checked)) {
+            c.beginPath();
+            c.arc(x(r.x), y(r.z), 3.5, 0, 7);
+            c.fillStyle = "#d26230";
+            c.fill();
+          }
+        let r = a.rows[T] || a.end;
+        c.save();
+        c.translate(x(r.x), y(r.z));
+        c.rotate((r.yaw * Math.PI) / 180);
+        c.beginPath();
+        c.moveTo(0, -10);
+        c.lineTo(-7, 7);
+        c.lineTo(0, 4);
+        c.lineTo(7, 7);
+        c.closePath();
+        c.fillStyle = colors[i];
+        c.fill();
+        c.lineWidth = 1.5;
+        c.strokeStyle = "#fff";
+        c.stroke();
+        c.restore();
+      });
+      c.fillStyle = "#486158";
+      c.font = "11px system-ui";
+      c.fillText("起点", x(spec.start[0]) + 12, y(spec.start[2]) + 4);
+      c.fillText("↑ +Z", 10, 19);
+    }
+    function curve() {
+      let [c, w, h] = canvas("curve"),
+        list = data.training[$("run").value];
+      if (!list?.length) return;
+      const end = list.at(-1),
+        x = (r) => 35 + ((w - 49) * r.steps) / end.steps,
+        y = (v) => 8 + (h - 30) * (1 - v);
+      c.font = "10px system-ui";
+      for (let v of [0, 0.25, 0.5, 0.75, 1]) {
+        c.fillStyle = "#637874";
+        c.fillText(Math.round(v * 100) + "%", 0, y(v) + 4);
+        c.fillStyle = "#e0e8e5";
+        c.fillRect(34, y(v), w - 45, 1);
+      }
+      for (let [k, color] of [
+        ["success", colors[1]],
+        ["clean", colors[0]],
+      ]) {
+        c.strokeStyle = color;
+        c.lineWidth = 2.5;
+        c.beginPath();
+        for (let r of list) c.lineTo(x(r), y(r[k]));
+        c.stroke();
+      }
+      c.fillStyle = "#59706b";
+      c.fillText("0", 32, h - 4);
+      c.fillText(end.steps.toLocaleString() + " 步", w - 85, h - 4);
+      $("training").innerHTML =
+        "<h3>" +
+        end.update +
+        " 批 · " +
+        end.steps.toLocaleString() +
+        ' 次模拟决策</h3><p style="color:#087566">到达率 ' +
+        (end.success * 100).toFixed(1) +
+        '%</p><p style="color:#4564ae">无碰撞到达率 ' +
+        (end.clean * 100).toFixed(1) +
+        '%</p><p class="foot">每个点为该批模型在模拟器中的确定性测试，按已结束轨迹统计。实机分数见上方配对表。</p>';
+    }
+    const marker = (s, c) => '<span><i class="dot" style="background:' + c + '"></i>' + s + "</span>";
+    function stop() {
+      playing = false;
+      clearInterval(timer);
+      $("play").textContent = "▶ 播放";
+    }
+    function address() {
+      return "#" + [$("split").value, $("left").value, $("right").value, cur, T].join("/");
+    }
+    function draw(t) {
+      T = Math.min(end, Math.max(0, Math.round(t)));
+      $("clock").textContent = T + " / " + end + " 刻 · " + (T / 20).toFixed(2) + " 秒";
+      $("seek").value = T;
+      active.forEach((a, i) => {
+        const pic = $("pic" + i),
+          k = $("keys" + i),
+          d = $("detail" + i);
+        pic.style.display = a ? "block" : "none";
+        if (!a) {
+          $("tag" + i).textContent = "本组尚无记录";
+          d.textContent = k.textContent = "";
+          return;
+        }
+        let r = a.rows[T],
+          u = r ? T - (T % 2) : a.rows.length,
+          src = a.folder + "/" + u + ".jpg";
+        if (pic.getAttribute("src") != src) pic.src = src;
+        $("tag" + i).textContent = r
+          ? (r.stuck ? "受阻 · " : "") + (phase[r.phase] || r.phase) + " · " + u + " 刻"
+          : (a.metric.got ? "已入包" : "本局结束") + " · " + u + " 刻";
+        r = r || a.end;
+        k.innerHTML = Object.entries(keyMap)
+          .map(([k, v]) => '<kbd class="' + (r.keys?.includes(k) ? "pressed" : "") + '">' + v + "</kbd>")
+          .join("");
+        d.innerHTML =
+          "位置 (" +
+          [r.x, r.y, r.z].map(fmt).join(", ") +
+          ")　朝向 " +
+          fmt(r.yaw) +
+          "°<br>生命 " +
+          r.life +
+          "　原木 " +
+          r.log +
+          "　煤 " +
+          r.coal +
+          (r.risk ? '　<span class="danger">' + r.risk + "</span>" : "");
+      });
+      let a = active[1],
+        r = a?.rows[T],
+        n = r?.nav;
+      $("decision").textContent = (a ? name(a.summary.arm) : "策略") + " 步法分布";
+      $("prob").innerHTML = n?.probabilities
+        ? n.probabilities
+            .map(
+              (v, i) =>
+                '<div style="color:' +
+                (i == n.action ? "#087566" : "#697973") +
+                '">' +
+                moves[i] +
+                " " +
+                (v * 100).toFixed(1) +
+                '%<div class="bar"><i style="width:' +
+                v * 100 +
+                '%"></i></div></div>',
+            )
+            .join("")
+        : "";
+      $("why").textContent = n?.probabilities
+        ? "实际选择 " +
+          moves[n.action] +
+          (n.masked?.length ? "　已屏蔽 " + n.masked.map((m) => moves[m]).join("、") : "") +
+          (n.requested != null && n.requested != n.action ? "　安全层调整前 " + moves[n.requested] : "") +
+          "　估计目标偏移 " +
+          fmt(n.goal[0]) +
+          " 格　前方 " +
+          fmt(n.goal[1]) +
+          " 格　" +
+          (n.step > 10 ? "前方未见台阶" : "距台阶 " + fmt(n.step) + " 格")
+        : a?.metric.handoff === "no_visual_goal"
+          ? "开局未识别目标，本局由 U2 接管，PPO 没有输出步法。"
+          : "当前没有 PPO 步法输出。可拖回接近阶段查看各动作概率。";
+      $("position").innerHTML = active
+        .map((a, i) =>
+          a
+            ? '<span style="color:' +
+              colors[i] +
+              '">' +
+              name(a.summary.arm) +
+              "</span>　到达 " +
+              (a.summary.arrive ?? "—") +
+              "　卡住 " +
+              a.summary.stuck_events +
+              " 次　" +
+              fmt(a.summary.path) +
+              " 格" +
+              (a.metric.clearance != null ? "　距池边最小 " + a.metric.clearance.toFixed(2) + " 格" : "") +
+              (a.metric.stalled_steps ? "　微动 " + a.metric.stalled_steps + " 刻" : "") +
+              (a.metric.immersed ? "　落入池内" : "") +
+              (a.metric.hurt ? "　受伤" : "")
+            : "",
+        )
+        .join("<br>");
+      route();
+      if (!playing) history.replaceState(null, "", address());
+    }
+    function toggle() {
+      if (playing) {
+        stop();
+        draw(T);
+        return;
+      }
+      if (!end) return;
+      if (T >= end) draw(0);
+      playing = true;
+      $("play").textContent = "Ⅱ 暂停";
+      timer = setInterval(
+        () => {
+          draw(T + 1);
+          if (T >= end) {
+            stop();
+            draw(T);
+          }
+        },
+        50 / Number($("speed").value),
+      );
+    }
+    async function select(k, t = 0) {
+      stop();
+      const id = ++token;
+      if (!ids.includes(k)) {
+        if (!ids.length) {
+          $("scene").textContent = "无匹配场次";
+          active = [null, null];
+          end = T = 0;
+          cur = "";
+          for (let key of ["cap0", "cap1", "events", "strips", "legend", "files"]) $(key).replaceChildren();
+          draw(0);
+          return;
+        }
+        k = ids.find((id) => pairs[id].every(Boolean)) || ids[0];
+      }
+      cur = k;
+      $("scene").textContent = label(k);
+      $("pick").value = k;
+      document
+        .querySelectorAll("tr[data-k]")
+        .forEach((el) => el.classList.toggle("active", el.dataset.k == k));
+      const files = await Promise.all(
+        pairs[k].map(async (r) =>
+          r
+            ? { ...(await (await fetch(r.folder + "/trace.json")).json()), folder: r.folder, metric: r }
+            : null,
+        ),
+      );
+      if (id != token) return;
+      active = files;
+      end = Math.max(...active.map((a) => a?.rows.length || 0));
+      $("seek").max = end;
+      $("strips").replaceChildren();
+      $("events").replaceChildren();
+      let labels = [$("left").value, $("right").value];
+      $("files").innerHTML =
+        active
+          .map((a, i) =>
+            a
+              ? '<a href="' +
+                a.folder +
+                '/trace.json" download="' +
+                cur +
+                "_" +
+                labels[i] +
+                '.json">' +
+                name(labels[i]) +
+                " · 逐刻轨迹</a>"
+              : "",
+          )
+          .join("") +
+        (active[1]?.summary.model
+          ? '<a href="models/' +
+            active[1].summary.model +
+            '" download>下载当前策略 · ' +
+            active[1].summary.model +
+            "</a>"
+          : "");
+      $("legend").innerHTML =
+        labels.map((v, i) => marker(name(v), colors[i])).join("") +
+        marker("目标", "#d48b33") +
+        marker("障碍", "#748580") +
+        marker("受阻", "#d26230") +
+        marker("右侧估计", "#914da4");
+      active.forEach((a, i) => {
+        $("cap" + i).innerHTML =
+          "<span>" +
+          name(labels[i]) +
+          "</span>" +
+          (a
+            ? '<span class="pill ' +
+              (a.metric.got ? "" : "bad") +
+              '">' +
+              (a.metric.got ? a.summary.ticks + " 刻获物" : "未获物") +
+              "</span>"
+            : "");
+        if (!a) return;
+        let strip = document.createElement("div");
+        strip.className = "strip";
+        strip.innerHTML =
+          '<span style="color:' +
+          colors[i] +
+          ';width:65px">' +
+          name(a.summary.arm) +
+          '</span><div class="track"></div>';
+        let tr = strip.lastChild;
+        tr.onclick = (e) => {
+          stop();
+          draw((end * (e.clientX - tr.getBoundingClientRect().left)) / tr.clientWidth);
+        };
+        let ev = (t, title) => {
+          if (t == null) return;
+          let b = document.createElement("button");
+          b.textContent = name(a.summary.arm) + " · " + title + " " + t;
+          b.onclick = () => {
+            stop();
+            draw(t);
+          };
+          $("events").append(b);
+        };
+        let lastJump = -100,
+          lastStall = -100;
+        for (let r of a.rows) {
+          let shade = r.stuck
+            ? "#d26230"
+            : r.keys.includes("attack")
+              ? "#d7a653"
+              : r.keys.some((v) => ["forward", "left", "right", "back"].includes(v))
+                ? colors[i]
+                : "#cdd7d4";
+          tr.insertAdjacentHTML(
+            "beforeend",
+            '<span style="background:' +
+              shade +
+              ";left:" +
+              (100 * r.t) / end +
+              "%;width:" +
+              101 / end +
+              '%"></span>',
+          );
+          if (
+            r.t < (a.summary.arrive ?? a.summary.ticks) &&
+            r.ds < 0.04 &&
+            r.keys.some((k) => ["forward", "left", "right", "back"].includes(k)) &&
+            (a.rows[r.t - 1]?.ds ?? 1) >= 0.04 &&
+            a.rows[r.t + 1]?.ds < 0.04
+          )
+            ev(r.t, "微动");
+          if (
+            r.t &&
+            r.t % 4 === 0 &&
+            r.nav.obstacles &&
+            a.rows[r.t - 4]?.nav.obstacles &&
+            r.nav.obstacles.filter((b) => b[2] < 11).length >
+              a.rows[r.t - 4].nav.obstacles.filter((b) => b[2] < 11).length
+          )
+            ev(r.t, "发现新障碍");
+          if (r.nav.handoff) ev(r.t, "交回 U2 · " + r.nav.handoff);
+          if (r.t % 4 == 0 && r.nav.requested != null && r.nav.requested != r.nav.action) ev(r.t, "安全改步");
+          if (r.keys.includes("jump") && r.t - lastJump > 14 && r.t < (a.summary.arrive ?? 90)) {
+            ev(r.t, "起跳");
+            lastJump = r.t;
+          }
+          if (r.stuck && r.t - lastStall > 12) {
+            ev(r.t, "受阻");
+            lastStall = r.t;
+          }
+        }
+        ev(a.summary.arrive, "到达");
+        ev(a.summary.attack, "开采");
+        if (a.metric.got) ev(a.summary.ticks, "获物");
+        $("strips").append(strip);
+      });
+      draw(t);
+    }
+    async function refresh() {
+      let resp = await fetch("index.json", { cache: "no-store" });
+      data = await resp.json();
+      $("status").textContent =
+        "实机已完成 " +
+        data.trials.length +
+        " 局　" +
+        (data.pending ? "待完成 " + data.pending + " 局" : "本批已结束");
+      if (data.trials.length === lastCount) {
+        curve();
+        return;
+      }
+      lastCount = data.trials.length;
+      let gs = unique(data.trials.map((r) => r.group)),
+        df =
+          gs.includes("audit") &&
+          data.trials.filter((r) => r.group == "audit" && r.arm == "same").length === 8
+            ? "audit"
+            : gs.includes("check") && data.trials.filter((r) => r.group == "check").length >= 20
+              ? "check"
+              : gs.includes("final") && data.trials.some((r) => r.group == "final" && r.arm == "ppo")
+                ? "final"
+                : "dev";
+      const links = [
+        ["最终步法", "audit", "same", "guard", "wood_slalom_2", 20],
+        ["原版 U2", "audit", "rule", "guard", "coal_gate_3", 20],
+        ["远矿漏检", "final", "ppo", "tuned", "coal_gate_7", 16],
+        ["发现第二道墙", "final", "tuned", "live", "coal_slalom_7", 12],
+        ["采集侧滑", "audit", "close", "guard", "wood_slalom_2", 98],
+        ["岩浆池", "risk", "rule", "ppo", "wood_lava_8", 22],
+        ["水池", "risk", "rule", "ppo", "coal_water_9", 20],
+      ];
+      $("examples").replaceChildren();
+      for (let [title, g, base, actor, k, t] of links) {
+        if (
+          ![base, actor].every((a) => data.trials.some((r) => r.group === g && r.arm === a && key(r) === k))
+        )
+          continue;
+        let link = document.createElement("a");
+        link.textContent = title;
+        link.href = "#" + [g, base, actor, k, t].join("/");
+        $("examples").append(link);
+      }
+      options("split", gs, initial ? hash[0] || df : $("split").value, (g) => splits[g] || g);
+      options("run", Object.keys(data.training), $("run").value || "p3");
+      curve();
+      let prev = active.map((a) => a?.folder).join();
+      configure();
+      document
+        .querySelectorAll("tr[data-k]")
+        .forEach((el) => el.classList.toggle("active", el.dataset.k == cur));
+      if (initial || prev != pairs[cur]?.map((a) => a?.folder).join()) {
+        await select(
+          initial
+            ? hash[3] ||
+                ($("split").value == "audit" && pairs.wood_slalom_2?.every(Boolean)
+                  ? "wood_slalom_2"
+                  : $("split").value == "check" && pairs.coal_mix_10?.every(Boolean)
+                    ? "coal_mix_10"
+                    : $("split").value == "final" && pairs.wood_slalom_6?.every(Boolean)
+                      ? "wood_slalom_6"
+                      : "")
+            : cur,
+          initial ? Number(hash[4] || 0) : T,
+        );
+      }
+      initial = false;
+    }
+    for (let id of ["split", "left", "right", "kind", "terrain", "filter"])
+      $(id).onchange = () => {
+        if (id === "split") {
+          $("left").value = $("split").value === "audit" ? "same" : "rule";
+          $("right").value = $("split").value === "audit" ? "guard" : "ppo";
+          const oldHash = hash;
+          hash = [$("split").value];
+          initial = true;
+          configure();
+          initial = false;
+          hash = oldHash;
+        } else configure();
+        select(ids.includes(cur) ? cur : "");
+      };
+    $("body").onclick = (e) => {
+      const r = e.target.closest("[data-k]");
+      if (r) select(r.dataset.k);
+    };
+    $("pick").onchange = () => select($("pick").value);
+    $("before").onclick = () => select(ids[(ids.indexOf(cur) + ids.length - 1) % ids.length]);
+    $("after").onclick = () => select(ids[(ids.indexOf(cur) + 1) % ids.length]);
+    $("play").onclick = toggle;
+    $("seek").oninput = () => {
+      stop();
+      draw(+$("seek").value);
+    };
+    $("start").onclick = () => {
+      stop();
+      draw(0);
+    };
+    $("speed").onchange = () => {
+      if (playing) {
+        stop();
+        toggle();
+      }
+    };
+    $("back").onclick = () => {
+      stop();
+      draw(T - 1);
+    };
+    $("next").onclick = () => {
+      stop();
+      draw(T + 1);
+    };
+    $("run").onchange = curve;
+    $("future").onchange = route;
+    $("estimate").onchange = route;
+    $("link").onclick = async () => {
+      let url = location.href.split("#")[0] + address();
+      try {
+        await navigator.clipboard.writeText(url);
+        $("link").textContent = "已复制";
+        setTimeout(() => ($("link").textContent = "复制回放链接"), 1500);
+      } catch {
+        prompt("回放地址", url);
+      }
+    };
+    window.onkeydown = (e) => {
+      if (["INPUT", "SELECT", "BUTTON"].includes(e.target.tagName)) return;
+      if (e.code == "Space") {
+        e.preventDefault();
+        toggle();
+      }
+      if (["ArrowLeft", "ArrowRight"].includes(e.code)) {
+        e.preventDefault();
+        stop();
+        draw(T + (e.shiftKey ? 8 : 1) * (e.code == "ArrowLeft" ? -1 : 1));
+      }
+    };
+    window.onresize = () => {
+      route();
+      curve();
+    };
+    window.onhashchange = () => {
+      stop();
+      for (let id of ["filter", "terrain", "kind"]) $(id).value = "";
+      hash = location.hash.slice(1).split("/");
+      lastCount = -1;
+      initial = true;
+      refresh();
+    };
+    refresh();
+    setInterval(() => {
+      if (!document.hidden) refresh();
+    }, 12000);
+  </script>
+</html>

@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>搜索记忆 · Route 04</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #1a3635;
+      font:
+        14px/1.55 system-ui,
+        "Microsoft YaHei",
+        sans-serif;
+      background: #f2f6f4;
+      font-variant-numeric: tabular-nums;
+    }
+    header {
+      color: white;
+      background: #102f2b;
+    }
+    header > div,
+    main {
+      max-width: 1400px;
+      margin: auto;
+      padding: 18px 3vw;
+    }
+    header > div,
+    nav,
+    .flex {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header small {
+      color: #a7d5c6;
+      letter-spacing: 0.16em;
+    }
+    header a {
+      color: #bbf2d5;
+      margin-left: auto;
+    }
+    a {
+      color: #137b68;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 22px;
+    }
+    h2 {
+      font-size: 16px;
+    }
+    button,
+    select {
+      font: inherit;
+      background: white;
+      border: 1px solid #c6d9d1;
+      color: #154f45;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover,
+    select:hover,
+    button.active {
+      background: #def1e8;
+    }
+    #play {
+      background: #137763;
+      color: white;
+      min-width: 74px;
+    }
+    #seek {
+      flex: 1;
+      min-width: 90px;
+      accent-color: #137763;
+    }
+    article,
+    nav,
+    .card {
+      background: white;
+      border-radius: 13px;
+      border: 1px solid #d6e2da;
+      padding: 14px;
+      min-width: 0;
+    }
+    section {
+      display: grid;
+      gap: 12px;
+      margin: 13px 0;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(250px, 0.82fr);
+    }
+    .totals {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    b {
+      font-weight: 650;
+    }
+    strong {
+      font-size: 22px;
+      display: block;
+      color: #15695b;
+    }
+    small,
+    .muted {
+      color: #667e79;
+      font-size: 12px;
+    }
+    .title {
+      font-weight: 700;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .a {
+      color: #506fb1;
+    }
+    .b {
+      color: #00806b;
+    }
+    figure {
+      margin: 0;
+      background: #193431;
+      position: relative;
+      aspect-ratio: 1;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    img,
+    canvas {
+      width: 100%;
+      display: block;
+    }
+    figure span {
+      position: absolute;
+      top: 9px;
+      left: 9px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: #112427d9;
+      color: white;
+    }
+    .panel {
+      font-size: 13px;
+    }
+    .panel p {
+      padding: 6px 0;
+      border-bottom: 1px solid #edf1ee;
+      min-height: 33px;
+    }
+    .panel .stat {
+      margin: 7px 0;
+      font-weight: 600;
+    }
+    #route,
+    #curve {
+      background: #f3f7f5;
+      border-radius: 8px;
+      margin: 9px 0;
+    }
+    #events {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin: 10px 0 0;
+      max-height: 93px;
+      overflow: auto;
+    }
+    #events button {
+      padding: 3px 7px;
+      font-size: 12px;
+    }
+    table {
+      border-collapse: collapse;
+      text-align: left;
+      white-space: nowrap;
+      width: 100%;
+      font-size: 13px;
+    }
+    td,
+    th {
+      border-bottom: 1px solid #dce7e2;
+      padding: 9px 12px;
+    }
+    tr[data-k] {
+      cursor: pointer;
+    }
+    tr[data-k]:hover,
+    tr.active {
+      background: #e2f2ed;
+    }
+    #caption {
+      margin-bottom: 8px;
+    }
+    #status {
+      margin-left: auto;
+    }
+    .scroll {
+      overflow: auto;
+    }
+    .legend {
+      font-size: 12px;
+      display: flex;
+      gap: 12px;
+    }
+    .tag {
+      font-size: 12px;
+      background: #eaf1f3;
+      border-radius: 6px;
+      padding: 3px 7px;
+    }
+    @media (max-width: 950px) {
+      section {
+        grid-template-columns: 1fr 1fr;
+      }
+      aside {
+        grid-column: 1/-1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .totals {
+        grid-template-columns: 1fr 1fr;
+      }
+      strong {
+        font-size: 19px;
+      }
+    }
+    @media (max-width: 580px) {
+      main {
+        padding: 9px;
+      }
+      .card,
+      article,
+      nav {
+        padding: 8px;
+      }
+      section {
+        gap: 6px;
+      }
+      .title {
+        font-size: 13px;
+        display: block;
+      }
+      .title a {
+        display: block;
+        font-size: 11px;
+      }
+      button,
+      select {
+        font-size: 13px;
+        padding: 6px 7px;
+      }
+      .panel {
+        font-size: 12px;
+      }
+      aside {
+        display: block;
+      }
+      h1 {
+        font-size: 19px;
+      }
+      #seek {
+        order: 5;
+        width: 100%;
+        flex: auto;
+      }
+      figure span {
+        font-size: 11px;
+        left: 3px;
+        top: 3px;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <div>
+        <small>ROUTE 04　/　SEARCH</small>
+        <h1>搜索记忆 · 同场景对照</h1>
+      </div>
+      <a href="search.zip">下载代码和说明 ↓</a>
+    </div>
+  </header>
+  <main>
+    <div class="flex">
+      <select id="group" aria-label="评测组"></select
+      ><select id="scene" aria-label="场景"></select
+      ><select id="filter" aria-label="结果筛选">
+        <option value="all">全部结果</option>
+        <option value="diff">入包结果不同</option>
+        <option value="fail">新版未入包</option>
+        <option value="turn">新版转向减少</option></select
+      ><small id="status"></small>
+    </div>
+    <section id="totals" class="totals"></section>
+    <div id="caption"></div>
+    <nav>
+      <button id="prev">− 2</button><button id="play">播放</button
+      ><button id="next">+ 2</button
+      ><input id="seek" aria-label="时间轴" type="range" min="0" value="0" /><b
+        id="tick"
+      ></b
+      ><select id="speed" aria-label="速度">
+        <option value=".5">0.5×</option>
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option>
+        <option value="4">4×</option></select
+      ><button id="link">复制此刻</button>
+    </nav>
+    <section>
+      <article id="panel0" class="panel"></article>
+      <article id="panel1" class="panel"></article>
+      <aside class="card">
+        <div>
+          <h2>俯视轨迹</h2>
+          <div class="legend">
+            <b class="a">● U2</b><b class="b">● 搜索记忆</b
+            ><span>橙点　停滞</span>
+          </div>
+          <canvas id="route" width="680" height="500"></canvas>
+        </div>
+        <div>
+          <h2>累计转向角度</h2>
+          <canvas id="curve" width="680" height="330"></canvas>
+          <small id="angles"></small>
+          <h2>关键时刻</h2>
+          <div id="events"></div>
+        </div>
+      </aside>
+    </section>
+    <article>
+      <h2>逐场对照</h2>
+      <p class="muted">
+        各列均按 U2 →
+        搜索记忆排列。点击行切换场景。候选包括待二次确认的框，可能误报。未入包按实际截止刻计入均值，空场探针单列。
+      </p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>场景</th>
+              <th>入包</th>
+              <th>用时 · 刻</th>
+              <th>首个候选 · 刻</th>
+              <th>首次攻击 · 刻</th>
+              <th>全景转头</th>
+              <th>搜索转向</th>
+              <th>全部转向</th>
+              <th>重复环视</th>
+              <th>停滞</th>
+              <th>最低生命</th>
+            </tr>
+          </thead>
+          <tbody id="results"></tbody>
+        </table>
+      </div>
+      <p class="muted">
+        每 2
+        刻保存一帧，轨迹与状态逐刻记录。早结束的一侧停在终帧。搜索转向包括全景扫描、复查和换向，全部转向还包括瞄准、绕障观察与避险。停滞为连续移动
+        8 刻水平路程不足 0.25 格，同一次持续停滞只计一次。重复环视按 144
+        刻内、距离小于 2 格、角差小于 24° 的重复全景扫描决策计数。
+      </p>
+    </article>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      colors = ["#506fb1", "#00806b"],
+      titles = {
+        near: "正面近树",
+        slope: "两级坡地",
+        crown: "枝叶遮挡",
+        bank: "水边绕行",
+        rear: "背后树木",
+        grove: "多树遮挡",
+        cow: "移动猎物",
+        ore: "侧后矿面",
+        empty: "空场探针",
+        hill: "自然坡顶",
+      },
+      names = {
+        dev: "初版开发",
+        fix: "修复回测",
+        tune: "变更布局",
+        hold: "冻结留出",
+        natural: "自然地图",
+        audit: "补充回测",
+        extend: "远树复查",
+        grove: "多树复查",
+        steady: "稳定朝向",
+        crop: "相连树冠",
+        guard: "最终回退验证",
+      },
+      phases = {
+        scan: "环视",
+        route_scan: "绕障观察",
+        route_walk: "绕障行走",
+        survey: "环视",
+        local_check: "局部复查",
+        local_aim: "边缘校准",
+        check_crown: "转向树冠",
+        viewpoint: "换位观察",
+        change_side: "换向",
+        approach: "靠近",
+        aim: "瞄准",
+        chop: "砍树",
+        confirm: "二次确认",
+        relocate: "换位",
+        align: "对齐",
+        track: "追踪",
+        close_in: "接近",
+        strike: "攻击",
+        recover_target: "重锁",
+        explore: "探索",
+        pickup: "拾取",
+        collect: "收集",
+        arm: "装备",
+        recover: "恢复",
+        turn: "转向",
+        level: "平视",
+        refine: "校准",
+        finish_cut: "采矿",
+        finish_aim: "矿面确认",
+        seek_drop: "寻找掉落",
+        verify_pickup: "确认拾取",
+        cooldown: "冷却",
+        equip: "装备",
+        recheck: "复查",
+        cut: "采矿",
+        lost_ore: "矿脉丢失",
+        lost_prey: "猎物丢失",
+        check_ground: "查看地面",
+        swim: "游泳",
+      },
+      out = (s) =>
+        ({
+          got: "成功",
+          death: "死亡",
+          timeout: "超时",
+          probe: "观察",
+          ended: "终止",
+        })[s.outcome],
+      scene = (p) => titles[p.lane] + " · " + p.v,
+      fmt = (x) => Math.round(x),
+      mean = (a, k) => a.reduce((t, x) => t + x[k], 0) / a.length,
+      options = (e, list, val) => {
+        e.replaceChildren(...list.map(([v, t]) => new Option(t, v)));
+        if (list.some((r) => r[0] == val)) e.value = val;
+      };
+    let data = [],
+      pairs = [],
+      active = [],
+      key = "",
+      t = 0,
+      timer = null,
+      epoch = 0;
+    function table(prefer) {
+      let all = data.filter((p) => p.group == $("group").value),
+        rows = all.filter((p) => p.arms[0].item),
+        stats = rows.length ? rows : all;
+      let cols = [0, 1].map((i) => stats.map((p) => p.arms[i])),
+        both = (f) => cols.map(f).join(" → ");
+      $("totals").innerHTML = [
+        [
+          "入包成功 · 排除空场",
+          rows.length
+            ? both(
+                (a) =>
+                  a.filter((s) => s.outcome == "got").length + "/" + a.length,
+              )
+            : "—",
+        ],
+        ["平均限时用时 · 刻", both((a) => mean(a, "ticks").toFixed(1))],
+        ["平均搜索转向", both((a) => fmt(mean(a, "search_turn")) + "°")],
+        ["平均全部转向", both((a) => fmt(mean(a, "turn")) + "°")],
+      ]
+        .map(
+          ([k, v]) =>
+            "<div class=card><small>" +
+            k +
+            "</small><strong>" +
+            v +
+            "</strong></div>",
+        )
+        .join("");
+      pairs = all.filter(
+        ({ arms: [u, m] }) =>
+          ({
+            diff: u.outcome != m.outcome,
+            fail: m.outcome == "timeout",
+            turn: m.turn < u.turn,
+            all: true,
+          })[$("filter").value],
+      );
+      if (!pairs.length) {
+        $("filter").value = "all";
+        pairs = all;
+      }
+      $("status").textContent =
+        all.length +
+        " 对 · " +
+        (["natural", "extend"].includes(all[0].group)
+          ? "自然地形"
+          : all[0].group == "audit"
+            ? "开发点回测"
+            : "受控场地") +
+        " · 20 刻/秒";
+      options(
+        $("scene"),
+        pairs.map((p) => [p.key, scene(p)]),
+        prefer,
+      );
+      $("results").replaceChildren(
+        ...pairs.map((p) => {
+          let tr = document.createElement("tr");
+          tr.dataset.k = p.key;
+          tr.onclick = () => select(p.key, 0);
+          let vals = [
+            scene(p),
+            ...[
+              "outcome",
+              "ticks",
+              "first_candidate",
+              "first_attack",
+              "scans",
+              "search_turn",
+              "turn",
+              "repeats",
+              "stuck",
+              "hp",
+            ].map((k) =>
+              p.arms
+                .map((s) =>
+                  k == "outcome"
+                    ? out(s)
+                    : k.includes("turn")
+                      ? fmt(s[k]) + "°"
+                      : (s[k] ?? "—"),
+                )
+                .join(" → "),
+            ),
+          ];
+          for (let v of vals) tr.insertCell().textContent = v;
+          return tr;
+        }),
+      );
+    }
+    function line(c, pts, color, width = 4) {
+      c.beginPath();
+      for (let [x, y] of pts) c.lineTo(x, y);
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.stroke();
+    }
+    function dot(c, x, y, color, size = 7) {
+      c.fillStyle = color;
+      c.beginPath();
+      c.arc(x, y, size, 0, 7);
+      c.fill();
+    }
+    function charts() {
+      let c = $("route").getContext("2d"),
+        g = $("curve").getContext("2d"),
+        all = active.flatMap((a) => a.path),
+        xs = all.map((r) => r.x),
+        zs = all.map((r) => r.z),
+        x = Math.min(...xs),
+        z = Math.min(...zs),
+        w = Math.max(...xs) - x,
+        h = Math.max(...zs) - z,
+        k = Math.min(580 / Math.max(2, w), 400 / Math.max(2, h)),
+        xy = (r) => [340 + (r.x - x - w / 2) * k, 250 + (r.z - z - h / 2) * k],
+        max = Math.max(60, ...active.map((a) => a.summary.turn));
+      c.clearRect(0, 0, 680, 500);
+      g.clearRect(0, 0, 680, 330);
+      for (let j = 0; j < 680; j += Math.max(24, k))
+        line(
+          c,
+          [
+            [j, 0],
+            [j, 500],
+          ],
+          "#dce7e2",
+          1,
+        );
+      for (let j = 0; j < 500; j += Math.max(24, k))
+        line(
+          c,
+          [
+            [0, j],
+            [680, j],
+          ],
+          "#dce7e2",
+          1,
+        );
+      g.font = c.font = "22px system-ui";
+      g.fillStyle = c.fillStyle = "#607873";
+      g.fillText(fmt(max) + "°", 6, 32);
+      g.fillText("0°", 30, 298);
+      g.fillText($("seek").max + " t", 598, 322);
+      c.fillText("X →   Z ↓", 14, 30);
+      line(
+        g,
+        [
+          [90, 20],
+          [90, 285],
+          [655, 285],
+        ],
+        "#b0c4be",
+        2,
+      );
+      let tx = (t) => 90 + (560 * t) / +$("seek").max;
+      active.forEach((a, i) => {
+        let p = a.path,
+          now = Math.min(t, p.length - 1),
+          col = colors[i];
+        line(c, p.map(xy), col + "44");
+        line(c, p.slice(0, now + 1).map(xy), col, 5);
+        for (let r of p.slice(0, now))
+          if (r.stuck) dot(c, ...xy(r), "#e98338", 5);
+        let [cx, cy] = xy(p[now]),
+          rad = (p[now].yaw * Math.PI) / 180;
+        dot(c, cx, cy, col, 9);
+        line(
+          c,
+          [
+            [cx, cy],
+            [cx - 30 * Math.sin(rad), cy + 30 * Math.cos(rad)],
+          ],
+          col,
+          5,
+        );
+        let pts = a.turn.map((v, j) => [tx(j), 285 - (250 * v) / max]);
+        line(g, pts, col, 4);
+        dot(g, ...pts[now], col);
+      });
+      line(
+        g,
+        [
+          [tx(t), 15],
+          [tx(t), 290],
+        ],
+        "#253b37",
+        2,
+      );
+      $("angles").textContent = active
+        .map(
+          (a, i) =>
+            (i ? "新版 " : "U2 ") +
+            fmt(a.turn[Math.min(t, a.turn.length - 1)]) +
+            "°",
+        )
+        .join("　/　");
+    }
+    function draw(v) {
+      t = Math.min(+$("seek").max, Math.max(0, v));
+      $("seek").value = t;
+      $("tick").textContent = t + " / " + $("seek").max + " 刻";
+      active.forEach((a, i) => {
+        let s = a.summary,
+          j = Math.min(t, s.ticks),
+          r = a.path[j],
+          done = j === s.ticks;
+        let src = a.folder + "/" + (done ? j : j - (j % 2)) + ".jpg";
+        if ($("pic" + i).getAttribute("src") != src) $("pic" + i).src = src;
+        $("state" + i).textContent = done
+          ? out(s)
+          : r.stage + " · " + (phases[r.phase] || r.phase);
+        $("cmd" + i).textContent = done
+          ? "已结束"
+          : (r.keys.join(" + ") || "无按键") +
+            "　" +
+            r.macro +
+            "　偏航 " +
+            fmt(r.yaw) +
+            "°";
+        $("info" + i).textContent =
+          "生命 " +
+          r.life +
+          "　氧气 " +
+          r.air +
+          "　原木 " +
+          r.log +
+          "　煤 " +
+          r.coal +
+          "　肉 " +
+          r.meat;
+        $("msg" + i).textContent = done
+          ? "终帧"
+          : r.stuck
+            ? "停滞"
+            : r.risk
+              ? "地形 · " + r.risk
+              : r.repeat
+                ? "重复环视"
+                : r.search
+                  ? [
+                      r.search.reason === "wood_fallback" ? "沿用 U2" : r.search.central ? "局部树冠" : r.search.steady ? "保持原方向" : r.search.extended ? "延长观察" :
+                        r.search.reason === "canopy_recheck" ? "树冠方向一致" :
+                        r.search.views ? "附近已看 " + r.search.views + " 帧" : "短时记忆",
+                      r.search.bearing != null
+                        ? "方位 " + r.search.bearing + "°"
+                        : r.search.tries
+                          ? "复查 " + r.search.tries + " 次"
+                          : r.search.saturated
+                            ? "触发换位"
+                            : "",
+                    ].join("　")
+                  : r.target
+                    ? "发现候选"
+                    : "—";
+      });
+      charts();
+      history.replaceState(null, "", "#" + key + "/" + t);
+    }
+    function stop() {
+      clearInterval(timer);
+      timer = null;
+      $("play").textContent = "播放";
+    }
+    function play() {
+      if (timer) return stop();
+      if (t == +$("seek").max) draw(0);
+      $("play").textContent = "暂停";
+      timer = setInterval(
+        () => {
+          draw(t + 2);
+          if (t == +$("seek").max) stop();
+        },
+        100 / +$("speed").value,
+      );
+    }
+    async function select(k, v) {
+      stop();
+      let id = ++epoch,
+        p = pairs.find((x) => x.key == k) || pairs[0];
+      key = p.key;
+      $("scene").value = key;
+      let a = await Promise.all(
+        p.arms.map(async (s) => {
+          let d = await (await fetch(s.folder + "/trace.json")).json();
+          let turn = [0];
+          for (let r of d.rows) turn.push(turn.at(-1) + Math.abs(r.camera[1]));
+          return { ...d, path: [...d.rows, d.end], turn, folder: s.folder };
+        }),
+      );
+      if (id != epoch) return;
+      active = a;
+      $("caption").textContent =
+        scene(p) +
+        "　" +
+        ({
+          dev: "初版实验，保留改进前的失败。",
+          fix: "复用初版 U2 对照，复测修复后的记忆。",
+          hold: "冻结评测，后续修订另列。",
+          guard: "交付版，复用同场 U2，已用于诊断。多树歧义时交回 U2。",
+          crop: p.v === 5 ? "新布局，两侧重新运行。" : "相连树冠复查，复用稳定朝向组 U2。此布局已用于诊断。",
+          steady: p.v === 4 ? "新布局，两侧重新运行。" : "稳定朝向，复用同场 U2。此布局已用于诊断。",
+          grove: p.v === 2 ? "多树复查，复用留出组 U2。此布局已用于诊断。" : "多树复查，新增布局，两侧重新运行。",
+          audit: "冻结版 B3 复查。使用原 U2 对照，未计入留出统计。",
+          extend: "同一自然坡顶，单独对照 360 刻。此组仅验证延长树冠观察。",
+          natural: "自然坡顶，固定种子 76190521、起点和朝向。",
+          tune: "变更目标距离、偏移及遮挡的开发组。",
+        }[p.group] || "");
+      $("events").replaceChildren();
+      $("seek").max = Math.max(...a.map((d) => d.summary.ticks));
+      let events = [];
+      a.forEach((d, i) => {
+        let s = d.summary,
+          cls = i ? "b" : "a";
+        $("panel" + i).innerHTML =
+          '<div class="title ' +
+          cls +
+          '">' +
+          (i ? (p.group === "guard" ? "搜索记忆 · 交付版" : "搜索记忆") : "U2 规则") +
+          " · " +
+          out(s) +
+          '<a href="' +
+          d.folder +
+          '/trace.json" download>轨迹 ↓</a></div><figure><img id="pic' +
+          i +
+          '" alt="同步画面"><span id="state' +
+          i +
+          '"></span></figure><div class=stat>' +
+          s.ticks +
+          " 刻　" +
+          s.path.toFixed(1) +
+          " 格　转向 " +
+          fmt(s.turn) +
+          "°　停滞 " +
+          s.stuck +
+          '</div><p id="cmd' +
+          i +
+          '"></p><p id="info' +
+          i +
+          '"></p><p id="msg' +
+          i +
+          '"></p>';
+        let seen = new Set();
+        function ev(j, title) {
+          if (seen.has(title)) return;
+          seen.add(title);
+          events.push([j, i, title]);
+        }
+        for (let r of d.rows) {
+          if (r.target) ev(r.t, "目标");
+          if (r.stuck) ev(r.t, "停滞");
+          if (r.repeat) ev(r.t, "重复");
+          if (r.keys.includes("attack")) ev(r.t, "攻击");
+          if (
+            [
+              "local_aim",
+              "local_check",
+              "viewpoint",
+              "relocate",
+              "change_side",
+              "check_crown",
+            ].includes(r.phase)
+          )
+            ev(r.t, phases[r.phase]);
+        }
+        ev(s.ticks, out(s));
+      });
+      for (let [j, i, name] of events.sort((a, b) => a[0] - b[0])) {
+        let b = document.createElement("button");
+        b.textContent = (i ? "新" : "旧") + " · " + name + " " + j;
+        b.className = i ? "b" : "a";
+        b.onclick = () => {
+          stop();
+          draw(j);
+        };
+        $("events").append(b);
+      }
+      document
+        .querySelectorAll("tr[data-k]")
+        .forEach((r) => r.classList.toggle("active", r.dataset.k == key));
+      draw(v);
+    }
+    $("play").onclick = play;
+    $("speed").onchange = () => {
+      if (timer) {
+        stop();
+        play();
+      }
+    };
+    $("next").onclick = () => draw(t + 2);
+    $("prev").onclick = () => draw(t - 2);
+    $("seek").oninput = () => draw(+$("seek").value);
+    $("scene").onchange = () => select($("scene").value, 0);
+    $("group").onchange = $("filter").onchange = () => {
+      table(key);
+      select($("scene").value, 0);
+    };
+    $("link").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        $("link").textContent = "已复制";
+        setTimeout(() => ($("link").textContent = "复制此刻"), 1200);
+      } catch {
+        prompt("复制地址", location.href);
+      }
+    };
+    async function load() {
+      data = await (await fetch("pairs.json", { cache: "no-store" })).json();
+      if (!data.length) return;
+      let [g, k, v] = location.hash.slice(1).split("/"),
+        groups = ["hold", "guard", "crop", "steady", "grove", "natural", "extend", "tune", "fix", "dev", "audit"].filter(
+          (x) => data.some((p) => p.group === x),
+        );
+      options(
+        $("group"),
+        groups.map((x) => [x, names[x]]),
+        g,
+      );
+      table(g + "/" + k);
+      await select($("scene").value, Number(v) || 0);
+    }
+    load();
+  </script>
+</html>

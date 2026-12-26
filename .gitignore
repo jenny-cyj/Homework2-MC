@@ -29,3 +29,14 @@ scripts/summarize_experiments.py
 scripts/train_resolutions.py
 scripts/train_skills.py
 *.whl
+
+# Local PPO assets, traces and exported models
+checkpoints/
+*.torchscript
+*.safetensors
+*.pt
+*.pth
+*.npz
+*.npy
+*.zip
+!scripts/p5_layouts/*.json
