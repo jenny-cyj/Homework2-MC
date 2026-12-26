@@ -13,7 +13,7 @@ def load(p):
 
 def landing(root):
     groups=[]
-    for file in sorted(root.glob('*/episodes.csv')):
+    for file in sorted(root.glob('*/episodes.csv'),key=lambda p: (p.parent.name!='escape',p.parent.name)):
         folder=file.parent
         rows=load(file)
         if not rows:
