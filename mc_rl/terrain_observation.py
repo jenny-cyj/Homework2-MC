@@ -49,9 +49,9 @@ def blue_evidence(pov, view):
     return bool(view.region(wide,.625,.875,.25,.75).mean() > .18), bool(gap), bool(side)
 
 
-def observe(pov, s, pose, previous, water_state, distance, *, rgb=False):
+def observe(pov, s, pose, previous, water_state, distance, *, rgb=False, lava_rgb=False):
     """Update B's immersion history once. Keep route estimates on the observation."""
-    view = GroundView(pov)
+    view = GroundView(pov, lava_rgb=lava_rgb)
     if rgb:
         wide, gap, side = blue_evidence(pov,view)
     else:

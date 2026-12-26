@@ -9,7 +9,7 @@ import numpy as np
 
 from mc_rl.mock_env import MockSurviveEnv
 from mc_rl.unified import UnifiedDay
-from scripts import unified_batch, unified_day, report_unified_day
+from scripts import unified_batch, unified_day, report_unified_day, unified_replay
 from survive_day.constants import EVAL_SEEDS
 
 
@@ -24,6 +24,28 @@ class DayTests(unittest.TestCase):
         self.assertFalse(set(EVAL_SEEDS).intersection(unified_batch.SEEDS))
         with self.assertRaises(ValueError):
             unified_day.run('guard',EVAL_SEEDS[0],None,'cpu')
+
+    def test_dynamic_comparison_and_replay(self):
+        seeds = set(unified_batch.DYNAMIC_SEEDS)
+        self.assertEqual(len(seeds),5)
+        self.assertFalse(seeds.intersection(EVAL_SEEDS))
+        self.assertFalse(seeds.intersection(unified_batch.SEEDS))
+        with TemporaryDirectory() as tmp:
+            dest = Path(tmp)
+            plan = dict(arms=unified_batch.DYNAMIC_ARMS,seeds=[123],device='cpu',files={})
+            unified_day.write(dest/'plan.json',plan)
+            unified_day.write(dest/'running.json',dict(jobs=[]))
+            with self.assertRaisesRegex(ValueError,'Plan changed'):
+                unified_batch.prepare(dest,'cpu')
+            self.assertFalse(report_unified_day.report(dest))
+            self.assertIn('U2 动态调度',(dest/'STATUS.md').read_text())
+            folder = dest/'U_123'/'try1'
+            folder.mkdir(parents=True)
+            row = dict(t=8500,stage='shelter',phase='site',macro='look_down',life=20,food=20,
+                       log=1,meat=0,frame=True,nav=dict(schedule='deadline',return_at=8500))
+            (folder/'decisions.jsonl').write_text(json.dumps(row)+'\n')
+            unified_replay.generate(dest,{})
+            self.assertIn('到达撤退时间 · 当前撤退线 8500 刻',(folder/'replay.html').read_text())
 
     def test_short_local_episode_and_report(self):
         with TemporaryDirectory() as tmp:

@@ -5,6 +5,24 @@ import sys
 import time
 from scripts.report_unified_day import NAMES, STAGES
 
+REASONS = {
+    'materials':'准备材料或工具', 'search':'寻找资源', 'committed':'继续当前技能',
+    'confirmed':'两次确认目标', 'inventory':'利用已有材料照明', 'eat':'进食',
+    'health':'生命偏低', 'damage':'近期受伤', 'hunger':'饥饿', 'stocked':'补给已足',
+    'deadline':'到达撤退时间', 'no_window':'时间不够开新任务', 'safety':'安全撤退',
+    'no_safe_path':'找不到安全路线', 'no_dry_route':'找不到干燥路线',
+    'dark_descent':'进入黑暗低地',
+}
+
+
+def schedule_text(nav):
+    if 'return_at' not in nav:
+        return ''
+    reason = nav.get('schedule')
+    label = REASONS.get(reason, reason or '安全接管')
+    return f"{label} · 当前撤退线 {nav['return_at']} 刻"
+
+
 STYLE = """<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <style>body{max-width:680px;margin:2em auto;padding:0 1em;background:#101d25;color:#eef6f9;font:16px/1.6 sans-serif}
 a{color:#7ddac6}img{display:block;width:min(100%,512px);margin:12px auto;border-radius:8px}button,select{padding:6px;margin:2px;background:#254354;color:white;border:0;border-radius:5px;cursor:pointer}input{width:100%;accent-color:#60dfb4}small{color:#adbec9}</style>"""
@@ -22,9 +40,10 @@ s.max=rows.length-1;
 rows.forEach(([t,stage],i)=>{if(!i||stage!==rows[i-1][1])j.add(new Option(t+' 刻 · '+stage,i))});
 function show(i){
  n=Math.max(0,Math.min(rows.length-1,i));s.value=n;
- const [t,stage,phase,act,hp,food,logs,meat,risk]=rows[n];
+ const [t,stage,phase,act,hp,food,logs,meat,risk,schedule]=rows[n];
  el('pic').src=t+'.jpg';
  el('info').innerText='第 '+t+' 刻 · '+stage+' / '+phase+' · '+act+(risk?' · '+risk:'')+'\\n生命 '+hp+'　饥饿 '+food+'　原木 '+logs+'　肉 '+meat+'　帧 '+(n+1)+' / '+rows.length;
+ if(schedule) el('info').innerText+='\\n'+schedule;
 }
 function stop(){clearInterval(timer);timer=null;el('play').textContent='播放'}
 function toggle(){if(timer)return stop();if(n===rows.length-1)show(0);
@@ -47,7 +66,7 @@ def publish(path,html):
 
 def generate(root,cache):
     links=[]
-    for log in sorted(root.glob('[ABC]_*/try*/decisions.jsonl'),key=lambda f:f.parts[-3][2:]+f.parts[-3][0]):
+    for log in sorted(root.glob('[ABCU]_*/try*/decisions.jsonl'),key=lambda f:f.parts[-3][2:]+f.parts[-3][0]):
         d=log.parent
         key=d.parent.name
         result=d/'result.json'
@@ -60,7 +79,8 @@ def generate(root,cache):
                     continue
                 r=json.loads(line)
                 rows.append([r['t'],STAGES.get(r['stage'],r['stage']),r['phase'],r['macro'],
-                             r['life'],r['food'],r['log'],r['meat'],r['nav'].get('risk')])
+                             r['life'],r['food'],r['log'],r['meat'],r['nav'].get('risk'),
+                             schedule_text(r['nav'])])
             if not rows:
                 continue
             if result.exists():

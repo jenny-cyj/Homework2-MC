@@ -11,17 +11,21 @@ from mc_rl.graded_agent import grade
 from mc_rl.mining import mineral_boxes
 from mc_rl.prey_guard import GuardedPrey
 from mc_rl.rule_motion import Goal
+from mc_rl.target_adapter import TargetAdapter
 from mc_rl.unified_skills import (Aim, Craft, Eat, Explore, Hunt, Proposal, Shelter,
                                   Status, SurfaceMine, Wood)
 
 
-class UnifiedPolicy:
+class UnifiedPolicy(TargetAdapter):
     """Share B's rescue, N2 arbitration, motion feedback and fast command emitter."""
     limits = dict(mine=360, eat=160, craft=480)
+    retire_on_craft_failure = True
+    timed_actions = ('hunt', 'mine')
     yaw_correction = staticmethod(Aim.tracking)
 
-    def __init__(self, trunk, prey, minerals=mineral_boxes, *, mining=True):
+    def __init__(self, trunk, prey, minerals=mineral_boxes, *, mining=True, target_control=None):
         self.mining_enabled = mining
+        self.target_control = target_control
         self.skills = dict(wood=Wood(trunk), craft=Craft(trunk), eat=Eat(trunk, prey),
                            shelter=Shelter(trunk, prey), hunt=Hunt(self),
                            explore=Explore(prey, minerals), mine=SurfaceMine(minerals))
@@ -29,6 +33,8 @@ class UnifiedPolicy:
 
     def reset(self):
         super().reset()
+        if self.target_control is not None:
+            self.target_control.reset()
         for skill in self.skills.values():
             skill.reset()
         self.active = self.proposal = None
@@ -48,7 +54,7 @@ class UnifiedPolicy:
                 self.interrupted_queue = 'air'
             elif now['life'] < self.prev_state['life']:
                 self.interrupted_queue = 'damage'
-            elif self.active in ('hunt','mine') and tick >= self.RETURN_AT:
+            elif self.active in self.timed_actions and tick >= self.RETURN_AT:
                 self.interrupted_queue = 'return'
             elif (self.pending in ('chop','dig_down') and len(self.queue) % 8 == 0
                   and GroundView(observation['pov']).lava()):
@@ -68,7 +74,7 @@ class UnifiedPolicy:
             self.ready[name] = s['ticks'] + (40 if status == Status.SUCCESS else 160)
         if name == 'mine' and status == Status.SUCCESS:
             self.lit = True
-        if name == 'craft' and status == Status.FAILED:
+        if name == 'craft' and status == Status.FAILED and self.retire_on_craft_failure:
             self.withdrawing = True
         self.active = None
         self._cancel_stride()
@@ -135,6 +141,12 @@ class UnifiedPolicy:
     def navigation_stage(self):
         return True
 
+    def _observe_terrain(self, terrain, s):
+        """Optional scheduling hook, including during emergency takeovers."""
+
+    def _propose(self, skill, pov, s):
+        return skill.step(pov, s)
+
     def seek_shelter(self, pov, s):
         # Legacy hunt may request retirement. Only the shelter skill owns a shaft.
         self.withdrawing = True
@@ -194,6 +206,8 @@ class UnifiedPolicy:
         if p.swimming and not terrain.hot:
             level, reason = 'emergency', 'swim'
         self.nav_log.update(mode=terrain.mode, level=level, risk=reason)
+        self._begin_control(terrain)
+        self._observe_terrain(terrain, s)
         if (s['damage_recent'] >= 3 and not self.withdrawing) or self.interrupted_queue:
             self._stop(s, Status.INTERRUPTED, self.interrupted_queue or 'damage')
             if s['damage_recent'] >= 3:
@@ -228,7 +242,8 @@ class UnifiedPolicy:
         else:
             self._schedule(pov, s)
             skill = self.skills[self.active]
-            self.proposal = skill.step(pov, s)
+            self.proposal = self._propose(skill, pov, s)
+            self.proposal = self._static_target(self.proposal, s)
             self.phase, self.target = self.proposal.phase, self.proposal.target
             action = self._safe_action(pov, s, p, terrain, level, reason)
             skill.executed(self.proposal, action)
@@ -248,6 +263,7 @@ class UnifiedPolicy:
                 self.events.append((p.t, 'shelter', 'success', 'sealed'))
             elif self.blocks_in_row >= 3 and self.active in ('hunt','mine'):
                 self._stop(s, Status.BLOCKED, reason or 'no_progress')
+        self._end_control(action)
         p.phase, p.action = self.phase, action
         self.trail.append(p)
         return action
@@ -258,19 +274,28 @@ class UnifiedDay(UnifiedPolicy, AdaptiveAim):
 
 
 def build_unified(weights=None, *, device='cpu', minerals=mineral_boxes, sam=False, depth=False,
-                  mining=True):
+                  mining=True, dynamic=False, target_control=None, search_memory=False):
     if (sam or depth) and device != 'cuda':
         raise ValueError('SAM and depth require CUDA')
-    cls = UnifiedDay
+    policy, cls = UnifiedPolicy, UnifiedDay
+    if dynamic:
+        from mc_rl.dynamic_day import DynamicDay, DynamicPolicy
+        policy, cls = DynamicPolicy, DynamicDay
+    if search_memory:
+        if not dynamic:
+            raise ValueError("Search memory requires U2 (dynamic=True)")
+        from mc_rl.search_memory import SearchDay, SearchPolicy
+        policy, cls = SearchPolicy, SearchDay
     if sam:
         from mc_rl.graph_aim import GraphAim
 
-        class UnifiedGraph(UnifiedPolicy, GraphAim):
+        class UnifiedGraph(policy, GraphAim):
             pass
         cls = UnifiedGraph
     folder = Path(weights) if weights else Path(__file__).resolve().parents[1]/'weights'
     agent = cls(DayVision(folder/'trunk.torchscript', device=device),
-                GuardedPrey(DayVision(folder/'prey.torchscript', device=device)), minerals, mining=mining)
+                GuardedPrey(DayVision(folder/'prey.torchscript', device=device)), minerals,
+                mining=mining, target_control=target_control)
     if depth:
         from mc_rl.depth_gate import load_depth
         agent.depth_gate = load_depth()

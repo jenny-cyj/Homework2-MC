@@ -8,6 +8,7 @@ import torch
 
 from mc_rl.day_vision import DayVision
 from mc_rl.day_navigation import Step, WaterState
+from mc_rl.day_safety import GroundView
 from mc_rl.graded_agent import RGBNavigation, grade
 
 
@@ -69,10 +70,33 @@ class RGBTests(unittest.TestCase):
         self.pov = np.full((512,512,3),(66,105,42),np.uint8)
         self.pose = Step(0,0,64,0,0,0)
 
-    def risk(self):
+    def risk(self, **options):
         terrain = RGBNavigation.sensor(self.pov,dict(air=300,y=64,pitch=0),self.pose,
-                                       None,WaterState(),1.8)
+                                       None,WaterState(),1.8,**options)
         return grade(terrain,self.pose)
+
+    def test_lava_thin_strip_and_broad_ambiguous_pool(self):
+        # A distant pool can span just two rows of 2x2 patches.
+        self.pov[280:292,240:296] = (207,82,15)
+        self.assertEqual(self.risk(lava_rgb=True), ('emergency','lava'))
+        self.pov[260:400,200:340] = (191,95,45)
+        self.assertEqual(self.risk(lava_rgb=True), ('emergency','lava'))
+
+    def test_flower_and_beak_do_not_release_target(self):
+        for rgb in ((197,45,10), (196,91,44), (211,102,47)):
+            self.pov[280:304,240:268] = rgb
+            self.assertEqual(self.risk(), ('emergency','lava'))
+            self.assertEqual(self.risk(lava_rgb=True), ('clear',None))
+        self.pov[345:415,206:312] = (207,82,15)
+        self.assertEqual(self.risk(lava_rgb=True), ('emergency','lava'))
+
+    def test_disjoint_blocks_and_unrelated_orange_support(self):
+        for x in range(160,320,20):
+            self.pov[300:308,x:x+8] = (207,82,15)
+        self.assertTrue(GroundView(self.pov).lava())
+        self.assertFalse(GroundView(self.pov,lava_rgb=True).lava())
+        self.pov[340:364,230:254] = (197,45,10)
+        self.assertFalse(GroundView(self.pov,lava_rgb=True).lava())
 
     def test_blue_sky_to_one_side_is_not_a_pool(self):
         self.pov[:390,:216] = [175,205,255]

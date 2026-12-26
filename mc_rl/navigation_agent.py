@@ -190,12 +190,17 @@ class TimedNavigation(IntegratedAgent):
         return action
 
 
-def build(version='N1+B', weights=None, *, device=None):
-    if version in ('U1', 'U1-no-mine', 'U1-T4C', 'U1-T4C+D'):
+def build(version='N1+B', weights=None, *, device=None, target_control=None):
+    if version in ('U1', 'U1-no-mine', 'U1-T4C', 'U1-T4C+D',
+                   'U2', 'U2-no-mine', 'U2-T4C', 'U2-T4C+D'):
         from mc_rl.unified import build_unified
-        sam = version.startswith('U1-T4C')
+        sam = '-T4C' in version
         return build_unified(weights, device=device or ('cuda' if sam else 'auto'),
-                             sam=sam, depth=version.endswith('+D'), mining=version!='U1-no-mine')
+                             sam=sam, depth=version.endswith('+D'),
+                             mining=not version.endswith('-no-mine'), dynamic=version.startswith('U2'),
+                             target_control=target_control)
+    if target_control is not None:
+        raise ValueError('Target control requires a unified U1/U2 agent')
     if version in ('N2-RGB+D', 'T4C+D'):
         if device not in (None, 'cuda'):
             raise ValueError('Depth experiments require CUDA')

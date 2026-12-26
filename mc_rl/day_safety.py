@@ -12,23 +12,42 @@ MOVES = ('forward', 'forward_jump', 'sprint_jump')
 class GroundView:
     """Small colour masks. Positions refer to the image, never world coordinates."""
 
-    def __init__(self, pov):
+    def __init__(self, pov, *, lava_rgb=False):
         # 128 samples per axis on the 512-pixel observation. Use signed arithmetic.
         step = max(1, len(pov)//128)
         r, g, b = pov[::step, ::step].astype(np.int16).transpose(2, 0, 1)
         self.water = (b > r+32) & (b > g+22)
         self.hot = (r >= 175) & (g*5 > r) & (g*4 < r*3) & (b*3 < r) & (g > b+18)
+        # Keep the broad mask for steering. For small alarms, look for
+        # saturated orange rather than red flowers or brown hit effects.
+        self.orange = None
+        if lava_rgb:
+            self.orange = self.hot & (4*(g-b) >= r) & (g >= 3*b)
 
     def region(self, mask, top, bottom, left, right):
         h, w = mask.shape
         return mask[int(h*top):int(h*bottom), int(w*left):int(w*right)]
 
-    def lava(self):
+    def hot_blocks(self, mask):
         # Include the horizon: a lava pool is a thin orange strip before a jump.
-        area = self.region(self.hot, .43, 1, .14, .86)
-        # Require a filled patch instead of reacting to a few pixels.
-        blocks = area[:-1,:-1] & area[1:,:-1] & area[:-1,1:] & area[1:,1:]
-        return blocks.sum() >= 7
+        area = self.region(mask, .43, 1, .14, .86)
+        return area[:-1,:-1] & area[1:,:-1] & area[:-1,1:] & area[1:,1:]
+
+    def lava(self):
+        blocks = self.hot_blocks(self.hot)
+        if blocks.sum() < 7:
+            return False
+        if self.orange is None:
+            return True
+        # Only label candidate alarms. Count orange support inside each
+        # component, so separate specks cannot validate an unrelated patch.
+        import cv2
+        n, labels, stats, _ = cv2.connectedComponentsWithStats(blocks.astype('uint8'))
+        sizes = stats[1:, cv2.CC_STAT_AREA]
+        support = np.bincount(labels[self.hot_blocks(self.orange)], minlength=n)[1:]
+        # Keep broad hazards even in unusual lighting. A distant strip can
+        # be only two blocks deep, so avoid a minimum height requirement.
+        return bool(((sizes >= 128) | ((sizes >= 7) & (support >= 2))).any())
 
     def water_path(self):
         return (self.region(self.water, .59, .91, .38, .62).mean() > .11 or

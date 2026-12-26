@@ -60,7 +60,7 @@ def run(version, seed, out, device):
                 if agent.mem.decisions != decisions:
                     if agent.mem.ticks - len(agent.queue) != t+1:
                         raise RuntimeError('Agent clock mismatch')
-                    if version == 'U1-no-mine' and agent.stage == 'mine':
+                    if version.endswith('-no-mine') and agent.stage == 'mine':
                         raise RuntimeError('Mining ablation violated')
                     nav = getattr(agent,'nav_log',{})
                     p = getattr(agent,'proposal',None)
@@ -111,7 +111,8 @@ def run(version, seed, out, device):
                 if done:
                     break
         live.update(tracker.summary(),survival_steps=t,alive=bool(info['alive']),
-                    survived_day=bool(info['survived_day']),reason=agent.risk_reason,
+                    survived_day=bool(info['survived_day']),
+                    reason=getattr(agent,'retreat_reason',None) or agent.risk_reason,
                     death_estimate=None if info['alive'] else classify_death(list(history)),
                     transitions=list(getattr(agent,'events',[])))
         live['completed'] = completed_day(live)
@@ -123,7 +124,7 @@ def run(version, seed, out, device):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('version',choices=['guard','U1-no-mine','U1'])
+    parser.add_argument('version',choices=['guard','U1-no-mine','U1','U2-no-mine','U2'])
     parser.add_argument('seed',type=int)
     parser.add_argument('folder',type=Path)
     parser.add_argument('--device',choices=['cuda','cpu'],default='cuda')
