@@ -25,7 +25,7 @@ class GroundView:
             self.orange = self.hot & (4*(g-b) >= r) & (g >= 3*b)
 
     def region(self, mask, top, bottom, left, right):
-        h, w = mask.shape
+        h, w = mask.shape[:2]
         return mask[int(h*top):int(h*bottom), int(w*left):int(w*right)]
 
     def hot_blocks(self, mask):

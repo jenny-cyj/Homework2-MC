@@ -15,14 +15,24 @@ def suspect(level, reason, pose):
 
 
 class DepthGate:
-    def __init__(self, infer):
+    def __init__(self, infer, *, review_ledge=False):
         self.infer = infer
+        self.review_ledge = review_ledge
         self.reset()
 
     def reset(self):
         self.last = self.height = self.probe = None
 
     def check(self, frame, p, action, level, reason):
+        if self.review_ledge and level == 'block' and reason == 'ledge':
+            # Diagnostic only. Never reuse a rejected stride to clear a later move.
+            start = perf_counter()
+            h = self.infer(frame, p.pitch)
+            h = float(h) if h is not None and isfinite(h) else None
+            evidence = 'unknown' if h is None else ('drop' if h >= 2 else 'unconfirmed')
+            return dict(status='call', trigger='ledge_review', height=h,
+                        evidence=evidence, verdict='block',
+                        ms=round(1000*(perf_counter()-start),3))
         if level in ('block', 'emergency'):
             return {'status': 'veto'}
         tag = suspect(level, reason, p)
@@ -57,21 +67,29 @@ class DepthGate:
         return dict(result, height=h, verdict=verdict)
 
 
-def load_depth():
-    """Load only the verified local DA weights. Disabled variants need no transformers."""
+def load_depth_infer(*, device='cuda', assets=None):
+    """Share one verified local DA network across multiple input resolutions."""
     from PIL import Image
     from scripts.depth_infer import ASSETS, FILES, digest, predictor
     from scripts.depth_compare import geometry
+    from pathlib import Path
+    root = ASSETS if assets is None else Path(assets)
     for name, (model, expected) in FILES.items():
-        if model == 'da2mc' and digest(ASSETS/name) != expected:
+        if model == 'da2mc' and digest(root/name) != expected:
             raise ValueError('Unexpected depth asset: '+name)
-    predict = predictor('da2mc', device='cuda', half=True)
+    predict = predictor('da2mc', device=device, half=device=='cuda', assets=root)
 
-    def infer(frame, pitch):
+    def infer(frame, pitch, *, side):
         image = Image.fromarray(frame)
         if image.size != (512,512):
             raise ValueError('Expected a 512 square frame')
         crop = image.crop((172,172,340,340)).resize((512,512),Image.Resampling.BICUBIC)
-        return geometry(predict(crop),pitch)[0]
+        return geometry(predict(crop, input_side=side), pitch)[0]
 
-    return DepthGate(infer)
+    return infer
+
+
+def load_depth(*, device='cuda', assets=None, review_ledge=False, side=476):
+    from functools import partial
+    infer = load_depth_infer(device=device, assets=assets)
+    return DepthGate(partial(infer, side=side), review_ledge=review_ledge)
