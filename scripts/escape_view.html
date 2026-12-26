@@ -23,8 +23,8 @@ details{margin-top:12px;overflow:auto}td,th{text-align:left;padding:6px 12px;bor
 <main>
 <small>ROUTE 4　 /　 B 组实验室　 /　 真实 Minecraft 回放</small>
 <h1>脱困策略同步对照</h1>
-<nav><a href="../terrain.html">C 地形对照</a> · <a href="summary.csv">分组成绩</a> · <a href="pairs.csv">配对差值</a> · <a href="episodes.csv">逐局指标</a> · <a href="lanes.csv">分地形</a> · <a href="unique.csv">去重实机局</a><span class="note">按执行前观测对齐，图像间隔 2 刻，终帧单独保存</span></nav>
-<div class="bar"><select id="kind" aria-label="筛选"><option value="all">全部场景</option><option value="failure">含失败</option><option value="ppo">PPO 未通过</option><option value="trigger">未接管</option><option value="review">配对待核</option><option value="negative">负例</option></select>
+<nav><a href="../index.html">实机总览</a> · <a href="../terrain.html">C 地形对照</a> · <a href="summary.csv">分组成绩</a> · <a href="pairs.csv">配对差值</a> · <a href="episodes.csv">逐局指标</a> · <a href="lanes.csv">分地形</a> · <a href="unique.csv">去重实机局</a><span class="note">按执行前观测对齐，图像间隔 2 刻，终帧单独保存</span></nav>
+<div class="bar"><select id="kind" aria-label="筛选"><option value="all">全部场景</option><option value="hold">受控留出</option><option value="field">自然图</option><option value="failure">含失败</option><option value="ppo">PPO 未通过</option><option value="trigger">未接管</option><option value="review">配对待核</option><option value="negative">负例</option></select>
 <select id="scene" aria-label="布局"></select><select id="left" aria-label="左臂"></select>对比<select id="right" aria-label="右臂"></select></div>
 <div id="status"></div>
 <div class="bar"><button id="prev">−1</button><button id="play">播放</button><button id="next">+1</button>
@@ -44,7 +44,7 @@ let t=0,limit=0,pair=[],timer=null,L=0;
 const sides=['left','right'];
 const options=(s,a,v,desc=k=>k)=>{s.replaceChildren(...a.map(x=>new Option(desc(x),x)));if(a.includes(v))s.value=v};
 function cases(){const filter=$('kind').value;
-const filtered=list.filter(k=>D.groups[k].some(([r])=>({all:true,failure:!r.stable&&r.kind!=='negative',ppo:r.arm==='ppo'&&!r.stable,trigger:r.arm==='ppo'&&r.trigger===null,review:r.review,negative:r.kind==='negative'})[filter]));
+const filtered=list.filter(k=>D.groups[k].some(([r])=>({all:true,failure:!r.stable&&r.kind!=='negative',ppo:r.arm==='ppo'&&!r.stable,trigger:r.arm==='ppo'&&r.trigger===null,review:r.review,negative:r.kind==='negative',field:r.group==='field',hold:r.group==='hold'})[filter]));
 options($('scene'),filtered,query.get('scene'));load()}
 function stop(){clearInterval(timer);timer=null;$('play').textContent='播放'}
 function load(){stop();const g=D.groups[$('scene').value]||[],arms=g.map(([r])=>r.arm);
