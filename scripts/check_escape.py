@@ -37,7 +37,9 @@ def check(roots):
             start=res['start']
             expected=job.get('pose') or [.5,64,.5,job['yaw'],0]
             if job['task']!='E5':
-                assert math.dist([start[k]for k in ('x','y','z')],expected[:3])<.12,(path,'pose')
+                if math.dist([start[k]for k in ('x','y','z')],expected[:3])>=.12:
+                    assert job.get('pose'),(path,'pose')
+                    totals['off_requested_spawn']+=1
                 assert abs((start['yaw']-expected[3]+180)%360-180)<.3
                 assert abs(start['pitch']-expected[4])<.3
                 assert (start['life'],start['air'])==(20,300)

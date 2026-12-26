@@ -44,7 +44,7 @@ def failure(r):
 
 def events(rows,res):
     result=[]
-    for k,n in [('trigger','触发'),('first_exit','离开'),('release','交回'),('stable','稳定')]:
+    for k,n in [('trigger','触发'),('first_view','可见出口'),('first_exit','离开'),('release','交回'),('stable','稳定')]:
         if res.get(k)!=None:
             result.append([res[k],n])
     for i,r in enumerate(rows):
@@ -80,6 +80,10 @@ def collect(root,runs):
             key='/'.join([run.name,r['group'],r['lane'],str(r['variant'])])
             r['batch']=run.name
             r['case']=key
+            j=json.loads(file.with_name('spec.json').read_text())
+            expected=j.get('pose') or [.5,64,.5,j['yaw'],0]
+            r['requested_pose']=expected
+            r['spawn_shift']=round(float(np.linalg.norm(np.array([r['start'][k]for k in ('x','y','z')])-expected[:3])),3)
             r['source']=file.resolve().parents[3].name
             r['reused']=file.parent.is_symlink()
             r['safety']=r['blocked']-r.get('repeated_block',0)
@@ -124,7 +128,7 @@ def package(root,runs,train):
             img=np.array(Image.open(root/r['path']/'start.png'),float)
             r['first_mae']=round(float(np.abs(img-ref_img).mean()),3)
             r['same_start']=r['start']==ref['start']
-            r['review']=r['first_mae']>5 or not r['same_start']
+            r['review']=r['first_mae']>5 or not r['same_start'] or r['spawn_shift']>=.12
             rows.append(r)
             arms[r['arm']]=r
         for comp in ('u2','rule','rule_forced'):
