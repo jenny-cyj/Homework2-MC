@@ -78,6 +78,7 @@ def run(world,base,dest,job,version):
     dest.mkdir(parents=True,exist_ok=False)
     dump(dest/'spec.json',job)
     obs=world.reset()
+    time.sleep(.45)  # Allow chunk upload on software rendering before warm-up.
     # Fixed pre-roll across arms. Do not begin before the world has rendered.
     for _ in range(36):
         obs,_,done,_=world.step(world.action_space.no_op())
