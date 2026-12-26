@@ -92,11 +92,17 @@ def supplemental_boxes(rgb, table, anchors):
     """Use the learned RGB histogram for shaded herds and blue night lighting."""
     bins = cv2.transform((rgb >> 3).astype(np.uint16), np.array([[1024,32,1]],np.float32))
     mask = table.ravel()[bins]
+    # Purple night lighting varies in brightness between renderers.
+    # Recheck only blue-shifted red pixels against a dimmer exposure.
+    r,g,b = cv2.split(rgb)
+    violet = (cv2.subtract(b,g) >= 10) & (r > b) & (b < 180)
+    if violet.any():
+        indices = (rgb[violet].astype(np.uint16)*3//40).T
+        mask[violet] += 2 * table.reshape(32,32,32)[tuple(indices)]
     if not mask.any():
         return
     # Connect shaded faces before testing size, so a patch of a large
     # animal does not become a second distant target.
-    r,g,b = cv2.split(rgb)
     loose = cv2.inRange(cv2.subtract(r,g), 14, 125)
     loose[cv2.subtract(g,b)>18] = 0
     loose[cv2.subtract(b,g)>35] = 0
@@ -106,8 +112,7 @@ def supplemental_boxes(rgb, table, anchors):
         for box in _components(rgb, mask, mask, tiny=True):
             if any(max(abs(box[i]-a[i]) for i in (0,1)) <= 48/512 for a in anchors):
                 yield box
-    if np.any((mask != 0) & (cv2.subtract(b,g) >= 5)):
-        yield from _components(rgb, mask, loose, tiny=False)
+    yield from _components(rgb, mask, loose, tiny=False)
 
 
 def _components(rgb, mask, region, *, tiny):
@@ -123,11 +128,21 @@ def _components(rgb, mask, region, *, tiny):
             continue
         sl = np.s_[y:y+h,x:x+w]
         keep = (labels[sl]==i) & (mask[sl]>0)
-        if keep.sum() < max(22,.30*area):
+        isolated = not tiny and 8 <= w <= 12 and 5 <= h <= 10
+        required = max(16 if isolated else 22,.30*area)
+        if keep.sum() < required:
             continue
         tone = rgb[sl][keep].astype(int)
+        # Saturated purple flowers can also match after exposure correction.
+        # Check the whole component, including its original dark texture.
+        if np.count_nonzero(mask[sl][keep] & 1) < required:
+            patch = rgb[sl][labels[sl]==i].astype(float)
+            violet = (patch[:,2]-patch[:,1]>=10) & (patch[:,0]>patch[:,2])
+            if not violet.any() or np.median(patch[violet,1]/patch[violet,0]) < .53:
+                continue
         if not tiny and np.median(tone[:,2]-tone[:,1]) < 5:
-            continue
+            if not isolated or len(np.unique(tone[:,0])) < 5 or np.median(np.abs(tone[:,2]-tone[:,1])) > 5:
+                continue
         if np.ptp(tone[:,0]) < 12 or np.std(tone[:,1]/tone[:,0]) < .018:
             continue
         l,t,r,b = max(0,x-1),max(0,y-1),min(512,x+w+1),min(512,y+h+2)

@@ -22,6 +22,28 @@ class ExternalPigTests(unittest.TestCase):
         self.assertFalse(detect(300))
         self.assertEqual(len(detect(120)),1)
 
+    def test_exposure_shifted_pig(self):
+        self.paint([(120,60,80),(160,96,128)],10)
+        self.table.fill(0)
+        for rgb in [(120,60,80),(160,96,128)]:
+            self.table[tuple(np.array(rgb)*3//40)] = 1
+        self.assertEqual(len(list(supplemental_boxes(self.rgb,self.table,()))),1)
+
+    def test_exposure_rejects_saturated_flowers(self):
+        colours = [(108,50,77),(132,54,82)]
+        self.paint(colours,12)
+        self.table.fill(0)
+        for rgb in colours:
+            self.table[tuple(np.array(rgb)*3//40)] = 1
+        self.assertFalse(list(supplemental_boxes(self.rgb,self.table,())))
+
+    def test_isolated_daylight_requires_texture(self):
+        colours = [(160+i*4,80+9*(i%4),80+9*(i%4)) for i in range(8)]
+        self.rgb[100:106,100:108] = colours
+        for r,g,b in colours:
+            self.table[r//8,g//8,b//8] = 1
+        self.assertEqual(len(list(supplemental_boxes(self.rgb,self.table,()))),1)
+
     def test_night_and_legacy(self):
         self.paint([(48,24,40),(80,48,72)],18)
         base = np.zeros(2048,np.uint8)
