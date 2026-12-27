@@ -147,6 +147,33 @@ def _slits(r, g, b, wool, tan, brown):
             yield Fragment(pattern, box, n, m)
 
 
+def _leg_pairs(r, g, b, tan):
+    """Two exposed legs can be the only visible parts under a leaf block."""
+    skin = tan & (r >= 60)
+    groups = cv2.dilate(skin.astype(np.uint8), np.ones((3, 9), np.uint8))
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(groups)
+    for i, (x, y, w, h, size) in enumerate(stats.tolist()[1:], 1):
+        if size < 64 or y < 5 or not (16 <= w <= 82 and 5 <= h <= 23 and w >= 1.7*h):
+            continue
+        l, u = x+3, x+w-3
+        region = np.s_[y:y+h, l:u]
+        mask = skin[region] & (labels[region] == i)
+        values = r[region][mask]
+        if len(values) < max(20, .18*(u-l)*h) or np.ptp(values) < 22:
+            continue
+        if np.count_nonzero(values >= 118) < 4 or np.count_nonzero(values < 105) < 5:
+            continue
+        # Require distinct supports in both outer thirds and foliage above.
+        side = (u-l)//3
+        if min(mask[:, :side].sum(), mask[:, -side:].sum()) < 4:
+            continue
+        top = np.s_[y-5:y, l:u]
+        if ((g[top] < 78) & (g[top] > r[top]+3) & (g[top] > b[top]+3)).mean() < .35:
+            continue
+        box = ((l+u)/1024, (2*y+h)/1024, (u-l)/512, h/512)
+        yield Fragment('paired_legs', box, 0, int(len(values)))
+
+
 def _fragments(rgb):
     r, g, b = cv2.split(rgb.astype(np.int16))
     gray = (r == g) & (g == b)
@@ -162,11 +189,20 @@ def _fragments(rgb):
             parts = _join_legs(parts)
         for x, y, u, v, n, m in parts:
             box = ((x+u)/1024, (y+v)/1024, (u-x)/512, (v-y)/512)
+            if pattern == 'brown_markings' and n < .18*(u-x)*(v-y):
+                # Thin brown flecks on a large dirt face repeatedly mimic a cow.
+                a, d, e = r[y:v, x:u], g[y:v, x:u], b[y:v, x:u]
+                dirt = (a > 29) & (abs(100*d-70*a) < 220) & (abs(100*e-48*a) < 250)
+                if dirt.mean() > .35:
+                    continue
             if pattern == 'wool_legs' and _terrain(rgb[y:v, x:u]):
                 continue
             if not wolf_like(rgb, box):
                 yield Fragment(pattern, box, n, m)
     for f in _slits(r, g, b, wool, tan, brown):
+        if not wolf_like(rgb, f.box) and not _terrain(_patch(rgb, f.box)):
+            yield f
+    for f in _leg_pairs(r, g, b, tan):
         if not wolf_like(rgb, f.box) and not _terrain(_patch(rgb, f.box)):
             yield f
 

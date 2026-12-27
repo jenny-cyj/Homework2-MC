@@ -82,6 +82,17 @@ class TestPreyOcclusion(unittest.TestCase):
         self.assertEqual(hint.pattern, 'slit_wool')
         self.assertEqual(hint.box[3]*512, 5)
 
+    def test_only_two_tan_legs_under_leaves(self):
+        self.patch[4:11] = (21, 57, 17)
+        self.patch[11:17, 7:12] = (88, 73, 61)
+        self.assertFalse(review_occlusion(self.im, ()).hints)
+        self.patch[11:17, 17:22] = (132, 110, 93)
+        hint, = review_occlusion(self.im, ()).hints
+        self.assertEqual(hint.pattern, 'paired_legs')
+        self.assertEqual(hint.coat_pixels, 0)
+        self.patch[4:11] = (110, 78, 55)
+        self.assertFalse(review_occlusion(self.im, ()).hints)
+
     def test_strict_native_input(self):
         for im in (self.im[::2], self.im.astype(float)):
             with self.assertRaises(ValueError):
