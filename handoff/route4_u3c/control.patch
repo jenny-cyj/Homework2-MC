@@ -1,0 +1,653 @@
+--- a/mc_rl/p5_navigation.py
++++ b/mc_rl/p5_navigation.py
+@@ -387,0 +388,4 @@
++    def _stride_ticks(self, pose, previous):
++        """Four ticks is the reference speed interval for the navigation policy."""
++        return 4
++
+@@ -393 +397,3 @@
+-        speed = pose.distance(prev) if prev else 0
++        moved = pose.distance(prev) if prev else 0
++        dt = self._stride_ticks(pose, prev)
++        speed = moved * (4 / dt)
+@@ -396 +402 @@
+-            self.blocked + 1 if slow else (0 if speed > 0.22 else self.blocked)
++            self.blocked + dt / 4 if slow else (0 if speed > 0.22 else self.blocked)
+@@ -423 +429 @@
+-        self.travel += speed
++        self.travel += moved
+@@ -540 +546 @@
+-            self.range = max(0.9, self.range - speed)
++            self.range = max(0.9, self.range - moved)
+--- a/mc_rl/p6_navigation.py
++++ b/mc_rl/p6_navigation.py
+@@ -278,0 +279,14 @@
++def _grass_lip(pov):
++    """Ground fills the lower view, with sky beyond an open grassy step."""
++    r, g, b = pov[::4, ::4].astype(np.int16).transpose(2, 0, 1)
++    grass = (10 * g > 11 * r) & (5 * g > 7 * b) & (g > 35) & (r > 20)
++    sky = (b > 140) & (b > g + 10) & (b > r + 30)
++    soil = (r > g * 1.18) & (g > b * 1.1) & (r > 38)
++    return bool(
++        sky[:46, 51:77].mean() > 0.70
++        and grass[75:124, 51:77].mean() > 0.80
++        and grass[88:, 28:100].mean() > 0.67
++        and soil[49:69, 51:77].mean() < 0.28
++    )
++
++
+@@ -412 +426,4 @@
+-            x <= 2 or y <= 2 or x + w >= a.shape[1] - 2 or y + h >= a.shape[0] - 2
++            x <= 2
++            or y <= 2
++            or x + w >= a.shape[1] - 2
++            or y + h >= a.shape[0] - 2
+@@ -414 +431,2 @@
+-            or area < 0.66 * w * h or min(w, h) < 0.7 * max(w, h)
++            or area < 0.66 * w * h
++            or min(w, h) < 0.7 * max(w, h)
+@@ -418 +436 @@
+-        if 246 < v < 416 and abs(u - 256) < 124 and r[y:y+h, x:x+w].std() > 10:
++        if 246 < v < 416 and abs(u - 256) < 124 and r[y : y + h, x : x + w].std() > 10:
+@@ -427 +445 @@
+-    warm = (r > 16) & (r > 1.12*g) & (g > 0.56*r) & (g > 1.23*b) & (b < 0.62*r)
++    warm = (r > 16) & (r > 1.12 * g) & (g > 0.56 * r) & (g > 1.23 * b) & (b < 0.62 * r)
+@@ -770,0 +789,2 @@
++        self.survey_stall = -999
++        self.survey_jump = -999
+@@ -1269 +1289,3 @@
+-                        self.jump_views.append((pov.copy(), self.jump_eye, sight(thin, s)))
++                        self.jump_views.append(
++                            (pov.copy(), self.jump_eye, sight(thin, s))
++                        )
+@@ -1389 +1411,3 @@
+-            self.issue("level", [], 0, -p.pitch, duration=max(4, math.ceil(abs(p.pitch) / 5)))
++            self.issue(
++                "level", [], 0, -p.pitch, duration=max(4, math.ceil(abs(p.pitch) / 5))
++            )
+@@ -1402,2 +1426,4 @@
+-        if self.wood and self.t == self.cut and (
+-            _material(pov) == "rock" or _cool_stone(pov)
++        if (
++            self.wood
++            and self.t == self.cut
++            and (_material(pov) == "rock" or _cool_stone(pov))
+@@ -1515,2 +1541,4 @@
+-                now.distance(p) > 0.09 or abs(p.y - now.y) > 0.03
+-                or abs(angle(p.yaw - now.yaw)) > 2 or abs(p.pitch - now.pitch) > 2
++                now.distance(p) > 0.09
++                or abs(p.y - now.y) > 0.03
++                or abs(angle(p.yaw - now.yaw)) > 2
++                or abs(p.pitch - now.pitch) > 2
+@@ -1529 +1557,3 @@
+-                    age == 76 and old and box
++                    age == 76
++                    and old
++                    and box
+@@ -2022,0 +2053,56 @@
++    def _survey_obstacle(self, s, delta, cooldown):
++        """Recover only after two slow forward strides in a dry, untargeted search."""
++        land = self.ore_terrain
++        if (
++            self.memory.survey_origin is None
++            or self.memory.track is not None
++            or self.shore_frame is None
++            or self.trace.get("level") != "clear"
++            or self.trace.get("risk")
++            or not self.blocked
++            or "forward" not in self.stride
++            or self.trace.get("speed", 1) >= 0.18
++            or abs(delta) > 15
++            or abs(s["pitch"]) > 5
++            or abs(s["y"] - round(s["y"])) > 0.02
++            or s["air"] < 300
++            or s["life"] < 18
++            or s.get("damage_recent", 0)
++            or s.get("food", 0) < 16
++            or not land
++            or land.mode != "land"
++            or land.hot
++            or land.edge
++            or land.open_below
++            or land.open_side
++            or land.path
++            or land.wide
++            or land.landing >= 0.02
++            or (land.score or 0) < 0.9
++            or _wet_corner(self.shore_frame)
++        ):
++            return False
++        last, self.survey_stall = self.survey_stall, self.t
++        if self.t - last != 4:
++            return False
++        self.survey_stall = -999
++        self.stair = None
++        self.blocked = 0
++        if (
++            not cooldown
++            and self.t - self.survey_jump > 68
++            and _grass_lip(self.shore_frame)
++        ):
++            self.survey_jump = self.jumps = self.t
++            self.trace["survey_recovery"] = "grass"
++            self.issue("step_up", ["forward", "jump"], delta, -s["pitch"])
++        else:
++            turn = self.memory.detour(s)
++            self.trace["survey_recovery"] = "detour"
++            self.trace["reroute"] = turn
++            turn = max(-66, min(66, turn))
++            self.issue(
++                "detour", [], turn, -s["pitch"], duration=math.ceil(abs(turn) / 6)
++            )
++        return True
++
+@@ -2215,0 +2302,2 @@
++        if searching and self._survey_obstacle(s, delta, cooldown):
++            return
+@@ -2351,2 +2439,4 @@
+-        speed = p.distance(prev) if prev else 0.0
+-        self.still = self.still + 4 if speed < 0.09 else 0
++        moved = p.distance(prev) if prev else 0.0
++        dt = self._stride_ticks(p, prev)
++        speed = moved * (4 / dt)
++        self.still = self.still + dt if speed < 0.09 else 0
+@@ -2354 +2444 @@
+-        self.blocked = self.blocked + 1 if slow else 0 if speed > 0.22 else self.blocked
++        self.blocked = self.blocked + dt / 4 if slow else 0 if speed > 0.22 else self.blocked
+@@ -2361 +2451,2 @@
+-                self._step_clear() if isinstance(self.riser, DropStep)
++                self._step_clear()
++                if isinstance(self.riser, DropStep)
+@@ -2410 +2501 @@
+-        self.travel += speed
++        self.travel += moved
+--- a/mc_rl/p6_bore.py
++++ b/mc_rl/p6_bore.py
+@@ -230,0 +231,20 @@
++
++
++def _stair_opening(rgb, pose, axis):
++    """Veto a stride if the next stair exposes unusually distant texture.
++
++    Use the interior of the projected lower tread. Grass either side of
++    the opening, the previous ledge and the far wall are poor witnesses.
++    This is only a veto. A low value does not establish a safe landing.
++    """
++    if abs(pose["pitch"] - 38) > 1 or abs(angle(pose["yaw"] - axis)) > 1:
++        return False
++    u, v = _project_floor(
++        pose, axis, 2.62, np.array([0.125, 0.875]), np.array([0.26, 0.87])
++    )
++    x1, x2 = math.ceil(u[:, 0].max()), math.floor(u[:, 1].min())
++    y1, y2 = math.ceil(v[1, 0]), math.floor(v[0, 0])
++    patch = rgb[y1:y2, x1:x2]
++    dx = np.any(patch[:, 1:] != patch[:, :-1], axis=2).mean()
++    dy = np.any(patch[1:] != patch[:-1], axis=2).mean()
++    return bool(min(dx, dy) > 0.56 or (patch[:, :, 1] < 7).mean() > 0.83)
+@@ -428,0 +449,2 @@
++        self.inland = False
++        self.rim = None
+@@ -552,0 +575 @@
++                    and not self.inland
+@@ -575 +598 @@
+-                if self.turns >= 2:
++                if self.turns >= (1 if self.inland else 2):
+@@ -591 +614,3 @@
+-        if depth > 0 or self.stalls or repeated:
++        # The inland retry can start one block below the surface in
++        # an open staircase. Clear the bank before aiming for a descent.
++        if depth > 0 or self.stalls or repeated or self.inland:
+@@ -851 +876,37 @@
+-        if phase in ("walk", "clear_view", "check_edge"):
++        if phase in ("walk", "clear_view", "check_edge", "check_stair"):
++            depth = self.origin["y"] - s["y"]
++            if phase == "check_stair":
++                if (
++                    any(abs(s[k] - self.rim[k]) > 0.055 for k in ("x", "y", "z"))
++                    or abs(angle(s["yaw"] - self.yaw)) > 1
++                    or abs(s["pitch"] - 38) > 1
++                ):
++                    return self._stop(s, "footing")
++                self.rim = None
++            if depth < self.depth - 0.02 and _stair_opening(pov, s, self.yaw):
++                if phase != "check_stair":
++                    # Keep a standing eye and let moving soil/stone clear.
++                    self.rim = s.copy()
++                    self.todo.appendleft(("check_stair", pitch))
++                    return self._issue(s, "stair_pause", duration=7, risk="drop")
++                # Do not turn back towards water or start a second detour.
++                if (
++                    self.turns
++                    or self.redirects
++                    or self.inland
++                    or self.stalls
++                    or not 0.98 <= depth <= 3.02
++                    or self.last_move is None
++                    or abs(s["y"] - round(s["y"])) > 0.02
++                    or abs(_side_error(s, self.yaw)) > 0.22
++                    or self.t + 500 > self.limit
++                    or self.first_coal is not None
++                    or not s.get("sky")
++                    or s["life"] < 18
++                    or s.get("food", 0) < 16
++                    or s["air"] < 300
++                    or _warning(pov)
++                ):
++                    return self._stop(s, "opening")
++                self.turns += 1
++                return self._branch(s, 180, "turn_rim", "drop")
+--- a/mc_rl/p6_memory.py
++++ b/mc_rl/p6_memory.py
+@@ -73,0 +74 @@
++        self.blocked_routes = deque(maxlen=6)
+@@ -91,0 +93,18 @@
++
++    def _closed(self, s, yaw):
++        """A failed stride rules out travel, never a newly detected resource."""
++        return any(
++            v.near(s, 104, 2.75, 0.8) and abs(angle(v.yaw - yaw)) < 52
++            for v in self.blocked_routes
++        )
++
++    def detour(self, s):
++        self.blocked_routes.append(View.here(s))
++        self.move = None
++        self.outbound = False
++        other = self._outer_view(s)
++        if other is None:
++            return self.sweep_sign * 60.0
++        self.move = View.here(s, other)
++        self.outbound = True
++        return angle(other - s["yaw"])
+@@ -145 +164,5 @@
+-            if not v.near(s, 88, 1.6, 0.65) or self.banned(s, v.yaw):
++            if (
++                not v.near(s, 88, 1.6, 0.65)
++                or self.banned(s, v.yaw)
++                or self._closed(s, v.yaw)
++            ):
+@@ -191 +214,3 @@
+-            and not (terrain.hot or terrain.edge or terrain.open_below or terrain.open_side)
++            and not (
++                terrain.hot or terrain.edge or terrain.open_below or terrain.open_side
++            )
+@@ -241,0 +267 @@
++            and not self._closed(s, yaw + sign * d)
+--- a/mc_rl/p67_field.py
++++ b/mc_rl/p67_field.py
+@@ -70 +70,3 @@
+-        stem = (r > 65) & (r - g >= 1) & (r - g <= 6) & (g - blue >= 4) & (g - blue <= 12)
++        stem = (
++            (r > 65) & (r - g >= 1) & (r - g <= 6) & (g - blue >= 4) & (g - blue <= 12)
++        )
+@@ -101 +103,7 @@
+-            b = ((x + side * u) / 512, (y + side * v) / 512, side * w / 512, side * h / 512, score)
++            b = (
++                (x + side * u) / 512,
++                (y + side * v) / 512,
++                side * w / 512,
++                side * h / 512,
++                score,
++            )
+--- a/mc_rl/p67_hunt.py
++++ b/mc_rl/p67_hunt.py
+@@ -16,0 +17 @@
++from mc_rl.field_review import _patch
+@@ -19,0 +21 @@
++from mc_rl.p6_memory import sight
+@@ -35,0 +38,38 @@
++
++
++def own_bench(rgb, box, pose):
++    """Reject only a nearby cold start on the table we just placed.
++
++    The table offset is approximate. A bearing alone cannot veto an
++    animal. Require a large downward view plus the table's materials.
++    """
++    if not pose or not pose.get("table_offset") or pose.get("crafting_table"):
++        return False
++    dx, dy, dz = pose["table_offset"]
++    if not (0.7 <= math.hypot(dx, dz) <= 2.2 and abs(dy - 0.5) < 0.15):
++        return False
++    x, y, w, h, score = box[:5]
++    if score >= 0.7 or min(w, h) < 0.10 or max(w, h) < 0.16:
++        return False
++    yaw, tilt = sight(box, pose)
++    if abs(angle(yaw - bearing(dx, dz))) > 42 or not 24 <= tilt <= 66:
++        return False
++    center = _patch(rgb, (x, y, 0.80 * w, 0.80 * h, score))
++    if not center.size:
++        return False
++    r, g, b = center[::2, ::2].astype(np.int32).transpose(2, 0, 1)
++    wood = (r > 100) & (abs(100 * g - 65 * r) < 3 * r) & (abs(100 * b - 39 * r) < 3 * r)
++    rim = (
++        (r < 48)
++        & (r > 8)
++        & (abs(100 * g - 80 * r) < 6 * r)
++        & (abs(100 * b - 47 * r) < 6 * r)
++    )
++    if wood.mean() > 0.12 and rim.mean() > 0.08:
++        return True
++    # Under a low canopy the workbench can sit next to a cut birch and
++    # expose only its side, the dark frame and the metal tools.
++    birch = (r > 98) & (abs(100 * g - 87 * r) < 4 * r) & (abs(100 * b - 56 * r) < 6 * r)
++    tool = (r < 64) & (r > 26) & (r == g) & (g == b)
++    dark = (r > 8) & (r < 55) & (r > 1.1 * g) & (g > 1.3 * b)
++    return bool(birch.mean() > 0.24 and tool.mean() > 0.028 and dark.mean() > 0.015)
+@@ -79,2 +119 @@
+-            sum((np.abs(np.diff(patch, axis=i)).sum(2) > 9).mean() for i in (0, 1))
+-            / 2
++            sum((np.abs(np.diff(patch, axis=i)).sum(2) > 9).mean() for i in (0, 1)) / 2
+@@ -299,0 +339 @@
++        self.workbench = None
+@@ -323,0 +364,8 @@
++    def local_table(self, s):
++        """One current pose, from a confirmed placement in this episode."""
++        self.workbench = (
++            {k: s[k] for k in ("table_offset", "pitch", "yaw")}
++            if s.get("table_near") and not s.get("crafting_table")
++            else None
++        )
++
+@@ -326 +374,5 @@
+-        return [b for b in self.candidates(pov) if not background(pov, b)]
++        return [
++            b
++            for b in self.candidates(pov)
++            if not background(pov, b) and not own_bench(pov, b, self.workbench)
++        ]
+@@ -333,0 +386,2 @@
++            if not reason and own_bench(pov, b, self.workbench):
++                reason = "placed_table"
+@@ -379 +433,3 @@
+-            "verify", yaw=delta, pitch=clip(pitch, 8) - p.pitch,
++            "verify",
++            yaw=delta,
++            pitch=clip(pitch, 8) - p.pitch,
+--- a/mc_rl/p67_day.py
++++ b/mc_rl/p67_day.py
+@@ -21,0 +22 @@
++from mc_rl.p6_bank import BankReturn
+@@ -202,0 +204,4 @@
++        self.bank_return = None
++        self.retry = None
++        self.bank_used = False
++        self.bank_path = []
+@@ -212,0 +218,4 @@
++        self.timber_views = deque(maxlen=6)
++        self.timber_lead = None
++        self.timber_scan = -100
++        self.refit_wood = False
+@@ -347,0 +357,2 @@
++                or self.bank_return is not None
++                or self.retry is not None
+@@ -393,0 +405,2 @@
++        self.timber_lead = None
++        self.timber_views.clear()
+@@ -419,0 +433,2 @@
++        if name == "wood" and self.refit_wood:
++            self.trace["refit_wood"] = True
+@@ -431,0 +447,2 @@
++            if name == "wood":
++                self.refit_wood = False
+@@ -432,0 +450 @@
++                self.bank_return = None
+@@ -442,0 +461 @@
++                    or self.bank_used
+@@ -468,0 +488,2 @@
++        if name == "hunt" and hasattr(child, "local_table"):
++            child.local_table(s)
+@@ -489,0 +511,9 @@
++            elif (
++                nav.get("decision")
++                and self.phase in ("scan", "viewpoint")
++                and s["ticks"] - self.start_tick >= 176
++                and s["ticks"] - self.timber_scan >= 8
++                and abs(s["pitch"]) <= 16
++                and self._short_log(s)
++            ):
++                self._remember_timber(obs["pov"], s)
+@@ -491,0 +522,2 @@
++            if not self.bank_used and s["ticks"] - self.start_tick <= 480:
++                self.bank_path.append(xyz)
+@@ -495,0 +528,15 @@
++            if (
++                nav.get("stop") == "wet"
++                and not self.bank_used
++                and not self.stone_only
++                and self.bank_path
++                and self._time_for_bank(s)
++            ):
++                self.bank_return = BankReturn.plan(
++                    self.bore_entry, s, obs["pov"], self.terrain, self.bank_path
++                )
++                if self.bank_return is not None:
++                    self.bank_used = True
++                    self.trace["bank_warning"] = self.trace.pop("stop")
++                    self.pending = "sneak"
++                    return {"sneak": 1}
+@@ -496,0 +544,4 @@
++                if self._retry_stop(s, child, nav["stop"]):
++                    self.trace["retry_reason"] = self.trace.pop("stop")
++                    self.pending = "sneak"
++                    return {"sneak": 1}
+@@ -510,0 +562,18 @@
++
++    def _retry_stop(self, s, child, reason):
++        return False
++
++    def _surface_available(self, s):
++        return True
++
++    def _choose(self, s, choices):
++        return None
++
++    def _prefer_surface(self, s):
++        return False
++
++    def _survey_turn(self, s):
++        return "turn_right_big"
++
++    def _record_hint(self, name, s, b):
++        """Optional recorder for already filtered scouting observations."""
+@@ -526,0 +596 @@
++            self.bank_path.clear()
+@@ -665,0 +736,2 @@
++            if name == "hunt" and hasattr(child, "local_table"):
++                child.local_table(s)
+@@ -701,0 +774 @@
++            self._record_hint(name, s, b)
+@@ -1042,0 +1116,32 @@
++
++    def _time_for_bank(self, s):
++        return (
++            not self.retreat_reason
++            and self.budget.deadline - s["ticks"] >= 3000
++            and self.request_limit - (s["ticks"] - self.start_tick) >= 1550
++        )
++
++    def _return_from_bank(self, pov, s):
++        if self._time_for_bank(s):
++            phase, cmd = self.bank_return.step(s, pov, self.terrain, self.level)
++        else:
++            phase, cmd = "abort", {}
++        self._stage("bore", "bank_" + phase)
++        self.pending = child_macro(cmd, "bore")
++        if phase == "abort":
++            self._stop("bank_abort")
++            self.trace["stop"] = "bank_abort"
++            self.pending = "sneak"
++            return {"sneak": 1}
++        if phase == "ready":
++            # All turns, the walk back and the first cut remain on our clock.
++            child = self._child("bore")
++            child.reset()
++            child.inland = True
++            child.limit = self.request_limit - (s["ticks"] + 1 - self.start_tick)
++            self.bore_entry = s
++            self.bank_return = None
++            self.bore_progress.clear()
++            self.tunnel_trail.clear()
++            self.trace["remaining"] = child.limit
++        return cmd
+@@ -1173,0 +1279,61 @@
++    def _short_log(self, s):
++        """One log can finance a replacement and still leave fuel and a stick."""
++        return bool(
++            self.factory["bore"]
++            and self.factory["wood"]
++            and not self.extra_log
++            and self.bore_entry is None
++            and s["wooden_pickaxe"] == 1
++            and s["wooden_sword"]
++            and s["planks"] == 5
++            and s["stick"] == 1
++            and s["raw_meat"]
++            and not (s["log"] or s["crafting_table"] or s["coal"] or s["torch"])
++            and self.budget.deadline - s["ticks"] >= 6800
++            and self.budget.band != "hazard"
++            and s["life"] >= 18
++            and s["food"] >= 18
++            and s["air"] == 300
++            and s["damage_recent"] < 0.5
++            and self.terrain.mode == "land"
++            and not (self.terrain.hot or self.terrain.edge or self.terrain.open_side)
++            and self.level not in ("block", "emergency")
++        )
++
++    def _remember_timber(self, pov, s):
++        """A fresh, double sighting may buy a turn after giving up on surface ore."""
++        t = self.timber_scan = s["ticks"]
++        detect = getattr(self._child("wood"), "candidates", None)
++        if not callable(detect):
++            return
++        views = []
++        for b in detect(pov):
++            if len(b) < 5:
++                continue
++            x, _, w, h, conf = b[:5]
++            if not (
++                0.12 < x < 0.88
++                and 0.055 <= w <= 0.36
++                and h >= 0.066
++                and h >= w * 0.70
++                and conf >= 0.38
++            ):
++                continue
++            yaw, pitch = sight(b, s)
++            if -20 <= pitch <= 18:
++                views.append((float(yaw), float(conf)))
++        for yaw, score in sorted(views, key=lambda v: -v[1]):
++            if any(
++                8 <= t - old <= 36
++                and math.hypot(x - s["x"], z - s["z"]) <= 2.0
++                and any(
++                    abs(angle(prior - yaw)) < 12 and max(score, prev) >= 0.52
++                    for prior, prev in candidates
++                )
++                for old, x, z, candidates in self.timber_views
++            ):
++                self.timber_lead = (t, s["x"], s["y"], s["z"], yaw)
++                self.trace["timber_heading"] = round(yaw, 2)
++                break
++        self.timber_views.append((t, s["x"], s["z"], views))
++
+@@ -1219,0 +1386,19 @@
++        if not stone and self.timber_lead and self._short_log(s):
++            seen, x, y, z, yaw = self.timber_lead
++            if (
++                t - seen <= 96
++                and math.hypot(s["x"] - x, s["z"] - z) <= 4
++                and abs(y - s["y"]) <= 1.02
++                and self._hint("coal", s) is None
++                and t - self.coal_seen >= 112
++                and not self._unsafe_dig()
++            ):
++                # This is an orientation hint only. Start a fresh collection
++                # request and charge the camera turn to the same time limit.
++                self.extra_log = self.refit_wood = True
++                self._begin("wood", s, 224)
++                self.pointing = yaw
++                turn = self._reorient(s)
++                return turn if turn is not None else self._skill(obs, env, s)
++        if not stone and self._prefer_surface(s):
++            return None
+@@ -1258 +1443,2 @@
+-            return self._macro(stage, "survey", "turn_right_big", s)
++            turn = self._survey_turn(s) if stage == "explore" else "turn_right_big"
++            return self._macro(stage, "survey", turn, s)
+@@ -1408,0 +1595,2 @@
++            if name == "bore" and self.bank_return is not None:
++                return self._return_from_bank(pov, s)
+@@ -1702,0 +1891 @@
++            and self._surface_available(s)
+@@ -1715 +1904 @@
+-            and not (want_coal and s["meat"] and s["food"] >= 18)
++            and not ((want_coal or not self._surface_available(s)) and s["meat"] and s["food"] >= 18)
+@@ -1752 +1941,4 @@
+-            if hinted:
++            planned = self._choose(s, choices)
++            if planned in choices:
++                self._begin(planned, s)
++            elif hinted:
+--- a/mc_rl/p67_agent.py
++++ b/mc_rl/p67_agent.py
+@@ -18,4 +18,4 @@
+-    "wood": ("p6", "rule"),
+-    "coal": ("p6", "rule", "bore", "prospect", "rule_bore"),
+-    "hunt": ("p7", "rule"),
+-    "day": ("u3", "p6rule7", "rule", "heuristic"),
++    "wood": ("fine", "p6", "rule"),
++    "coal": ("fine", "p6", "rule", "bore", "prospect", "rule_bore"),
++    "hunt": ("guard", "p7", "rule"),
++    "day": ("u4r", "u3c", "u3", "p6rule7", "rule", "heuristic"),
+@@ -69 +69,9 @@
+-def build(item="day", *, variant=None, directory=None, device="remote"):
++def build(
++    item="day",
++    *,
++    variant=None,
++    directory=None,
++    device="remote",
++    graph="active",
++    exploration="active",
++):
+@@ -95 +103 @@
+-        if variant in ("p6", "u3", "p6rule7", "prospect")
++        if variant in ("fine", "u3c", "u4r", "p6", "u3", "p6rule7", "prospect")
+@@ -98 +106,5 @@
+-    chase = _actor(weights, "p7") if variant in ("p7", "u3") else None
++    chase = (
++        _actor(weights, "p7")
++        if variant in ("guard", "u3c", "u4r", "p7", "u3")
++        else None
++    )
+@@ -104,0 +117,4 @@
++        if variant in ("fine", "u3c", "u4r"):
++            from mc_rl.p67_precision import FineCollector
++
++            return FineCollector(resource, model=tree, device=local)
+@@ -116,0 +133,6 @@
++        if variant in ("guard", "u3c", "u4r"):
++            from mc_rl.p67_precision import GuardedHunt
++
++            return GuardedHunt(
++                model=chase, device=chosen, sam=True, isolated=chosen == "cpu"
++            )
+@@ -133,0 +156,8 @@
++    options = {}
++    if variant == "u4r":
++        from mc_rl.p67_u4 import PlanningDay as Day
++
++        options.update(graph=graph, exploration=exploration)
++    elif variant == "u3c":
++        from mc_rl.p67_control import ControlDay as Day
++
+@@ -135 +165,6 @@
+-        lambda: collect("wood"), lambda: collect("coal"), hunt, bore=Bore, device=local
++        lambda: collect("wood"),
++        lambda: collect("coal"),
++        hunt,
++        bore=Bore,
++        device=local,
++        **options,
