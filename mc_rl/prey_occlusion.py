@@ -37,13 +37,22 @@ def _terrain(patch):
     r, g, b = cv2.split(patch.astype(np.int16))
     sky = (b >= 185) & (b-r > 38) & (b-g > 22)
     snow = (g > 100) & (g-r >= 4) & (g-r <= 22) & (abs(b-g) < 3)
-    if sky.mean() < .012 and snow.mean() < .05:
-        return False
     neutral = (r == g) & (g == b)
+    # Sunlit stone shifts to a brighter, narrow band. Require additional
+    # terrain context, plus the absence of visible fur, feet and pink skin.
+    band = neutral & (g >= 118) & (g <= 128)
+    meadow = (g > r+4) & (g > b+4)
+    shelf = (band.mean() > .08 and meadow.mean() > .12
+             and (neutral & (g > 148)).mean() < .018
+             and _tan(r, g, b).mean() < .014)
+    if not shelf and sky.mean() < .012 and snow.mean() < .05:
+        return False
     _, cow, pink, _, _, wool = _texture(patch)
     dark = neutral & (g >= 8) & (g < 45)
     if cow or pink >= .025 or dark.mean() > .15:
         return False
+    if shelf and dark.mean() < .02:
+        return True
     if snow.mean() >= .05:
         # Snow shelves have blue highlights and dirt below. Require a separate
         # neutral body and a warm patch before treating this as white wool.
@@ -106,6 +115,38 @@ def _join_legs(parts):
             yield x, y, u, v, n, m
 
 
+def _slits(r, g, b, wool, tan, brown):
+    """Look immediately under foliage for slivers too small for dilation."""
+    canopy = (g < 79) & (g > r+3) & (g > b+3)
+    nearby = tan & (cv2.dilate(wool.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0)
+    dark = (r == g) & (g == b) & (g >= 10) & (g <= 40)
+    for pattern, mask, coat, detail in (
+            ('slit_wool', wool | nearby, wool, nearby),
+            ('slit_brown', brown & (r <= 61), brown, dark)):
+        _, labels, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8))
+        for i, (x, y, w, h, size) in enumerate(stats.tolist()[1:], 1):
+            if size < 10 or not (4 <= w <= 46 and 2 <= h <= 29 and h <= 2*w):
+                continue
+            if y < 4 or canopy[max(0, y-6):y, x:x+w].mean() < .23:
+                continue
+            region = np.s_[y:y+h, x:x+w]
+            member = labels[region] == i
+            a = coat[region] & member
+            c = detail[region]
+            n, m = int(a.sum()), int(c.sum())
+            if pattern == 'slit_wool':
+                if n < 4 or m < max(5, .11*w*h) or n+m < .35*w*h or h > 12 or w < 1.2*h:
+                    continue
+                if np.nonzero(c)[0].mean() < np.nonzero(a)[0].mean() - .3:
+                    continue
+            elif (n < max(26, .43*w*h) or m < .02*w*h
+                  or np.count_nonzero(np.bincount(r[region][a]) >= 3) < 3):
+                continue
+            l, t, u, v = max(x-1, 0), y-1, min(x+w+1, 512), min(y+h+1, 512)
+            box = ((l+u)/1024, (t+v)/1024, (u-l)/512, (v-t)/512)
+            yield Fragment(pattern, box, n, m)
+
+
 def _fragments(rgb):
     r, g, b = cv2.split(rgb.astype(np.int16))
     gray = (r == g) & (g == b)
@@ -125,6 +166,9 @@ def _fragments(rgb):
                 continue
             if not wolf_like(rgb, box):
                 yield Fragment(pattern, box, n, m)
+    for f in _slits(r, g, b, wool, tan, brown):
+        if not wolf_like(rgb, f.box) and not _terrain(_patch(rgb, f.box)):
+            yield f
 
 
 def review_occlusion(rgb, proposals, *, fragments=True):
@@ -136,7 +180,8 @@ def review_occlusion(rgb, proposals, *, fragments=True):
             p = decision.proposal
             (terrain if _terrain(_patch(rgb, p.box)) else primary).append(p)
     if fragments:
-        ranked = sorted(_fragments(rgb), key=lambda f: -min(f.coat_pixels, 3*f.detail_pixels))
+        ranked = sorted(_fragments(rgb), key=lambda f: (
+            f.pattern.startswith('slit'), -min(f.coat_pixels, 3*f.detail_pixels)))
         for f in ranked:
             box = f.box
             # A clipped primary can be a small fraction of a wider fragment.

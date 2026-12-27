@@ -20,6 +20,14 @@ class TestPreyOcclusion(unittest.TestCase):
         self.assertEqual(review_occlusion(self.im, [self.p]), ((), (self.p,), ()))
         self.assertTrue(review_prey(self.im, [self.p])[0].keep)
 
+    def test_bright_rock_requires_grass_and_no_leg_evidence(self):
+        self.patch[:] = 123
+        self.assertEqual(review_occlusion(self.im, [self.p]).primary, (self.p,))
+        self.patch[12:] = (63, 84, 64)
+        self.assertEqual(review_occlusion(self.im, [self.p]).terrain, (self.p,))
+        self.patch[12:20, 8:24] = (78, 65, 55)
+        self.assertEqual(review_occlusion(self.im, [self.p]).primary, (self.p,))
+
     def test_snow_bank_and_animals(self):
         self.patch[:16] = (235, 252, 252)
         self.patch[16:] = (110, 78, 55)
@@ -64,6 +72,15 @@ class TestPreyOcclusion(unittest.TestCase):
         self.assertEqual(hint.pattern, 'brown_markings')
         self.assertEqual(review_occlusion(self.im, [self.p]), ((self.p,), (), ()))
         self.assertFalse(review_occlusion(np.zeros_like(self.im), []).hints)
+
+    def test_three_pixel_slit_requires_nearby_foliage(self):
+        self.patch[9:10, 5:11] = 140
+        self.patch[10:12, 5:11] = (78, 65, 55)
+        self.assertFalse(review_occlusion(self.im, ()).hints)
+        self.patch[3:9, 5:11] = (21, 57, 17)
+        hint, = review_occlusion(self.im, ()).hints
+        self.assertEqual(hint.pattern, 'slit_wool')
+        self.assertEqual(hint.box[3]*512, 5)
 
     def test_strict_native_input(self):
         for im in (self.im[::2], self.im.astype(float)):
