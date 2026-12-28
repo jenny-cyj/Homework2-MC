@@ -1,0 +1,8 @@
+arm,seed,hp_drop_ticks,log_hits,causes,death,log_sha256
+Full,47,11,11,fall(2) mob_Spider(2) mob_Zombie(6) onFire(1),was slain by Zombie,11b47f6d97aafe048752823b18b9c138d8bb41188f59dbe1ebf92ba1918fa839
+Full,503,1,1,fall(1),,e43d81ca539fdae0abc8e6d084e95fe91f4c48a92a0c4b079f4180c6882fd667
+Rule,23,12,12,mob_Zombie(12),was slain by Zombie,9000782c1a544ce51f7a7e08fcbbf04aa3b685a7650f47b558844059c62ff734
+Rule,149,1,1,fall(1),,27e4333134ad857adb407fdccb6ff1c0d7ed6709363d2382875e2791dc3b00e0
+Heuristic,11,12,12,fall(1) mob_Zombie(11),was slain by Zombie,5070564492215f0d2b33fcb1d8d391e537edbe8dd1719c9889de7d26f2a020f6
+Heuristic,149,12,12,fall(1) mob_Zombie(11),was slain by Zombie,3a9fc7dabc0be474ff8bb6903f2d0bf452f09d868ed625faca4ceead0d8adbd3
+Heuristic,401,1,1,arrow_Skeleton(1),,9f3b45add0c0a7ba4403240d08a4d9c07229494d06b08b1aa809fe8e0c003d98

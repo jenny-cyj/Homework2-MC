@@ -1,0 +1,3 @@
+scene,mode,ticks,hit_ticks,min_hp,final_hp,takeovers,attacks_blocked,suite,first_hit,first_intervention,reason,skeleton,first_dim,defer,bow_hint,safe_forward,requested,unseen,near,wolf,hold,muzzle,tilted,profile,oblique,digest,same_start
+archer,on,144,0,20,20.0,39,6,rawfar,,5,skeleton,5,5,0,,36,6,0,0,0,0,0,0,0,0,af3074a39de830caf8d1657dae5f38eca891c1cb710497c47c06bde61bce5030,0
+archer,on,144,0,20,20.0,39,6,rawagain,,5,skeleton,5,5,0,,36,6,0,0,0,0,0,0,0,0,cbc095a693d778cbc490da9269e631f722f5bac3c13e30634a6d1aa15acc56bf,0

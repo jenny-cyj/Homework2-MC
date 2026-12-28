@@ -1,0 +1,15 @@
+scene,mode,ticks,hit_ticks,min_hp,final_hp,takeovers,attacks_blocked,suite,first_hit,first_intervention,reason,skeleton,first_dim,defer,bow_hint,safe_forward,requested,unseen,near,wolf,hold,muzzle,tilted,profile,oblique,digest,same_start
+close,on,82,0,20,20.0,6,6,mobile,,15,muzzle_veto,,,0,,0,6,0,0,0,5,1,0,0,0,c475c8e86ea4015e308621701428756805b65333830780017aca272caccc611f,0
+ewe,on,82,0,20,20.0,0,0,mobile,,,,,,0,,0,6,0,0,0,0,0,0,0,0,19ba5a5c94d7e54284ed30fbd96dcd422f52ac3b75dc99d5fdb73cfc384c935c,0
+close,on,82,0,20,20.0,0,0,oblique,,,,,,0,,0,6,0,0,0,0,0,0,0,0,9e1efda030cddf58dbc4b316ece978be27c9c4ce261708d4510331dc4308ca58,0
+ewe,on,82,0,20,20.0,0,0,oblique,,,,,,0,,0,6,0,0,0,0,0,0,0,0,9eb3d55b08db4454e1158bccafa30c356d2ae2406009df0d4830b66f5440e717,0
+close,on,82,0,20,20.0,6,6,align,,15,oblique_veto,,,0,,0,6,0,0,0,5,0,0,0,1,83355ab960358220ddd776be9df43b4693dfbe743c2f73afe6ecf4506aeb2602,0
+ewe,on,82,0,20,20.0,0,0,align,,,,,,0,,0,6,0,0,0,0,0,0,0,0,9eb3d55b08db4454e1158bccafa30c356d2ae2406009df0d4830b66f5440e717,0
+close,on,82,0,20,20.0,6,6,mirror,,15,oblique_veto,,,0,,0,6,0,0,0,5,0,0,0,1,c39ce0bd86b5ceab248099e518c86b95974837eeb64c390f60a9efda911fb77f,0
+ewe,on,82,0,20,20.0,0,0,mirror,,,,,,0,,0,6,0,0,0,0,0,0,0,0,1f7447ce498d74332463494af708f6d6f5aad08c218577c7977a52722ce06778,0
+archer,on,144,0,20,20.0,39,6,farref,,15,skeleton,15,15,0,,36,6,0,0,0,0,0,0,0,0,6270c8f0b9d5108579c5c7c5bf2255805e6b8df2784865f8edf7902c070783ae,0
+archer,on,144,0,20,20.0,39,6,farzoom,,5,skeleton,5,5,0,,36,6,0,0,0,0,0,0,0,0,af3074a39de830caf8d1657dae5f38eca891c1cb710497c47c06bde61bce5030,0
+archer,on,144,0,20,20.0,39,6,midref,,5,skeleton,5,,0,,36,6,0,0,0,0,0,0,0,0,02aecba058678bbd9272224e4cb04cd33e00206787acb9effabb38cfcbf643d6,0
+archer,on,144,0,20,20.0,39,6,midzoom,,5,skeleton,5,,0,,36,6,0,0,0,0,0,0,0,0,c15b6a659258a90efaa70b77c2de7a22180db2f4102b819fa197b0b21e6acc5e,0
+archer,on,144,1,16.0,20.0,39,1,nearref,48,20,skeleton,20,20,0,,36,6,0,0,0,0,0,0,0,0,811f610580f36cbabbd28083f6c75a1d6f6b55638a4d65b72a2066f8c2386e54,0
+archer,on,144,1,15.0,18.0,65,1,nearzoom,110,20,skeleton,20,20,0,,59,6,0,0,0,0,0,0,0,0,d1ad9248975d73e23db076176b17c429a6cd6c84e73226472c784f9ec3ed58b2,0
