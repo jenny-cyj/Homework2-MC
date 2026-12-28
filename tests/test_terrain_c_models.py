@@ -17,7 +17,8 @@ class TerrainModels(unittest.TestCase):
         self.state = dict(air=300., pitch=0., yaw=0., y=64.)
 
     def test_complete_manifest_and_mismatch(self):
-        self.assertEqual(set(VARIANTS), {'DA476', 'S3_DA'})
+        self.assertEqual(set(VARIANTS), {'DA476', 'S3_DA', 'S2'})
+        self.assertEqual(manifest('S2'), manifest('S3_DA'))
         full, simple = manifest('S3_DA'), manifest('DA476')
         self.assertEqual(set(full) - set(simple), {'c3/seg.pt', 'c3/model.safetensors'})
         self.assertEqual(len(simple), 5)

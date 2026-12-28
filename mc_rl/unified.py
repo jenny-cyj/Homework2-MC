@@ -155,6 +155,11 @@ class UnifiedPolicy:
     def _safe_action(self, pov, s, p, terrain, level, reason):
         action = self.proposal.action
         self.nav_log['proposed'] = action
+        review = getattr(self.depth_gate, 'review_stride', None)
+        if review is not None:
+            result = review(self, pov, s, p, terrain, level, reason)
+            if result is not None:
+                return result
         if action == 'back':
             # No rear camera. Reorient for another placement attempt.
             self.phase = 'check_back'

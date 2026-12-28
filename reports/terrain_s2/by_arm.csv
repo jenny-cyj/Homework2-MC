@@ -1,0 +1,5 @@
+arm,episodes,ticks,survived,no_damage,injury_count,hp_loss,changed_ticks,moves,diverted,moving_ticks,stuck_events,look_ticks,segmented,normal_pass,normal_n,net_mean,travel_mean,decisions,checks,pass,inspect,block,unknown,comparable,conflicts,reuse,depth_s,check_mean_ms,total_s,mean_ms,p50_ms,p95_ms
+u2,5,1200,5,4,2,4.0,0,49,2,399,3,0,0,2,2,7.261,12.178,141,0,0,0,0,0,0,,0,0.0,,1.483,10.52,10.5,13.46
+S3_DA,5,1200,5,4,2,4.0,0,49,2,399,3,0,7,2,2,7.261,12.178,141,30,30,0,0,0,0,,0,97.174,3239.13,100.788,714.81,16.25,2147.13
+DA476,5,1200,5,4,2,4.0,0,49,2,399,3,0,0,2,2,7.261,12.178,141,30,30,0,0,0,0,,0,197.757,6591.89,199.798,1417.01,14.96,7119.91
+S2,5,1200,5,5,0,0.0,680,68,42,208,0,128,13,0,2,5.218,7.262,150,80,39,16,23,2,80,42,2,598.541,7481.76,602.477,4016.51,5494.01,8956.27

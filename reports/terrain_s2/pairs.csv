@@ -1,0 +1,12 @@
+scene,base,arm,matched_ticks,first_action_change,first_pose_or_hp_change
+cliff,u2,S2,100,48,49
+down,u2,S2,100,72,73
+drop,u2,S2,240,48,49
+repeat,u2,S2,240,48,49
+second,u2,S2,150,107,108
+cliff,u2,DA476,100,,
+cliff,u2,S3_DA,100,,
+down,u2,DA476,100,,
+down,u2,S3_DA,100,,
+drop,u2,DA476,240,,
+drop,u2,S3_DA,240,,

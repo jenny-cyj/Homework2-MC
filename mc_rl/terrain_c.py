@@ -1,4 +1,4 @@
-"""Two C terrain configurations for the unified controller. Local CPU inference only."""
+"""C terrain configurations for the unified controller. Local CPU inference only."""
 from functools import partial
 from pathlib import Path
 
@@ -8,7 +8,8 @@ from mc_rl.terrain_round2 import SHA, backbone, classifier, features
 from mc_rl.terrain_round3 import Round3Review, confirmed_depth
 
 WEIGHTS = Path(__file__).resolve().parents[1] / 'weights'
-VARIANTS = {'S3_DA': 'V1 + S3 + DA224 -> DA476', 'DA476': 'V1 + DA476'}
+VARIANTS = {'S3_DA': 'V1 + S3 + DA224 -> DA476', 'DA476': 'V1 + DA476',
+            'S2': 'V1 + S3 + shared directional depth'}
 CONTROLLER = {
     'trunk.torchscript': '3c20ea4759b0ff3805fb7bcd286369706ca52ea3f4234978a9bd5c3dd6d879b2',
     'prey.torchscript': 'e197a99b2008c864ea7681418e46d0b27094db0f0e27074915ec925500ce6ae3',
@@ -31,7 +32,7 @@ def manifest(variant):
     files = dict(CONTROLLER)
     files.update(('da2mc/' + name, sha) for name, (family, sha) in FILES.items()
                  if family == 'da2mc')
-    if variant == 'S3_DA':
+    if variant in ('S3_DA', 'S2'):
         files.update(SEGMENTATION)
     return files
 
@@ -74,10 +75,25 @@ def _episode_sensor(review):
     return observe
 
 
+def load_direction_sensor(weights=WEIGHTS, *, fov=130.):
+    """Single-frame API for B. Does not construct a controller or update WaterState."""
+    from mc_rl.terrain_direction import DirectionalSensor
+    from scripts.depth_infer import predictor
+    root = Path(weights)
+    verify(root, {k: v for k, v in manifest('S2').items() if k.startswith('da2mc/')})
+    return DirectionalSensor(predictor('da2mc', device='cpu', assets=root/'da2mc'), fov=fov)
+
+
 def attach(agent, variant, weights=WEIGHTS):
     """Install both hooks before the first decision of a U1 or U2 episode."""
     _validate(variant)
     root = Path(weights)
+    if variant == 'S2':
+        from mc_rl.terrain_stride import DirectionGate
+        gate = DirectionGate(load_direction_sensor(root))
+        agent.sensor = _episode_sensor(Round3Review(_load_s3(root)))
+        agent.depth_gate = gate
+        return agent
     infer = load_depth_infer(device='cpu', assets=root / 'da2mc')
     full = partial(infer, side=476)
     if variant == 'S3_DA':
