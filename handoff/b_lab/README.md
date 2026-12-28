@@ -1,0 +1,56 @@
+# B 组候选 · 狼的攻击前复核与独立避险
+
+此目录基于 U3-C c5e8a03。默认提交入口、PPO 权重、V5.1 和调度器保持原样。独立使用时，建议先只启用狼复核。完整避险仍在验证。
+
+## 快速接入
+
+在 WSL 的 mc 环境中，设置 B_ROOT 为已经构建并包含 vision_b 和 weights 的 U3-C V5.1 运行包绝对路径，B_OUT 为新的结果目录。让当前目录和 B_ROOT 可从 Python 导入。在本目录运行。
+
+```bash
+export B_ROOT="$HOME/b_fixed51/control"
+export B_OUT="$HOME/b_threat_lab/results"
+export PYTHONPATH="$PWD:$B_ROOT${PYTHONPATH:+:$PYTHONPATH}"
+bash env.sh candidate.py
+bash env.sh test_gate.py
+```
+
+```python
+from submission import agent
+from candidate import candidate, attach
+from survive_day.eval import evaluate
+
+gate = candidate()
+try:
+    with open("threat.jsonl", "x") as trace, attach(agent, gate, trace):
+        result = evaluate(agent, seeds=(83,))
+finally:
+    agent.close()
+```
+
+只在完成 V5.1 初始化之后接入。旧版 coalLongB 需要在 PYTHONPATH 加入原有 V5.1 工具目录，沿用原先的 enable_day 和 unified_review.session。仅对单个 agent 生效，离开上下文后恢复原有调度函数。门控只读取官方观测和自身控制状态。
+
+- 狼复核在 hunt 请求攻击时运行。候选框需与准星相交，额外 CNN 评分至少 0.94，原分类器狼概率至少 0.06，还要满足尺寸、颜色和猎物概率检查。触发后对相近方向保留最多 6 刻保护。狼路过不主动引发逃跑。空白画面和优先恢复阶段也有停手保护。
+- wolf_blend.npz 为本组训练的 24 像素二分类头，SHA-256 为 1cf916f940a6c7a85b770a8e2205833a601fab1cbea01f7c4511469016550b61。94 个旧狼候选和 426 个其他候选来自单物种场景。背景替换后共有 2,348 个训练输入。仅用于试验。
+- 旧过滤器在狼场景放过 6 次请求，角色受伤 3 次。新候选实机重跑时第一次狼分数为 0.988，6 次请求全部拦截，角色保持满血。羊对照 6 次均放行。每个场景仅一局，每次有位置随机性。开发回放中另一段贴脸狼仍漏检。67 次历史猎物攻击抽帧来自用于选阈值的开发集。
+- 完整避险通过 candidate(cave=path, terrain=callback) 额外开启。回调接收 RGB 与 yaw、pitch、air、life，返回 {"forward": True} 才允许进入本地检查通过的方向。扫描按间隔进行。水域脱困优先。遮挡骷髅和暗处弓箭威胁仍有漏检，侧向移动不能保证存在掩体。
+
+## 复现实机压力场景
+
+洞穴识别使用 [公开 YOLO 权重](https://github.com/Meli00Cka/Minecraft-Mob-Detection/tree/1e4844312183d5ced2d126da16593f4a8c64e8b6)。仅将该提交的 yolov8_minecraft_weights.pt 放到 B_OUT 同级的 public 目录。在装有 PyTorch 2.6 或更高版本的准备环境运行 convert_y8.py 并传入权重路径，脚本验证原文件摘要并输出 cave_tensors.pt。课程端使用本地 ultralytics 8.4.253 组装网络。第三方模型不会随本目录分发。只运行狼复核时不需要该文件。
+
+```bash
+bash env.sh arena.py baseline on --scenes pack --port 34100
+bash env.sh pilot_arena.py pilot on --scenes pack --port 34800
+bash env.sh pilot_arena.py pilot on --scenes control --port 34800
+```
+
+每次启动一个新客户端。先确认同一环境没有其他任务使用该端口。逐帧图片、请求与执行、过滤原因和血量保存在 B_OUT 同级 arena 目录。人工场景验证动作链路，固定种子结果另计。
+
+## 消融
+
+```bash
+bash env.sh ablate.py check
+bash env.sh ablate.py
+```
+
+使用冻结的 U3-C V5.1 包。三个配置均保留 ControlDay、FineCollector、GuardedHunt。Rule 只关闭 P6/P7，Heuristic 进一步关闭学习视觉和水域学习。消融不接入上述避险。B_OUT/slots 为并行上限，发布版无该文件时默认 1。本批原始运行器要求预先写入该文件，发布版不能直接续写原批次的校验清单。完整成绩见 [原诊断分支](https://github.com/jenny-cyj/Homework2-MC/tree/route4/vision-u3-diagnosis/reports/route4/u3c_ablation_threat)。
