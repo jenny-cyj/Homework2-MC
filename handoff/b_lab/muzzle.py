@@ -100,3 +100,46 @@ def profile_veto(rgb,box,old):
                 if .51<fx-ex<1.02 and abs(fy-ey)<.12 and .64<ew/fw<1.57:
                     return True
     return False
+
+
+def oblique_veto(rgb,box,old):
+    """Use the eye line as a local reference when the long muzzle is foreshortened."""
+    x,y,w,h,q=box[:5]
+    if not (.14<=w<=.64 and .20<=h<=.74 and .35<w/h<1.32 and q>=.24
+            and abs(x-.5)<min(.12,w*.5) and abs(y-.5)<h*.5+.055
+            and old[1]<.76 and max(old[0],old[2],old[3])<.32):
+        return False
+    u=max(0,int((x-.72*w)*512))
+    v=max(0,int((y-.56*h)*512))
+    crop=rgb[v:min(512,int((y+.63*h)*512)),u:min(512,int((x+.72*w)*512))]
+    r,g,b=crop.astype(np.int16).transpose(2,0,1)
+    dark=np.uint8(crop.max(axis=2)<42)
+    stats=cv2.connectedComponentsWithStats(dark)[2][1:]
+    dots=[(i+.5*a,j+.5*bw,int(a),int(bw)) for i,j,a,bw,n in stats
+          if 5<=a<=36 and 3<=bw<=38 and .56*a*bw<=n and n>=22]
+    if not 3<=len(dots)<=12:return False
+    tan=(r>117)&(r>g+8)&(g>b+2)&(r-b<98)&(g>r*.6)
+    pale=(crop.min(2)>122)&(np.ptp(crop,axis=2)<36)
+    for l,top,a,ah in dots:
+        for right,bot,d,dh in dots:
+            dx,dy=right-l,bot-top
+            if not (17<=dx<=76 and .055*dx<abs(dy)<.43*dx and
+                    .23*dx<min(a,d) and max(a,d)<.51*dx and .61<ah/dh<1.65 and
+                    .16*dx<min(ah,dh) and max(ah,dh)<.58*dx):continue
+            mid=(l+dx*.5,top+dy*.5)
+            if abs((mid[0]+u)/512-x)>w*.40 or abs((mid[1]+v)/512-y)>h*.36:continue
+            for nx,ny,nw,nh in dots:
+                if not (.28*dx<nw<.68*dx and .20*dx<nh<.72*dx):continue
+                tx,ty=nx-mid[0],ny-mid[1]
+                span=dx*dx+dy*dy
+                if not (.90<(dx*ty-dy*tx)/span<1.90 and abs(dx*tx+dy*ty)<.65*span):continue
+                # A coordinate system anchored at the two eyes and the black tip.
+                tri=np.float32([[l,top],[right,bot],[nx,ny]])
+                m=cv2.getAffineTransform(tri,np.float32([[10,20],[42,20],[26,52]]))
+                face=cv2.warpAffine(tan.astype(np.uint8),m,(52,64),flags=cv2.INTER_NEAREST)
+                if min(face[26:44,12:20].mean(),face[26:44,32:40].mean())<.48:continue
+                core=face[28:43,24:28].mean()
+                if core>.75 or core+.10>min(face[26:44,12:20].mean(),face[26:44,32:40].mean()):continue
+                brow=cv2.warpAffine(pale.astype(np.uint8),m,(52,64),flags=cv2.INTER_NEAREST)
+                if brow[4:13,10:42].mean()>.64:return True
+    return False

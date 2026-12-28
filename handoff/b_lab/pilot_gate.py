@@ -1,5 +1,5 @@
 """Opt-in anti-wolf experiment. V5.1 remains frozen, with an independent higher-risk action veto."""
-from muzzle import muzzle_veto,tilted_veto,profile_veto
+from muzzle import muzzle_veto,tilted_veto,profile_veto,oblique_veto
 from near_veto import near_nonprey
 from threat import Manager,wrap
 import wolf_head
@@ -47,8 +47,9 @@ class Pilot(Manager):
             deny_face=self.muzzle and muzzle_veto(rgb,b,o)
             tilted=self.tilt and not (deny_face or deny_close) and tilted_veto(rgb,b,o)
             profile=self.profile and not (tilted or deny_face or deny_close) and profile_veto(rgb,b,o)
-            if profile or tilted or deny_face or deny_close or passes(b,o,q,red,yellow):
+            angled=self.profile and not (profile or tilted or deny_face or deny_close) and oblique_veto(rgb,b,o)
+            if angled or profile or tilted or deny_face or deny_close or passes(b,o,q,red,yellow):
                 self.lock=self.tick,s['yaw'],s['pitch']
-                g.update(reason='profile_veto' if profile else 'tilted_veto' if tilted else ('near_nonprey' if deny_close else ('muzzle_veto' if deny_face else 'wolf_pilot')),takeover=True)
+                g.update(reason='oblique_veto' if angled else 'profile_veto' if profile else 'tilted_veto' if tilted else ('near_nonprey' if deny_close else ('muzzle_veto' if deny_face else 'wolf_pilot')),takeover=True)
                 return dict(act,attack=0),g
         return act,g

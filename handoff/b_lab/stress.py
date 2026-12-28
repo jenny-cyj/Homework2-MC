@@ -66,6 +66,8 @@ def equip_fixture(env,scene):
             obj=obj.replace('0.5 104 6.5',spot)
         if arena.args.mobile and scene in ('close','ewe'):
             obj=obj.replace('NoAI:1b,','')
+        if arena.args.mirror and scene in ('close','ewe'):
+            obj=obj.replace('0.5 104 1.45','0.41 104 1.62').replace('180f,0f','166f,-29f')
         if arena.args.oblique and scene in ('close','ewe'):
             obj=obj.replace('0.5 104 1.45','0.59 104 1.62').replace('180f,0f','194f,-29f')
         if arena.args.reverse and scene in ('close','ewe'):
@@ -136,6 +138,7 @@ def main():
     p.add_argument('--profile',action='store_true')
     p.add_argument('--focus',action='store_true')
     p.add_argument('--mobile',action='store_true')
+    p.add_argument('--mirror',action='store_true')
     p.add_argument('--oblique',action='store_true')
     p.add_argument('--reverse',action='store_true')
     p.add_argument('--angled',action='store_true')
@@ -145,8 +148,8 @@ def main():
     if args.position!='front' and (not args.shade or args.mode!='on'):
         p.error('offset comparisons require --shade and on')
     if args.low_light and (args.name!='archer' or not args.shade or args.suite=='shade'):p.error('select a separate dark trial')
-    if sum((args.reverse,args.angled,args.oblique,args.mobile))>1:p.error('select only one angle')
-    if (args.muzzle or args.angled or args.tilt or args.reverse or args.mobile or args.oblique or args.profile) and (not args.ready or args.name not in ('close','ewe') or args.suite in ('ready','shade','stress')):p.error('choose a separate loaded wolf or sheep trial')
+    if sum((args.reverse,args.angled,args.mirror,args.oblique,args.mobile))>1:p.error('select only one angle')
+    if (args.muzzle or args.angled or args.tilt or args.reverse or args.mobile or args.mirror or args.oblique or args.profile) and (not args.ready or args.name not in ('close','ewe') or args.suite in ('ready','shade','stress')):p.error('choose a separate loaded wolf or sheep trial')
     if args.shade and (not args.ready or args.name!='archer' or args.suite in ('stress','ready')):p.error('shade needs an independent loaded archer trial')
     if args.ready and args.suite=='stress':p.error('choose a separate suite for loaded trials')
     if not args.suite.isalnum():p.error("single suite name required")

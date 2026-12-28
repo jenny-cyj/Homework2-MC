@@ -12,7 +12,9 @@ class WolfVision(Vision):
     def __init__(self):
         self.load_wolf()
 
-def candidate(*,cave=None,terrain=None,interval=6,near=False,muzzle=False,tilt=False,profile=False,focus=False,bow=None,verify_bow=False,low_light=False):
+def candidate(*,cave=None,terrain=None,interval=6,near=False,muzzle=False,tilt=False,profile=False,focus=False,mining_check=False,water_contrast=False,bow=None,verify_bow=False,low_light=False):
+    if mining_check and cave is None:raise ValueError("mining_check requires a Cave checkpoint")
+    if water_contrast and not low_light:raise ValueError("water_contrast requires low_light")
     if focus and not low_light:raise ValueError("focus requires low_light")
     if low_light and cave is None:raise ValueError("low_light requires a Cave checkpoint")
     if verify_bow and not bow:raise ValueError("choose a bow mode first")
@@ -29,12 +31,13 @@ def candidate(*,cave=None,terrain=None,interval=6,near=False,muzzle=False,tilt=F
         from low_light import LowLight
         model=LowLight(cave)
         model.focus=focus
+        model.water_contrast=water_contrast
     else:
         model=Cave(cave)
     if verify_bow:
         from confirm import VerifiedWatch
         watch=VerifiedWatch(model,active=bow=="active")
-    return Pilot(model,WEIGHTS,terrain=terrain,interval=interval,near=near,muzzle=muzzle,tilt=tilt,profile=profile,bow=watch)
+    return Pilot(model,WEIGHTS,terrain=terrain,interval=interval,near=near,muzzle=muzzle,tilt=tilt,profile=profile,bow=watch,mining_check=mining_check)
 
 if __name__=='__main__':
     import torch, numpy as np

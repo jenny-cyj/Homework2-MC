@@ -41,7 +41,8 @@ def floor_check(rgb,s):
 
 class Manager:
     def __init__(self,detector,*,interval=6,terrain=None,enabled=True,
-                 monsters=True,wolf=True,damage=True,caves=True,bow=None):
+                 monsters=True,wolf=True,damage=True,caves=True,bow=None,mining_check=False):
+        self.mining_check=mining_check
         self.bow=bow
         self.det=detector
         self.interval=max(1,interval)
@@ -58,6 +59,7 @@ class Manager:
         self.cool=-1
         self.next_scan=0
         self.last_visible=-999
+        self.ore_review=-99
         self.prev=None
         self.still=0
         self.fail=0
@@ -95,9 +97,25 @@ class Manager:
             boxes=self.det.hostiles(rgb)
             log.update(observed=True,detections=boxes)
             if getattr(self.det,"extra",None):log["dim_rescue"]=self.det.extra
+            if getattr(self.det,"fragments",None):log["side_fragments"]=self.det.fragments
             self.next_scan=t+self.interval
             eligible=[(k,q,b) for k,q,b in boxes if k in ("creeper","skeleton","zombie","spider")
                       and q>=.60 and b[3]>=.043 and (k=="skeleton" or b[3]>=.068)]
+            # A grayscale ore wall clipped at the top can look like a close skeleton.
+            # Only this ambiguous case can wait one tick. Damage, other mobs and
+            # exceptionally clear sights keep their usual priority.
+            if (self.mining_check and eligible and not hit and not bow_risk and
+                    stage in ('bore','coal') and cmd.get('attack') and s['pitch']>=40 and
+                    all(k=='skeleton' and q<.80 and b[3]>=.30 and b[1]-.5*b[3]<=.025
+                        for k,q,b in eligible) and (np.ptp(rgb[::8,::8],axis=2)<10).mean()>.90):
+                if t==self.ore_review+1:
+                    log['mining_check']='repeat'
+                    self.ore_review=-99
+                else:
+                    log['mining_check']='pending'
+                    self.ore_review=t
+                    self.next_scan=t+1
+                    eligible=[]
             if eligible:
                 visible=max(eligible,key=lambda o:(o[0]=="creeper",o[2][3]*o[1]))
                 self.last_visible=t

@@ -2,9 +2,9 @@
 from unittest.mock import patch
 import numpy as np
 from skull import skull
-from muzzle import muzzle_veto, tilted_veto, profile_veto
+from muzzle import muzzle_veto, tilted_veto, profile_veto, oblique_veto
 import cv2
-from low_light import rescue,suitable
+from low_light import rescue,suitable,water_view,clipped_side
 from confirm import confirm,VerifiedWatch
 from archer import BowWatch,proposals
 from threat import Manager
@@ -114,6 +114,22 @@ def test():
     assert not profile_veto(animal,(.26,)+b[1:],sheep_like)
     animal[319:325,254:263]=196
     assert not profile_veto(animal,b,sheep_like)
+    # The oblique criterion needs both eyes, an elongated bridge and a dark tip.
+    points=np.float32([[218,293],[248,299],[221,335]])
+    transform=cv2.getAffineTransform(np.float32([[10,20],[42,20],[26,52]]),points)
+    local=np.full((64,52,3),193,np.uint8)
+    local[22:51,10:43]=[216,168,140]
+    local[24:50,21:31]=87
+    def projected():
+        return cv2.warpAffine(local,transform,(512,512),flags=cv2.INTER_NEAREST,borderValue=(80,80,80))
+    loc=(.48,.57,.20,.24,.58)
+    local[15:25,5:15]=21
+    local[15:25,37:47]=21
+    assert not oblique_veto(projected(),loc,sheep_like)
+    local[46:58,20:32]=19
+    assert oblique_veto(projected(),loc,sheep_like)
+    assert not oblique_veto(projected(),loc,[.01,.89,.01,.02,.03,.02,.02])
+    assert oblique_veto(np.ascontiguousarray(projected()[:,::-1]),(.52,)+loc[1:],sheep_like)
     flat=np.full_like(image,27)
     assert not skull(flat)
     face=np.full_like(image,38)
@@ -152,6 +168,45 @@ def test():
             go(gate,air=290)
             go(gate,air=290)
             assert not spy.called
+    # A second observation must corroborate an ambiguous mining view.
+    ore=('skeleton',.67051,[.498,.348,.467,.699])
+    def bore(g,**kw):return g.step(image,dict(state,pitch=56,**kw),{'attack':1},'bore')
+    with patch("threat.blank",return_value=False):
+        for det,expected in [([ore],'repeat'),([],None)]:
+            g=Manager(Detector(),mining_check=True)
+            with patch.object(g.det,'hostiles',side_effect=[[ore],det]) as spy:
+                act,j=bore(g)
+                assert j['mining_check']=='pending' and act['attack']==1 and not j['takeover']
+                _,j=bore(g)
+                assert j.get('mining_check')==expected and j['takeover']==bool(det)
+                assert spy.call_count==2
+            g.reset()
+            assert g.ore_review<0
+        for cases,reason in [([('skeleton',.81,ore[2])],'skeleton'),([ore,('creeper',.72,ore[2])],'creeper'),
+                             ([('skeleton',.62,[.4,.45,.14,.4])],'skeleton')]:
+            g=Manager(Detector(),mining_check=True)
+            with patch.object(g.det,'hostiles',return_value=cases):
+                assert bore(g)[1]['enter']==reason
+        g=Manager(Detector(),mining_check=True)
+        with patch.object(g.det,'hostiles',return_value=[ore]):
+            g.hp=20
+            assert bore(g,life=18)[1]['enter']=='skeleton'
+            assert bore(g,air=290)[1]['reason']=='defer_recovery'
+        g=Manager(Detector())
+        with patch.object(g.det,'hostiles',return_value=[ore]):
+            assert bore(g)[1]['enter']=='skeleton'
+    mixed=dim.copy()
+    mixed[:60,:,2]=67
+    with patch("cave.Cave.hostiles",side_effect=[[ore],[ore]]):
+        assert water_view(m,mixed)[0][-1]=='water_gray'
+    with patch("cave.Cave.hostiles",side_effect=[[ore],[('skeleton',.85,[.2,.6,.1,.1])]]):
+        assert not water_view(m,mixed)
+    with patch("cave.Cave.hostiles",side_effect=[[ore],[]]):
+        assert not water_view(m,mixed)
+    assert not water_view(m,dim)
+    assert clipped_side([.954,.38,.094,.26]) and clipped_side([.046,.38,.094,.26])
+    assert not clipped_side([.49,.5,.05,.10])
+    assert not clipped_side([.8,.6,.4,.72])
     print('near non-prey and bow cues passed')
 
 if __name__=='__main__':test()

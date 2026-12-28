@@ -27,7 +27,7 @@ def analyze(folder):
         bow_hint=first(lambda x:x['gate'].get('bow_hints')),
         safe_forward=sum(bool(x['issued'].get('forward')) and x['gate'].get('safety')=='clear' for x in rows),
         requested=len(ask),unseen=blocked['unseen'],near=blocked['near_nonprey'],wolf=blocked['wolf_veto']+blocked['wolf_pilot'],
-        hold=blocked['wolf_hold'],muzzle=blocked['muzzle_veto'],tilted=blocked['tilted_veto'],profile=blocked['profile_veto'],digest=hashlib.sha256((folder/'trace.jsonl').read_bytes()).hexdigest())
+        hold=blocked['wolf_hold'],muzzle=blocked['muzzle_veto'],tilted=blocked['tilted_veto'],profile=blocked['profile_veto'],oblique=blocked['oblique_veto'],digest=hashlib.sha256((folder/'trace.jsonl').read_bytes()).hexdigest())
     return report,rows
 def main():
     root=Path(sys.argv[1])
