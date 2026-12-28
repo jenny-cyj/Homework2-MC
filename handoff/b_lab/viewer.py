@@ -23,7 +23,7 @@ class Web(SimpleHTTPRequestHandler):
         suite='contained' if scene=='water' else 'v3'
         if '_' in scene:
             suite,scene=scene.split('_',1)
-            if suite not in ('ready','stress','shade','trial','night','tilt','reverse','flankbase','flanknew','distantbase','distantnew','angled','pilot'):return None
+            if suite not in ('ready','stress','shade','trial','night','tilt','reverse','flankbase','flanknew','distantbase','distantnew','farref','farzoom','nearref','nearzoom','midref','midzoom','mobile','oblique','angled','pilot'):return None
         dest=(root/suite/scene/mode/file).resolve()
         if root not in dest.parents or not dest.is_file():return None
         return str(dest)

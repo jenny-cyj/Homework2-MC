@@ -62,8 +62,12 @@ def equip_fixture(env,scene):
              'close':'wolf 0.5 104 1.45 {Rotation:[180f,0f],NoAI:1b,PersistenceRequired:1b}',
              'ewe':'sheep 0.5 104 1.45 {Rotation:[180f,0f],NoAI:1b,PersistenceRequired:1b}'}[scene]
         if scene=='archer' and arena.args.position!='front':
-            spot={'flank':'2.25 104 6.5','distant':'-0.5 104 9.5'}[arena.args.position]
+            spot={'flank':'2.25 104 6.5','distant':'-0.5 104 9.5','near':'0.5 104 1.72'}[arena.args.position]
             obj=obj.replace('0.5 104 6.5',spot)
+        if arena.args.mobile and scene in ('close','ewe'):
+            obj=obj.replace('NoAI:1b,','')
+        if arena.args.oblique and scene in ('close','ewe'):
+            obj=obj.replace('0.5 104 1.45','0.59 104 1.62').replace('180f,0f','194f,-29f')
         if arena.args.reverse and scene in ('close','ewe'):
             obj=obj.replace('0.5 104 1.45','0.48 104 1.49').replace('180f','188f')
         if arena.args.angled and scene in ('close','ewe'):
@@ -76,6 +80,7 @@ def after_loading(env,scene):
     def loaded():
         obs=original()
         count=0
+        required=15 if arena.args.shade else 6
         prev=None
         init=arena.snapshot(obs)
         for t in range(260):
@@ -97,14 +102,19 @@ def after_loading(env,scene):
             pose=arena.snapshot(obs)
             aligned=(abs(pose['pitch']-init['pitch'])<.15 and
                      abs((pose['yaw']-init['yaw']+180)%360-180)<.15)
-            count=count+1 if aligned and stable and texture>.06 else 0
+            rendered=texture>.06
+            if arena.args.shade:
+                # Blue sky with smooth gradients can also pass the texture test.
+                neutral=np.ptp(im[::8,::8],axis=2)<10
+                rendered=rendered and 6<float(lum.mean())<33 and neutral.mean()>.34
+            count=count+1 if aligned and stable and rendered else 0
             prev=lum.copy()
             if t in (35,99,259):
                 cv2.imwrite(str(arena.folder/f'loading{t}.jpg'),im[:,:,::-1])
                 print("loading",t,lum.mean(),texture,stable,pose['yaw'],pose['pitch'],flush=True)
             if done:raise RuntimeError('episode ended during scene setup')
-            if count>=6 and t>=35:break
-        if count<6:raise RuntimeError('unrendered scene')
+            if count>=required and t>=35:break
+        if count<required:raise RuntimeError('unrendered scene')
         print("ready",scene,t+1,texture,flush=True)
         cv2.imwrite(str(arena.folder/'ready.jpg'),im[:,:,::-1])
         if scene in ('archer','close','ewe'):equip_fixture(env,scene)
@@ -119,19 +129,24 @@ def main():
     p.add_argument('--port',type=int,default=36100)
     p.add_argument('--shade',action='store_true',help='No glowstone. Use with --ready and a separate suite.')
     p.add_argument('--ready',action='store_true',help='Wait for stable RGB before introducing the target. Wolf and sheep in this mode are stationary for geometry checks.')
-    p.add_argument('--position',choices=['front','flank','distant'],default='front')
+    p.add_argument('--position',choices=['front','flank','distant','near'],default='front')
     p.add_argument('--low-light',action='store_true')
     p.add_argument('--muzzle',action='store_true')
     p.add_argument('--tilt',action='store_true')
+    p.add_argument('--profile',action='store_true')
+    p.add_argument('--focus',action='store_true')
+    p.add_argument('--mobile',action='store_true')
+    p.add_argument('--oblique',action='store_true')
     p.add_argument('--reverse',action='store_true')
     p.add_argument('--angled',action='store_true')
     p.add_argument('--ticks',type=int,default=82)
     args=p.parse_args()
-    if args.position!='front' and (not args.shade or args.mode!='on' or args.suite!=args.position+('new' if args.low_light else 'base')):
-        p.error('offset comparisons use --shade, on, and an independent base or new suite')
+    if args.focus and not args.low_light:p.error('focus requires low-light')
+    if args.position!='front' and (not args.shade or args.mode!='on'):
+        p.error('offset comparisons require --shade and on')
     if args.low_light and (args.name!='archer' or not args.shade or args.suite=='shade'):p.error('select a separate dark trial')
-    if args.reverse and args.angled:p.error('select only one angle')
-    if (args.muzzle or args.angled or args.tilt or args.reverse) and (not args.ready or args.name not in ('close','ewe') or args.suite in ('ready','shade','stress')):p.error('choose a separate loaded wolf or sheep trial')
+    if sum((args.reverse,args.angled,args.oblique,args.mobile))>1:p.error('select only one angle')
+    if (args.muzzle or args.angled or args.tilt or args.reverse or args.mobile or args.oblique or args.profile) and (not args.ready or args.name not in ('close','ewe') or args.suite in ('ready','shade','stress')):p.error('choose a separate loaded wolf or sheep trial')
     if args.shade and (not args.ready or args.name!='archer' or args.suite in ('stress','ready')):p.error('shade needs an independent loaded archer trial')
     if args.ready and args.suite=='stress':p.error('choose a separate suite for loaded trials')
     if not args.suite.isalnum():p.error("single suite name required")
@@ -149,7 +164,7 @@ def main():
         torch.set_num_threads(1)
         fast=args.name in ('close','ewe')
         ckpt=None if fast else arena.root.parent.parent/'public/cave_tensors.pt'
-        arena.detector=candidate(near=True,muzzle=args.muzzle,tilt=args.tilt,low_light=args.low_light,cave=ckpt,interval=5,bow=None if fast else 'active')
+        arena.detector=candidate(near=True,muzzle=args.muzzle,tilt=args.tilt,profile=args.profile,focus=args.focus,low_light=args.low_light,cave=ckpt,interval=5,bow=None if fast else 'active')
         threat.Manager=lambda v,**kwargs:v
     arena.env=Fixture(world_seed=7427811,resolution=(512,512)).make()
     try:

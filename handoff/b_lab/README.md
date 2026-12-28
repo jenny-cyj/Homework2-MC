@@ -129,3 +129,38 @@ for pos in flank distant; do
 done
 bash env.sh audit_arenas.py "$B_OUT/../arena" tilt reverse flankbase flanknew distantbase distantnew
 ```
+
+
+## 活动狼首击与洞口转向前的最后一帧
+
+在上述配置的基础上可单独打开以下实验。所有新参数默认关闭。录制的 Minecraft 测试视角为 512×512。正式动作过滤只读取 RGB、角色状态和控制器动作，场景布置命令仅用于人工回归。
+
+- `profile=True` 检查眼睛间距、浅色眉部、长鼻梁与黑鼻端，允许中等羊概率，仍保护高置信度羊框。仅在追猎准备攻击时复核。首击命中记作 `profile_veto`，短时同朝向停手仍记作 `wolf_hold`。旧活动狼 stress/close/off 的第 15 步，第一候选在 V5.1 中羊概率约 0.58，旧版复放到第 18 步才拦截。新增复核在第 15 步拦住。该段用于开发，活动场景另行启动。
+- `focus=True` 依赖 `low_light=True` 和已校验的洞穴模型。连续两个前进画面都满足暗洞条件，且准备转向时，额外允许在转身前做一次原视角扫描，记录 `entry_scan`。无有效目标时，已有低光两路复核之后可再检查中心 100 像素，以 256 边长推理，分数至少 0.72，限定目标比例、位置和高度。新增来源写入 `dim_rescue` 的 focus 项。模型和原始置信门槛不变。计算成本最高为原始扫描外附加三次模型调用。它不适合作为全帧常开模型。水域和紧急恢复仍有优先权。
+- `skull.py` 是独立的离线检查。近距离用眼窝、眉部及下颌条带的相对明暗提出线索。输出为下颌位置与方向，不参与控制，不计入 YOLO 正式命中。自然 401 仰视样例中，第 20033 步中箭，第 20064 和 20070 步出现提示。受击前最近一张保存的画面在第 20000 步，无法证明提前预警。
+
+```bash
+bash env.sh test_risk.py
+bash env.sh test_gate.py
+for style in mobile oblique; do
+  for scene in close ewe; do
+    bash env.sh stress.py "$scene" on --suite "$style" --ready --"$style" --muzzle --tilt --profile
+  done
+done
+for pair in far:distant mid:flank near:near; do
+  label=${pair%:*}
+  pos=${pair#*:}
+  bash env.sh stress.py archer on --suite "${label}ref" --ready --shade --ticks 144 --position "$pos" --low-light
+  bash env.sh stress.py archer on --suite "${label}zoom" --ready --shade --ticks 144 --position "$pos" --low-light --focus
+done
+bash env.sh audit_arenas.py "$B_OUT/../arena" mobile oblique farref farzoom midref midzoom nearref nearzoom
+bash env.sh skull.py "$EPISODE_DIR" --step 1
+```
+
+mobile 允许生物自行活动。oblique 预设头部角度与方位。暗室的 ref 和 zoom 都开启低光识别与避险，只切换 focus。新版加载检查还要求暗室的亮度和中性色比例连续 15 步达标，避免把尚未渲染完成的天空渐变误当成石壁。老 distantbase、distantnew 在第 22 步才首次出现洞穴。跨版本的加载时刻须单独标出。为防混淆，每次重复实验都应使用新的 suite 目录。
+
+本轮允许实体活动的两次独立启动中，狼的 6 个请求在首击及保持期全部被拦，羊的 6 个请求全部放行。狼首击实际命中原因是 muzzle_veto。旧遮挡回放的首击由新增 profile_veto 拦截。不能把两者混为同一判据的独立验证。历史真实出手的 67 个猎物样本没有额外误拦，包含 22 个相邻帧近似。
+
+### 解释 Heuristic 的追猎成绩
+
+冻结版本的 `mc_rl/p67_hunt.py` 在 `learned_vision=False` 时让 `Hunt.candidates` 直接返回空列表，原图、放大图和高层搜索都依赖这个入口。关闭学习视觉后缺少可供追猎锁定的候选。该组只能检验现有系统关闭学习部件后的表现。要专门衡量局部 P6/P7，使用 Full 和 Rule。需要比较规则动物检测器时，另设实验组并保留当前消融基线。

@@ -84,8 +84,14 @@ class Manager:
             log["exit"]="no_safe_route" if self.fail>=4 else "recheck"
             self.mode=None
             self.next_scan=t
+        closing=bool(cmd.get("forward") and stage not in ("shelter","water","craft","bore"))
+        self.dark=self.dark+1 if self.caves and closing and entry(rgb) else 0
+        # With focus enabled, inspect the last forward view before the cave turn.
+        check_entry=(getattr(self.det,'focus',False) and self.dark==2 and
+                     t>=self.cool and not self.mode)
         visible=None
-        if self.monsters and (hit or t>=self.next_scan) and not blank(rgb):
+        if self.monsters and (hit or t>=self.next_scan or check_entry) and not blank(rgb):
+            if check_entry:log['entry_scan']=True
             boxes=self.det.hostiles(rgb)
             log.update(observed=True,detections=boxes)
             if getattr(self.det,"extra",None):log["dim_rescue"]=self.det.extra
@@ -95,8 +101,6 @@ class Manager:
             if eligible:
                 visible=max(eligible,key=lambda o:(o[0]=="creeper",o[2][3]*o[1]))
                 self.last_visible=t
-        closing=bool(cmd.get("forward") and stage not in ("shelter","water","craft","bore"))
-        self.dark=self.dark+1 if self.caves and closing and entry(rgb) else 0
         threat=visible[0] if visible else ("first_hit" if hit and self.damage else None)
         if not visible and bow_risk:threat="bow_risk"
         if not threat and self.dark>=2 and t>=self.cool:threat="unlit_entry"

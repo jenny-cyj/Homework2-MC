@@ -60,3 +60,43 @@ def tilted_veto(rgb,box,old):
         aligned=cv2.warpAffine(rgb,mat,(512,512))
         if muzzle_veto(aligned,box,old):return True
     return False
+
+def profile_veto(rgb,box,old):
+    """Close profile. Require two dark eyes, pale brow, long tan bridge and black tip."""
+    x,y,w,h,q=box[:5]
+    if not (.14<=w<=.64 and .20<=h<=.74 and .35<w/h<1.32 and q>=.24
+            and abs(x-.5)<min(.12,w*.5) and abs(y-.5)<h*.5+.055
+            and old[1]<.76 and max(old[0],old[2],old[3])<.32):
+        return False
+    x0,y0=max(0,int((x-.55*w)*512)),max(0,int((y-.55*h)*512))
+    x1,y1=min(512,int((x+.55*w)*512)),min(512,int((y+.63*h)*512))
+    a=rgb[y0:y1,x0:x1].astype(np.int16)
+    r,g,b=a.transpose(2,0,1)
+    tan=(r>124)&(r>g+9)&(g>b+3)&(r-b<98)&(g>r*.6)
+    pale=(a.min(2)>126)&(np.ptp(a,axis=2)<36)
+    black=a.max(2)<42
+    def components(mask):
+        props=cv2.connectedComponentsWithStats(mask.astype(np.uint8))[2][1:]
+        # Reject noisy backgrounds instead of searching many arbitrary pairs.
+        return [tuple(map(int,item)) for item in props if item[4]>=16 and item[4]>=item[2]*item[3]*.56]
+    dark=components(black)
+    if not 3<=len(dark)<=26:return False
+    for u,v,s,t,area in components(tan):
+        if not (20<=s<=104 and .84*s<t<2.2*s and .12*h*512<t<.61*h*512 and
+                .5*s<v and abs((u+x0+s/2)/512-x)<w*.41):
+            continue
+        if pale[int(v-.5*s):int(v-.12*s),u:u+s].mean()<.53:continue
+        eyes=[]
+        tip=False
+        for i,j,ww,hh,_ in dark:
+            dx,dy=(i+ww*.5-u)/s,(j+hh*.5-v)/s
+            if .18<ww/s<.48 and .06<hh/s<.39 and .18<dx<.82 and abs(dy-t/s)<.27:
+                tip=True
+            if .14<ww/s<.43 and .06<hh/s<.34 and -.19<dy<.22 and -.18<dx<1.19:
+                eyes.append((dx,dy,ww))
+        if not tip:continue
+        for ex,ey,ew in eyes:
+            for fx,fy,fw in eyes:
+                if .51<fx-ex<1.02 and abs(fy-ey)<.12 and .64<ew/fw<1.57:
+                    return True
+    return False

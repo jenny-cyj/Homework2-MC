@@ -10,12 +10,14 @@ def suitable(rgb):
     return (6<float(small.mean())<33 and neutral.mean()>=.34 and
             np.ptp(np.percentile(small[:,:,1],[1,99]))>=6)
 
-def rescue(model,rgb):
+def rescue(model,rgb,focus=False):
     if not suitable(rgb):return []
     # Central view for a dim distant target. Then retain peripheral vision
     # with a separate full-frame stretch, using a shared frozen detector.
     v=copy(model)
-    for side,left in ((256,171),(384,0)):
+    views=[(256,171),(384,0)]
+    if focus:views.append((256,206))
+    for side,left in views:
         v.side=side
         image=rgb[left:512-left,left:512-left]
         if left:
@@ -27,15 +29,17 @@ def rescue(model,rgb):
         for k,p,(x,y,w,h) in Cave.hostiles(v,image,bright=False):
             if k!='skeleton' or p<.60 or len(image)*h<23:continue
             if w/h>1.5 or not (0<x<1 and 0<y<1):continue
+            if left==206 and (p<.72 or not (.16<w/h<.87 and .18<x<.82 and .12<y<.88 and .23<=h<=.73)):continue
             x,y,w,h=[float((q*len(image)+(left if i<2 else 0))/512)
                        for i,q in enumerate((x,y,w,h))]
-            return [(k,p,[x,y,w,h],'center' if left else 'stretch')]
+            return [(k,p,[x,y,w,h],{171:'center',0:'stretch',206:'focus'}[left])]
     return []
 
 class LowLight(Cave):
+    focus=False
     def hostiles(self,rgb,bright=True):
         self.extra=[]
         baseline=super().hostiles(rgb,bright)
         if bright and not any(p>=.60 and b[3]>=.043 for k,p,b in baseline):
-            self.extra=rescue(self,rgb)
+            self.extra=rescue(self,rgb,self.focus)
         return baseline+[(k,p,b) for k,p,b,_ in self.extra]

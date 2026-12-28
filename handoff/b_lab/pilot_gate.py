@@ -1,5 +1,5 @@
 """Opt-in anti-wolf experiment. V5.1 remains frozen, with an independent higher-risk action veto."""
-from muzzle import muzzle_veto,tilted_veto
+from muzzle import muzzle_veto,tilted_veto,profile_veto
 from near_veto import near_nonprey
 from threat import Manager,wrap
 import wolf_head
@@ -11,7 +11,8 @@ def passes(box,old,p,red,yellow):
             box[4]>=.32 and .06<=box[3]<=.60)
 
 class Pilot(Manager):
-    def __init__(self,detector,weights,*,near=False,muzzle=False,tilt=False,**kwargs):
+    def __init__(self,detector,weights,*,near=False,muzzle=False,tilt=False,profile=False,**kwargs):
+        self.profile=profile
         self.tilt=tilt
         self.muzzle=muzzle
         self.near=near
@@ -45,8 +46,9 @@ class Pilot(Manager):
             deny_close=self.near and near_nonprey(rgb,b,o)
             deny_face=self.muzzle and muzzle_veto(rgb,b,o)
             tilted=self.tilt and not (deny_face or deny_close) and tilted_veto(rgb,b,o)
-            if tilted or deny_face or deny_close or passes(b,o,q,red,yellow):
+            profile=self.profile and not (tilted or deny_face or deny_close) and profile_veto(rgb,b,o)
+            if profile or tilted or deny_face or deny_close or passes(b,o,q,red,yellow):
                 self.lock=self.tick,s['yaw'],s['pitch']
-                g.update(reason='tilted_veto' if tilted else ('near_nonprey' if deny_close else ('muzzle_veto' if deny_face else 'wolf_pilot')),takeover=True)
+                g.update(reason='profile_veto' if profile else 'tilted_veto' if tilted else ('near_nonprey' if deny_close else ('muzzle_veto' if deny_face else 'wolf_pilot')),takeover=True)
                 return dict(act,attack=0),g
         return act,g

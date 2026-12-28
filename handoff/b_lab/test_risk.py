@@ -1,7 +1,8 @@
 """No simulator or GPU needed. Run next to test_gate.py with B_ROOT configured."""
 from unittest.mock import patch
 import numpy as np
-from muzzle import muzzle_veto, tilted_veto
+from skull import skull
+from muzzle import muzzle_veto, tilted_veto, profile_veto
 import cv2
 from low_light import rescue,suitable
 from confirm import confirm,VerifiedWatch
@@ -99,6 +100,28 @@ def test():
         turned=cv2.warpAffine(sample,rot,(512,512))
         assert tilted_veto(turned,b,unknown)
         assert not tilted_veto(turned,b,[.01,.75,.03,.02,.05,.10,.04])
+    # Two black eyes, tan bridge and a matching tip must co-occur.
+    animal=np.full_like(image,190)
+    animal[322:374,225:265]=[209,172,138]
+    animal[319:325,226:235]=17
+    animal[319:325,254:263]=17
+    b=(.5,.62,.26,.32,.7)
+    sheep_like=[.02,.58,.03,.05,.04,.01,.27]
+    assert not profile_veto(animal,b,sheep_like)
+    animal[367:375,236:249]=13
+    assert profile_veto(animal,b,sheep_like)
+    assert not profile_veto(animal,b,[0,.96,0,0,0,0,.04])
+    assert not profile_veto(animal,(.26,)+b[1:],sheep_like)
+    animal[319:325,254:263]=196
+    assert not profile_veto(animal,b,sheep_like)
+    flat=np.full_like(image,27)
+    assert not skull(flat)
+    face=np.full_like(image,38)
+    face[240:268,150:330]=13
+    face[180:208,150:210]=13
+    assert not skull(face)
+    face[180:208,270:330]=13
+    assert skull(face)
     assert not suitable(image)
     dim=np.full_like(image,18)
     dim[:80]=10
@@ -108,6 +131,27 @@ def test():
         assert found[0][-1]=='center' and found[0][2][0]==.5
     with patch("cave.Cave.hostiles",return_value=[("skeleton",.59,[.5,.5,.3,.55])]):
         assert not rescue(m,dim)
+    with patch("cave.Cave.hostiles",side_effect=[[],[],[("skeleton",.81,[.6,.4,.14,.31])]]):
+        z=rescue(m,dim,focus=True)
+        assert z[0][-1]=='focus' and abs(z[0][2][0]*512-266)<.01
+    with patch("cave.Cave.hostiles",side_effect=[[],[],[("skeleton",.69,[.6,.4,.14,.31])]]):
+        assert not rescue(m,dim,focus=True)
+    with patch("threat.blank",return_value=False),patch("threat.entry",return_value=True):
+        for enabled in (True,False):
+            gate=Manager(Detector(),interval=6)
+            gate.det.focus=enabled
+            gate.next_scan=6
+            with patch.object(gate.det,'hostiles',return_value=[('skeleton',.83,[.5,.5,.02,.06])]) as spy:
+                go(gate)
+                _,out=go(gate)
+                assert out['reason']==('skeleton' if enabled else 'unlit_entry')
+                assert spy.call_count==int(enabled)
+        gate=Manager(Detector(),interval=6)
+        gate.det.focus=True
+        with patch.object(gate.det,'hostiles') as spy:
+            go(gate,air=290)
+            go(gate,air=290)
+            assert not spy.called
     print('near non-prey and bow cues passed')
 
 if __name__=='__main__':test()

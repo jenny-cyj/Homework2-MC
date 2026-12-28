@@ -12,7 +12,8 @@ class WolfVision(Vision):
     def __init__(self):
         self.load_wolf()
 
-def candidate(*,cave=None,terrain=None,interval=6,near=False,muzzle=False,tilt=False,bow=None,verify_bow=False,low_light=False):
+def candidate(*,cave=None,terrain=None,interval=6,near=False,muzzle=False,tilt=False,profile=False,focus=False,bow=None,verify_bow=False,low_light=False):
+    if focus and not low_light:raise ValueError("focus requires low_light")
     if low_light and cave is None:raise ValueError("low_light requires a Cave checkpoint")
     if verify_bow and not bow:raise ValueError("choose a bow mode first")
     if bow not in (None,"observe","active") or (bow and cave is None):
@@ -20,19 +21,20 @@ def candidate(*,cave=None,terrain=None,interval=6,near=False,muzzle=False,tilt=F
     if hashlib.sha256(WEIGHTS.read_bytes()).hexdigest()!=EXPECTED:
         raise ValueError('Unexpected wolf weights')
     if cave is None:
-        return Pilot(WolfVision(),WEIGHTS,monsters=False,caves=False,damage=False,terrain=terrain,near=near,muzzle=muzzle,tilt=tilt)
+        return Pilot(WolfVision(),WEIGHTS,monsters=False,caves=False,damage=False,terrain=terrain,near=near,muzzle=muzzle,tilt=tilt,profile=profile)
     from cave import Cave
     from archer import BowWatch
     watch=BowWatch(active=bow=="active") if bow else None
     if low_light:
         from low_light import LowLight
         model=LowLight(cave)
+        model.focus=focus
     else:
         model=Cave(cave)
     if verify_bow:
         from confirm import VerifiedWatch
         watch=VerifiedWatch(model,active=bow=="active")
-    return Pilot(model,WEIGHTS,terrain=terrain,interval=interval,near=near,muzzle=muzzle,tilt=tilt,bow=watch)
+    return Pilot(model,WEIGHTS,terrain=terrain,interval=interval,near=near,muzzle=muzzle,tilt=tilt,profile=profile,bow=watch)
 
 if __name__=='__main__':
     import torch, numpy as np
