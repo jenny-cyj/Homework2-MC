@@ -88,6 +88,7 @@ class Manager:
         if self.monsters and (hit or t>=self.next_scan) and not blank(rgb):
             boxes=self.det.hostiles(rgb)
             log.update(observed=True,detections=boxes)
+            if getattr(self.det,"extra",None):log["dim_rescue"]=self.det.extra
             self.next_scan=t+self.interval
             eligible=[(k,q,b) for k,q,b in boxes if k in ("creeper","skeleton","zombie","spider")
                       and q>=.60 and b[3]>=.043 and (k=="skeleton" or b[3]>=.068)]

@@ -61,6 +61,8 @@ def equip_fixture(env,scene):
         obj={'archer':'skeleton 0.5 104 6.5 {HandItems:[{id:"minecraft:bow",Count:1b},{}],PersistenceRequired:1b}',
              'close':'wolf 0.5 104 1.45 {Rotation:[180f,0f],NoAI:1b,PersistenceRequired:1b}',
              'ewe':'sheep 0.5 104 1.45 {Rotation:[180f,0f],NoAI:1b,PersistenceRequired:1b}'}[scene]
+        if arena.args.angled and scene in ('close','ewe'):
+            obj=obj.replace('0.5 104 1.45','0.52 104 1.49').replace('180f','172f')
         return original(actor,a)+'\nchat /summon minecraft:'+obj
     base._process_action=first
 
@@ -70,15 +72,31 @@ def after_loading(env,scene):
         obs=original()
         count=0
         prev=None
-        for t in range(100):
-            obs,_,done,_=env.step(env.action_space.no_op())
+        init=arena.snapshot(obs)
+        for t in range(260):
+            action=env.action_space.no_op()
+            # A motionless client can keep returning sky alone. Refresh the
+            # camera only before spawning the target. Return to its exact view.
+            if t>=50:
+                q=arena.snapshot(obs)
+                turn=t%50
+                yaw=init['yaw']+(65 if 0<=turn<6 else -65 if 6<=turn<12 else 0)
+                delta=(yaw-q['yaw']+180)%360-180
+                action['camera']=[init['pitch']-q['pitch'],delta]
+            obs,_,done,_=env.step(action)
             im=obs['pov']
             lum=cv2.cvtColor(im,cv2.COLOR_RGB2GRAY)
             # Reject the initial unrendered sky and wait for geometry.
             texture=float((cv2.absdiff(lum[:,3:],lum[:,:-3])>(0 if arena.args.shade else 4)).mean())
             stable=prev is not None and cv2.absdiff(lum,prev).mean()<1.5
-            count=count+1 if stable and texture>.06 else 0
+            pose=arena.snapshot(obs)
+            aligned=(abs(pose['pitch']-init['pitch'])<.15 and
+                     abs((pose['yaw']-init['yaw']+180)%360-180)<.15)
+            count=count+1 if aligned and stable and texture>.06 else 0
             prev=lum.copy()
+            if t in (35,99,259):
+                cv2.imwrite(str(arena.folder/f'loading{t}.jpg'),im[:,:,::-1])
+                print("loading",t,lum.mean(),texture,stable,pose['yaw'],pose['pitch'],flush=True)
             if done:raise RuntimeError('episode ended during scene setup')
             if count>=6 and t>=35:break
         if count<6:raise RuntimeError('unrendered scene')
@@ -96,8 +114,13 @@ def main():
     p.add_argument('--port',type=int,default=36100)
     p.add_argument('--shade',action='store_true',help='No glowstone. Use with --ready and a separate suite.')
     p.add_argument('--ready',action='store_true',help='Wait for stable RGB before introducing the target. Wolf and sheep in this mode are stationary for geometry checks.')
+    p.add_argument('--low-light',action='store_true')
+    p.add_argument('--muzzle',action='store_true')
+    p.add_argument('--angled',action='store_true')
     p.add_argument('--ticks',type=int,default=82)
     args=p.parse_args()
+    if args.low_light and (args.name!='archer' or not args.shade or args.suite=='shade'):p.error('select a separate dark trial')
+    if (args.muzzle or args.angled) and (not args.ready or args.name not in ('close','ewe') or args.suite in ('ready','shade','stress')):p.error('choose a separate loaded wolf or sheep trial')
     if args.shade and (not args.ready or args.name!='archer' or args.suite in ('stress','ready')):p.error('shade needs an independent loaded archer trial')
     if args.ready and args.suite=='stress':p.error('choose a separate suite for loaded trials')
     if not args.suite.isalnum():p.error("single suite name required")
@@ -115,7 +138,7 @@ def main():
         torch.set_num_threads(1)
         fast=args.name in ('close','ewe')
         ckpt=None if fast else arena.root.parent.parent/'public/cave_tensors.pt'
-        arena.detector=candidate(near=True,cave=ckpt,interval=5,bow=None if fast else 'active')
+        arena.detector=candidate(near=True,muzzle=args.muzzle,low_light=args.low_light,cave=ckpt,interval=5,bow=None if fast else 'active')
         threat.Manager=lambda v,**kwargs:v
     arena.env=Fixture(world_seed=7427811,resolution=(512,512)).make()
     try:

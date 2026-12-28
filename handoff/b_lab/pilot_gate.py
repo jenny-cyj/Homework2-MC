@@ -1,4 +1,5 @@
 """Opt-in anti-wolf experiment. V5.1 remains frozen, with an independent higher-risk action veto."""
+from muzzle import muzzle_veto
 from near_veto import near_nonprey
 from threat import Manager,wrap
 import wolf_head
@@ -10,7 +11,8 @@ def passes(box,old,p,red,yellow):
             box[4]>=.32 and .06<=box[3]<=.60)
 
 class Pilot(Manager):
-    def __init__(self,detector,weights,*,near=False,**kwargs):
+    def __init__(self,detector,weights,*,near=False,muzzle=False,**kwargs):
+        self.muzzle=muzzle
         self.near=near
         super().__init__(detector,**kwargs)
         self.head=wolf_head.load(weights)
@@ -40,8 +42,9 @@ class Pilot(Manager):
             yellow=float(((green>blue*1.55)&(r>blue*1.7)&(green>94)).mean())
             g['pilot'].append(dict(box=b,old=o,score=q,red=red,yellow=yellow))
             deny_close=self.near and near_nonprey(rgb,b,o)
-            if deny_close or passes(b,o,q,red,yellow):
+            deny_face=self.muzzle and muzzle_veto(rgb,b,o)
+            if deny_face or deny_close or passes(b,o,q,red,yellow):
                 self.lock=self.tick,s['yaw'],s['pitch']
-                g.update(reason='near_nonprey' if deny_close else 'wolf_pilot',takeover=True)
+                g.update(reason='near_nonprey' if deny_close else ('muzzle_veto' if deny_face else 'wolf_pilot'),takeover=True)
                 return dict(act,attack=0),g
         return act,g

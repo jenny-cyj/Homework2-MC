@@ -23,10 +23,11 @@ def analyze(folder):
     report.update(suite=folder.parent.parent.name,first_hit=first(lambda x:x['hp']>x['after']),
         first_intervention=take[0]['t'] if take else '',reason=take[0]['gate']['reason'] if take else '',
         skeleton=first(lambda x:any(k=='skeleton' and q>=.60 and b[3]>=.043 for k,q,b in x['gate'].get('detections',[]))),
+        first_dim=first(lambda x:x['gate'].get('dim_rescue')),defer=sum(x['gate'].get('reason')=='defer_recovery' for x in rows),
         bow_hint=first(lambda x:x['gate'].get('bow_hints')),
         safe_forward=sum(bool(x['issued'].get('forward')) and x['gate'].get('safety')=='clear' for x in rows),
         requested=len(ask),unseen=blocked['unseen'],near=blocked['near_nonprey'],wolf=blocked['wolf_veto']+blocked['wolf_pilot'],
-        hold=blocked['wolf_hold'],digest=hashlib.sha256((folder/'trace.jsonl').read_bytes()).hexdigest())
+        hold=blocked['wolf_hold'],muzzle=blocked['muzzle_veto'],digest=hashlib.sha256((folder/'trace.jsonl').read_bytes()).hexdigest())
     return report,rows
 def main():
     root=Path(sys.argv[1])

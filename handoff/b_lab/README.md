@@ -70,7 +70,7 @@ OLD607 指旧 coalLongB 固定十局中的第十局原始帧目录。离线 27 �
 
 ## 二次定位与补测
 
-`candidate(cave=ckpt, bow="observe", verify_bow=True)` 在弓形提示附近额外做局部识别。控制器只记录 `bow_confirmation`。该记录为原 YOLO 在归一化裁剪上的骷髅框，仍要求 0.60 及以上分数、最小高度与弓的位置一致性。第一遍使用 256 输入，未确认才用 320；在蓝色水域占比较高时对第二遍去色。最多每五步复核一次，优先恢复时跳过。默认关闭，额外计算有延迟。
+`candidate(cave=ckpt, bow="observe", verify_bow=True)` 在弓形提示附近额外做局部识别。控制器只记录 `bow_confirmation`。该记录为原 YOLO 在归一化裁剪上的骷髅框，仍要求 0.60 及以上分数、最小高度与弓的位置一致性。第一遍使用 256 输入，未确认才用 320。在蓝色水域占比较高时对第二遍去色。最多每五步复核一次，优先恢复时跳过。默认关闭，额外计算有延迟。
 
 在上面的 27 帧开发样本中，原 384 全图没有触发，二次定位命中第 8686、8687、8784、8790 步。其余提示不能计为骷髅检测。单段数据参与了选择尺度和阈值，仍需在独立场景重测。新版 bow_eval.py 同时写出补充框的原图中心与宽高。
 
@@ -90,3 +90,25 @@ bash env.sh viewer.py --port 8903
 ```
 
 本地浏览器打开 [专项回放](http://127.0.0.1:8903/)。ready 组等地形加载完成再放入目标，狼与羊采用固定朝向，只测试近身几何。shade 组移除人工光源。未等待加载的 stress 组保留原始时序。若出现 unseen，应从识别成功中剔除。same_start 只保证初始坐标、生命、空气、视角相同，不能保证载入延迟、生物行为或受伤情况相同。以日志和画面同时确认持弓与箭伤。
+
+## 无照明复核与近身狼补充判据
+
+`candidate(near=True, muzzle=True)` 在额外看见成对耳部、浅色长吻和黑鼻时否决出手，日志记作 `muzzle_veto`。正面站立狼在原近身开关下 6 次攻击均通过。新开客户端重复相同布置后，第 15 步拦截并在之后 5 步保持停手。同位置和偏转 8 度的羊各 6 次请求均放行。该布置固定实体朝向，不能直接推算活动狼群的召回率。
+
+`candidate(cave=ckpt, low_light=True)` 在低亮度、中性色场景下，原有扫描没有合格怪物框时，依次复核中心 170 像素裁剪和全图对比度调整。原模型和 0.60 阈值保持不变，新增框写入 `dim_rescue`，通过原有骷髅分支侧移。最多增加两次前向推理。它可以在没有明显弓形的情况下触发，与 `bow` 和 `verify_bow` 各自独立。上述开关默认全部关闭。
+
+在单次无照明场景中，旧避险第 22 步因洞口过暗转向，第 47 步中箭，最低生命 15，第 89 步才检出骷髅。新避险在另一次启动中第 5 步通过中心复核检出 0.92349 的骷髅，接管 39 步，其中 36 步通过安全检查前进，144 步保持满血。来自另 21 局的 101 帧暗处历史抽样未新增骷髅告警。这批背景没有完整标注，不能据此报告误报率。时机和成绩受启动与生物动作影响，以上数字用于回归检查。
+
+```bash
+bash env.sh test_gate.py
+bash env.sh test_risk.py
+bash env.sh stress.py close on --suite trial --ready --muzzle
+bash env.sh stress.py ewe on --suite trial --ready --muzzle
+bash env.sh stress.py close on --suite angled --ready --muzzle --angled
+bash env.sh stress.py ewe on --suite angled --ready --muzzle --angled
+bash env.sh stress.py archer off --suite night --ticks 144 --ready --shade --low-light
+bash env.sh stress.py archer on --suite night --ticks 144 --ready --shade --low-light
+bash env.sh audit_arenas.py "$B_OUT/../arena" stress ready trial angled shade night
+```
+
+ready 组在主体出现前检查画面纹理。若连续返回天空，准备阶段只转动相机并回正，在确认起始视角及地形已稳定后才放入实体。无法得到可用画面的启动保留为技术失败，不进入结果表。试验组 trial 的正面关闭对照复用 ready，angled 只检查开启侧。

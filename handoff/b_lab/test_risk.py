@@ -1,6 +1,8 @@
 """No simulator or GPU needed. Run next to test_gate.py with B_ROOT configured."""
 from unittest.mock import patch
 import numpy as np
+from muzzle import muzzle_veto
+from low_light import rescue,suitable
 from confirm import confirm,VerifiedWatch
 from archer import BowWatch,proposals
 from threat import Manager
@@ -78,6 +80,28 @@ def test():
         assert 'bow_confirmation' not in info and cmd==req
         a.reset()
         assert 'bow_confirmation' not in go(a,air=280)[1]
+    # A frontal wolf-like muzzle must include dark nose, pale bridge and ears.
+    b=(.5,.5,.375,.625,.7)
+    sample=np.full_like(image,199)
+    face=np.full((80,48,3),195,np.uint8)
+    face[20:25,5:17]=25
+    face[20:25,31:43]=25
+    face[43:69,10:38]=[205,166,135]
+    sample[96:416,160:352]=np.repeat(np.repeat(face,4,0),4,1)
+    assert not muzzle_veto(sample,b,unknown)
+    face[58:69,19:25]=24
+    sample[96:416,160:352]=np.repeat(np.repeat(face,4,0),4,1)
+    assert muzzle_veto(sample,b,unknown)
+    assert not muzzle_veto(sample,b,[.01,.75,.03,.02,.05,.10,.04])
+    assert not suitable(image)
+    dim=np.full_like(image,18)
+    dim[:80]=10
+    assert suitable(dim)
+    with patch("cave.Cave.hostiles",return_value=[("skeleton",.81,[.5,.5,.3,.55])]):
+        found=rescue(m,dim)
+        assert found[0][-1]=='center' and found[0][2][0]==.5
+    with patch("cave.Cave.hostiles",return_value=[("skeleton",.59,[.5,.5,.3,.55])]):
+        assert not rescue(m,dim)
     print('near non-prey and bow cues passed')
 
 if __name__=='__main__':test()

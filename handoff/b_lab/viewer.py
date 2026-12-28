@@ -11,7 +11,8 @@ class Web(SimpleHTTPRequestHandler):
             return
         super().do_GET()
 
-    do_HEAD=lambda self:self.send_error(405)
+    def do_HEAD(self):
+        self.send_error(405)
     def translate_path(self,url):
         p=urlsplit(url).path
         if p in ('/','/arena.html'):return str(Path(__file__).resolve().with_name("arena.html"))
@@ -22,7 +23,7 @@ class Web(SimpleHTTPRequestHandler):
         suite='contained' if scene=='water' else 'v3'
         if '_' in scene:
             suite,scene=scene.split('_',1)
-            if suite not in ('ready','stress','shade','pilot'):return None
+            if suite not in ('ready','stress','shade','trial','night','angled','pilot'):return None
         dest=(root/suite/scene/mode/file).resolve()
         if root not in dest.parents or not dest.is_file():return None
         return str(dest)
