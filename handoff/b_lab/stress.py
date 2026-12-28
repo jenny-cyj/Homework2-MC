@@ -136,6 +136,7 @@ def main():
     p.add_argument('--muzzle',action='store_true')
     p.add_argument('--tilt',action='store_true')
     p.add_argument('--profile',action='store_true')
+    p.add_argument('--save-rgb',action='store_true',help='Save each scheduled detector input as an additional lossless PNG.')
     p.add_argument('--focus',action='store_true')
     p.add_argument('--mobile',action='store_true')
     p.add_argument('--mirror',action='store_true')

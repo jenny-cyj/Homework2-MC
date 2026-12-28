@@ -82,6 +82,11 @@ def run(scene,mode):
             cv2.imwrite(str(folder/f'{t:05}.jpg'),rgb[:,:,::-1],[1,85])
             cmd=stress(t)
             actual,trace=agent.step(rgb,state,cmd,"hunt") if agent else (cmd,{})
+            if getattr(args,'save_rgb',False) and trace.get('observed'):
+                d=folder/'rgb'
+                d.mkdir(exist_ok=True)
+                if not cv2.imwrite(str(d/f'{t:05}.png'),rgb[:,:,::-1]):
+                    raise OSError("could not save an exact detector input")
             if trace.get('takeover'):intercepts+=1
             if cmd.get('attack') and not actual.get('attack'):vetoes+=1
             a=env.action_space.no_op()

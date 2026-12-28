@@ -184,3 +184,18 @@ for scene in close ewe; do
 done
 bash env.sh audit_arenas.py "$B_OUT/../arena" align mirror
 ```
+
+
+## 保存原始推理画面，复查远距小目标
+
+`--save-rgb` 在每个实际执行怪物检测的时刻另存无损 PNG，位置为该局的 `rgb/`。普通 JPG 预览继续保留。以下命令针对只有低光增强和 focus 的受控骷髅测试，不启用水流复核。输入模型为同一份转换后的洞穴权重。
+
+```bash
+for tag in rawfar rawagain; do
+  bash env.sh stress.py archer on --suite "$tag" --position distant --ready --shade --low-light --focus --save-rgb --ticks 144
+done
+bash env.sh rgb_compare.py "$B_OUT/../public/cave_tensors.pt" \
+  "$B_OUT/../arena/rawfar/archer/on" "$B_OUT/../arena/rawagain/archer/on" > rgb_comparison.csv
+```
+
+`logged` 为当步日志中高度达标的骷髅最高分。其余各列分别用原始图关闭 focus、原始图开启 focus、预览图开启 focus 重新推理。没有过模型输出下限的框时分数记为零。模型权重和输入完全相同才能直接比较数值。原始画面上开关差异衡量的是同一观察下的检出变化，不能推断另一套动作会走到什么位置。
