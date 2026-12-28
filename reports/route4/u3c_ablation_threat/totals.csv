@@ -1,4 +1,4 @@
 arm,completed,median_steps,days,log,wooden_sword,wooden_pickaxe,meat,cobblestone,coal,torch,torch_placed,cooked,hp_drop_ticks
 Full,10,23991.0,9,9,9,9,7,6,3,3,3,4,12
-Rule,8,23965.5,7,6,6,6,4,5,1,1,1,2,13
-Heuristic,8,23975.0,6,7,6,6,0,4,2,2,2,0,25
+Rule,10,23965.5,9,8,8,8,6,7,1,1,1,3,13
+Heuristic,10,23975.0,8,9,8,8,0,5,2,2,2,0,25
