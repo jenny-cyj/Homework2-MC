@@ -14,3 +14,9 @@ seed,left,right,spawn_distance,steps,day,hp_drop_ticks,log,wooden_sword,wooden_p
 149,Full,Rule,19.13,-62,0,-1,1,1,1,0,1,0,0,0,0
 149,Rule,Heuristic,19.13,17866,1,-11,-1,0,0,0,0,0,0,0,0
 149,Full,Heuristic,0.0,17804,1,-12,0,1,1,0,1,0,0,0,0
+211,Full,Rule,5.2,54,0,0,0,0,0,0,-1,0,0,0,0
+211,Rule,Heuristic,4.12,-40,0,0,0,0,0,1,0,-1,-1,-1,0
+211,Full,Heuristic,1.41,14,0,0,0,0,0,1,-1,-1,-1,-1,0
+307,Full,Rule,3.16,1,0,0,0,0,0,1,-1,0,0,0,0
+307,Rule,Heuristic,2.24,0,0,0,0,0,0,0,0,0,0,0,0
+307,Full,Heuristic,1.0,1,0,0,0,0,0,1,-1,0,0,0,0

@@ -68,3 +68,30 @@ for r in bows:
     if r['bow_x']:assert abs(int(r['reference_bow_x'])-int(r['bow_x']))<=52
     assert bool(r['bow_x'])==bool(int(r['hint_in_band']))
 print("2 pilot trials, 152 veto probes, 36 dim observations OK")
+extra=read('bow_final')
+assert [list(r.values())[:7] for r in extra]==[list(r.values()) for r in bows]
+assert {int(r['tick']) for r in extra if r['extra_score']}=={8686,8687,8784,8790}
+assert all(r['reference_bow_x'] and float(r['extra_score'])>=.60 for r in extra if r['extra_score'])
+low=read('low')
+sample=[r for r in low if not r['source'].startswith('shade/')]
+assert len(sample)==101 and len({r['source'] for r in sample})==21
+assert not any(r['extra'] for r in sample)
+trials=read('arena2')
+runs={(r['suite'],r['scene'],r['mode']):r for r in trials}
+assert len(runs)==len(trials)
+for r in trials:
+    assert len(r['digest'])==64
+    assert int(r['safe_forward'])<=int(r['takeovers'])<=int(r['ticks'])
+    assert int(r['attacks_blocked'])<=int(r['requested'])
+    if r['mode']=='off':assert not int(r['takeovers'])
+for suite,hits in [('stress',(2,1)),('ready',(1,0)),('shade',(2,1)),('night',(2,0))]:
+    pair=[runs[suite,'archer',k] for k in ('off','on')]
+    assert tuple(int(x['hit_ticks']) for x in pair)==hits
+    assert all(int(x['ticks'])==144 and int(x['same_start'])==1 for x in pair)
+assert runs['night','archer','on']['first_dim']=='5'
+assert runs['shade','archer','on']['skeleton']=='89'
+assert runs['stress','close','on']['unseen']=='6'
+assert runs['trial','close','on']['muzzle']=='1'
+assert runs['trial','close','on']['hold']=='5'
+assert all(runs[s,'ewe','on']['attacks_blocked']=='0' for s in ('ready','trial','angled'))
+print(len(trials),'additional arena runs and',len(low),'low-light probes OK')
