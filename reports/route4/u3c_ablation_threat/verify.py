@@ -50,3 +50,21 @@ for scene in set(r["scene"] for r in arena):
         assert int(r["safe_move_ticks"])<=int(r["takeovers"])<=int(r["ticks"])
         assert len(r["trace_sha256"])==64
 print(len(rows),"episodes,",len(arena)//2,"controlled pairs, 28 public images, 30 local probes OK")
+pilots={r['scene']:r for r in read("wolf_pilot")}
+assert int(pilots['pack']['blocked'])==6 and int(pilots['control']['blocked'])==0
+assert all(int(r['requests'])==6 and float(r['hp_min'])==20 and len(r['trace_sha256'])==64 for r in pilots.values())
+veto=read('wolf_replay')
+for target,n,blocked in [('pack',18,18),('control',18,0),('pig',28,0),('chicken',3,0),
+                         ('sheep',9,0),('cow',27,0),('horse',9,0),('scenery',40,0)]:
+    sample=[r for r in veto if r['target']==target]
+    assert len(sample)==n and sum(int(r['blocked']) for r in sample)==blocked
+assert sum(r['request_tick']==r['replay_tick'] and r['target'] in {'cow','sheep','pig','chicken'} for r in veto)==45
+bows=read('bow_eval')
+assert len(bows)==len({r['tick'] for r in bows})==36
+assert sum(bool(r['reference_bow_x']) for r in bows)==27
+assert sum(int(r['hint_in_band']) for r in bows)==20
+for r in bows:
+    assert not int(r['y8_trigger'])
+    if r['bow_x']:assert abs(int(r['reference_bow_x'])-int(r['bow_x']))<=52
+    assert bool(r['bow_x'])==bool(int(r['hint_in_band']))
+print("2 pilot trials, 152 veto probes, 36 dim observations OK")

@@ -1,0 +1,3 @@
+scene,ticks,requests,blocked,first_tick,first_reason,hold_count,hp_min,trace_sha256
+pack,82,6,6,15,wolf_pilot,5,20.0,9d0c5d3f0fc7b213c870380ab0baded1d7a8aa26857f8c3270c7d5004468dacb
+control,82,6,0,,,0,20.0,2dcf0fb981aefe883ed421b594f95cc838136c8ae497460cfedd02f411347e9a
