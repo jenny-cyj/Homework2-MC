@@ -1,0 +1,11 @@
+﻿seed,V4_survival_steps,V51_survival_steps,U3C_survival_steps,V4_completed_day,V51_completed_day,U3C_completed_day,V4_meat_method,V51_meat_method,U3C_meat_method,V4_first_meat,V51_first_meat,U3C_first_meat,V4_attacks,V51_attacks,U3C_attacks,V4_horse_attacks,V51_horse_attacks,U3C_horse_attacks,V4_coal,V51_coal,U3C_coal,V4_cooked,V51_cooked,U3C_cooked,V4_death_cause,V51_death_cause,U3C_death_cause
+11,23929,23975,23927,1,1,1,hunt,hunt,hunt,1377,1616,1211,3,4,7,0,0,0,,,3318,7455,7406,3436,,,
+23,23995,23989,23997,1,1,1,none,none,none,,,,0,0,0,0,0,0,,,,,,,,,
+47,23954,23986,1875,1,1,0,hunt,hunt,hunt,1395,1184,1077,1,1,1,0,0,0,,,,,7318,,,,僵尸击杀
+83,23992,23996,23982,1,1,1,pickup,pickup,pickup,3178,938,1830,0,0,0,0,0,0,,5660,3228,7934,5778,3346,,,
+149,23927,23945,23906,1,1,1,none,none,none,,,,21,0,0,0,0,0,,7162,,,,,,,
+211,23999,23997,23997,1,1,1,hunt,hunt,hunt,1041,900,755,3,5,6,0,0,0,,,,,4462,,,,
+307,23998,23999,23996,1,1,1,hunt,hunt,hunt,1812,3089,3669,7,4,10,0,0,0,,7408,,,7538,,,,
+401,23997,23998,23994,1,1,1,none,none,hunt,,,1975,25,1,9,9,0,0,,,5518,,,5637,,,
+503,23997,23975,23998,1,1,1,none,none,none,,,,0,0,0,0,0,0,,,,,,,,,
+607,1962,23936,23988,0,1,1,hunt,hunt,hunt,726,994,1048,4,2,2,0,0,0,,,,,,4991,僵尸击杀,,
