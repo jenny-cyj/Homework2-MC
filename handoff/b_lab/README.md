@@ -112,3 +112,20 @@ bash env.sh audit_arenas.py "$B_OUT/../arena" stress ready trial angled shade ni
 ```
 
 ready 组在主体出现前检查画面纹理。若连续返回天空，准备阶段只转动相机并回正，在确认起始视角及地形已稳定后才放入实体。无法得到可用画面的启动保留为技术失败，不进入结果表。试验组 trial 的正面关闭对照复用 ready，angled 只检查开启侧。
+
+## 斜视近身否决与暗处远近补测
+
+`candidate(near=True, muzzle=True, tilt=True)` 增加偏转后的鼻梁与两眼位置复核。只拦截攻击请求，首次判断及保持期分别记录 `tilted_veto` 和 `wolf_hold`。仍需同时看见匹配的耳部、鼻子与浅色口鼻。配置默认关闭。正反向各一次近身遭遇中，狼第 15 步均拦下第一击，保持 5 步。同位置羊各放行 6 步。不能把连续 6 步当成 6 只狼。活动狼的斜侧脸仍会漏掉。
+
+以下复测每行启动一个 MineRL 实例，需在课程仿真环境中逐次运行。暗处两侧均开启避险，仅切换低光复核。侧翼两组都在第 5 步看到骷髅，原版未中箭，增强版中两箭。远处原版未检出，中两箭，增强版在第 91 步中箭后才于第 117 步检出。需要单独核对受伤接管期间是否持续处于射界内。
+```bash
+for scene in close ewe; do
+  bash env.sh stress.py "$scene" on --suite tilt --ready --angled --muzzle --tilt
+  bash env.sh stress.py "$scene" on --suite reverse --ready --reverse --muzzle --tilt
+done
+for pos in flank distant; do
+  bash env.sh stress.py archer on --ticks 144 --suite "${pos}base" --shade --ready --position "$pos"
+  bash env.sh stress.py archer on --ticks 144 --suite "${pos}new" --shade --ready --position "$pos" --low-light
+done
+bash env.sh audit_arenas.py "$B_OUT/../arena" tilt reverse flankbase flanknew distantbase distantnew
+```

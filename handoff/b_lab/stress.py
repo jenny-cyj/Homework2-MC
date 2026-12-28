@@ -61,6 +61,11 @@ def equip_fixture(env,scene):
         obj={'archer':'skeleton 0.5 104 6.5 {HandItems:[{id:"minecraft:bow",Count:1b},{}],PersistenceRequired:1b}',
              'close':'wolf 0.5 104 1.45 {Rotation:[180f,0f],NoAI:1b,PersistenceRequired:1b}',
              'ewe':'sheep 0.5 104 1.45 {Rotation:[180f,0f],NoAI:1b,PersistenceRequired:1b}'}[scene]
+        if scene=='archer' and arena.args.position!='front':
+            spot={'flank':'2.25 104 6.5','distant':'-0.5 104 9.5'}[arena.args.position]
+            obj=obj.replace('0.5 104 6.5',spot)
+        if arena.args.reverse and scene in ('close','ewe'):
+            obj=obj.replace('0.5 104 1.45','0.48 104 1.49').replace('180f','188f')
         if arena.args.angled and scene in ('close','ewe'):
             obj=obj.replace('0.5 104 1.45','0.52 104 1.49').replace('180f','172f')
         return original(actor,a)+'\nchat /summon minecraft:'+obj
@@ -114,13 +119,19 @@ def main():
     p.add_argument('--port',type=int,default=36100)
     p.add_argument('--shade',action='store_true',help='No glowstone. Use with --ready and a separate suite.')
     p.add_argument('--ready',action='store_true',help='Wait for stable RGB before introducing the target. Wolf and sheep in this mode are stationary for geometry checks.')
+    p.add_argument('--position',choices=['front','flank','distant'],default='front')
     p.add_argument('--low-light',action='store_true')
     p.add_argument('--muzzle',action='store_true')
+    p.add_argument('--tilt',action='store_true')
+    p.add_argument('--reverse',action='store_true')
     p.add_argument('--angled',action='store_true')
     p.add_argument('--ticks',type=int,default=82)
     args=p.parse_args()
+    if args.position!='front' and (not args.shade or args.mode!='on' or args.suite!=args.position+('new' if args.low_light else 'base')):
+        p.error('offset comparisons use --shade, on, and an independent base or new suite')
     if args.low_light and (args.name!='archer' or not args.shade or args.suite=='shade'):p.error('select a separate dark trial')
-    if (args.muzzle or args.angled) and (not args.ready or args.name not in ('close','ewe') or args.suite in ('ready','shade','stress')):p.error('choose a separate loaded wolf or sheep trial')
+    if args.reverse and args.angled:p.error('select only one angle')
+    if (args.muzzle or args.angled or args.tilt or args.reverse) and (not args.ready or args.name not in ('close','ewe') or args.suite in ('ready','shade','stress')):p.error('choose a separate loaded wolf or sheep trial')
     if args.shade and (not args.ready or args.name!='archer' or args.suite in ('stress','ready')):p.error('shade needs an independent loaded archer trial')
     if args.ready and args.suite=='stress':p.error('choose a separate suite for loaded trials')
     if not args.suite.isalnum():p.error("single suite name required")
@@ -138,7 +149,7 @@ def main():
         torch.set_num_threads(1)
         fast=args.name in ('close','ewe')
         ckpt=None if fast else arena.root.parent.parent/'public/cave_tensors.pt'
-        arena.detector=candidate(near=True,muzzle=args.muzzle,low_light=args.low_light,cave=ckpt,interval=5,bow=None if fast else 'active')
+        arena.detector=candidate(near=True,muzzle=args.muzzle,tilt=args.tilt,low_light=args.low_light,cave=ckpt,interval=5,bow=None if fast else 'active')
         threat.Manager=lambda v,**kwargs:v
     arena.env=Fixture(world_seed=7427811,resolution=(512,512)).make()
     try:

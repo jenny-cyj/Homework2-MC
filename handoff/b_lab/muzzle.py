@@ -32,3 +32,31 @@ def muzzle_veto(rgb,b,old):
                 if min(tan[j:j+6,k-10:k-4].mean(),tan[j:j+6,k+4:k+10].mean())>.50:
                     return True
     return False
+
+def tilted_veto(rgb,box,old):
+    """Estimate a small in-plane correction from the nose bridge displacement."""
+    x,y,w,h,score=box[:5]
+    if not (.10<=w<=.66 and .21<=h<=.84 and .24<=w/h<=1.12 and score>=.25
+            and sum(old[:4])<.55 and old[4]<.44 and abs(x-.5)<min(.13,w*.5)
+            and abs(y-.5)<h*.5+.055):
+        return False
+    x0,y0,x1,y1=[round(v*512) for v in (x-w*.5,y-h*.5,x+w*.5,y+h*.5)]
+    if min(x0,y0)<0 or max(x1,y1)>517:return False
+    crop=rgb[y0:y1,x0:x1]
+    r,g,b=crop.astype(np.int16).transpose(2,0,1)
+    tan=(r>124)&(r>g+9)&(g>b+3)&(r-b<98)&(g>r*.6)
+    n,_,props,centers=cv2.connectedComponentsWithStats(tan.astype(np.uint8))
+    if n<2:return False
+    i=1+int(np.argmax(props[1:,4]))
+    _,_,width,height,area=props[i]
+    if area<.035*crop.shape[0]*crop.shape[1] or height<width*1.05:return False
+    dx,dy=centers[i]-np.array([x*512-x0,y*512-y0])
+    if dy<.12*h*512:return False
+    angle=-float(np.degrees(np.arctan2(dx,dy)))
+    if not 2<=abs(angle)<=21:return False
+    # A slightly off-centre box changes the angle estimate. Check both sides.
+    for scale in (1.,.75,1.35):
+        mat=cv2.getRotationMatrix2D((x*512,y*512),max(-21.,min(21.,angle*scale)),1.)
+        aligned=cv2.warpAffine(rgb,mat,(512,512))
+        if muzzle_veto(aligned,box,old):return True
+    return False

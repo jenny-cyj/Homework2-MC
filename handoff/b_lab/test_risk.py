@@ -1,7 +1,8 @@
 """No simulator or GPU needed. Run next to test_gate.py with B_ROOT configured."""
 from unittest.mock import patch
 import numpy as np
-from muzzle import muzzle_veto
+from muzzle import muzzle_veto, tilted_veto
+import cv2
 from low_light import rescue,suitable
 from confirm import confirm,VerifiedWatch
 from archer import BowWatch,proposals
@@ -86,13 +87,18 @@ def test():
     face=np.full((80,48,3),195,np.uint8)
     face[20:25,5:17]=25
     face[20:25,31:43]=25
-    face[43:69,10:38]=[205,166,135]
+    face[40:71,12:34]=[205,166,135]
     sample[96:416,160:352]=np.repeat(np.repeat(face,4,0),4,1)
     assert not muzzle_veto(sample,b,unknown)
     face[58:69,19:25]=24
     sample[96:416,160:352]=np.repeat(np.repeat(face,4,0),4,1)
     assert muzzle_veto(sample,b,unknown)
     assert not muzzle_veto(sample,b,[.01,.75,.03,.02,.05,.10,.04])
+    for angle in (-8.,8.):
+        rot=cv2.getRotationMatrix2D((256,256),angle,1.)
+        turned=cv2.warpAffine(sample,rot,(512,512))
+        assert tilted_veto(turned,b,unknown)
+        assert not tilted_veto(turned,b,[.01,.75,.03,.02,.05,.10,.04])
     assert not suitable(image)
     dim=np.full_like(image,18)
     dim[:80]=10
