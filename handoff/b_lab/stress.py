@@ -1,0 +1,126 @@
+"""Private controlled fixtures only. No imports from this file by the agent.
+The archer is equipped during environment setup. Check the first frames to
+confirm the bow is present before counting the trial as an armed encounter.
+"""
+import argparse
+from pathlib import Path
+import os
+import arena
+import numpy as np
+from arena import Trial,ensure_display,_find_xvfb,InstanceManager,require_java8,cv2
+
+CASES={'close':'pack','ewe':'control','bank':'water','archer':'ranged','empty':'empty'}
+
+class Fixture(Trial):
+    def to_xml(self):
+        name=self.lane
+        self.lane=CASES[name]
+        try:xml=super().to_xml()
+        finally:self.lane=name
+        parts=[]
+        def cub(a,b,block):
+            parts.append('<DrawCuboid x1="%d" y1="%d" z1="%d" x2="%d" y2="%d" z2="%d" type="%s"/>'%(*a,*b,block))
+        if name in ('close','ewe'):
+            xml=xml.replace('z="2.5" type=', 'z="1.45" type=')
+            cub((0,104,2),(0,106,2),'stone')
+        if name=='bank':
+            # Exact dry start, approach a pool with sidewalls on tick 21.
+            cub((-2,102,-4),(4,103,0),'stone')
+            cub((-2,102,1),(-2,104,4),'stone')
+            cub((2,102,1),(2,104,4),'stone')
+        if name=='archer':
+            cub((-6,108,-8),(6,109,15),'stone')
+            cub((-6,104,-8),(-6,108,15),'stone')
+            cub((6,104,-8),(6,108,15),'stone')
+            cub((-6,104,15),(6,108,15),'stone')
+            cub((-6,104,-8),(6,108,-8),'stone')
+            if not arena.args.shade:cub((-5,105,9),(-5,105,9),'glowstone')
+            cub((4,103,5),(4,103,12),'water')
+            # Leave the bow arm clear. The target is added only after reset.
+            cub((-1,104,8),(1,106,10),'air')
+            npc='<DrawEntity x="0.5" y="104" z="9.5" type="Skeleton"/>'
+            assert xml.count(npc)==1
+            xml=xml.replace(npc,'')
+            xml=xml.replace('<HumanLevelCommands/>','<HumanLevelCommands/><ChatCommands/>')
+        if arena.args.ready and name in ('close','ewe'):
+            kind='Wolf' if name=='close' else 'Sheep'
+            entity=f'<DrawEntity x="0.5" y="104" z="1.45" type="{kind}"/>'
+            assert xml.count(entity)==1
+            xml=xml.replace(entity,'').replace('<HumanLevelCommands/>','<HumanLevelCommands/><ChatCommands/>')
+        xml=xml.replace('</DrawingDecorator>',''.join(parts)+'</DrawingDecorator>')
+        (arena.folder/'mission.xml').write_text(xml)
+        return xml
+
+def equip_fixture(env,scene):
+    # MineRL's DrawEntity often creates unarmed skeletons. This one-shot
+    # setup command is never installed on official evaluations.
+    base=env.unwrapped
+    original=base._process_action
+    def first(actor,a):
+        base._process_action=original
+        obj={'archer':'skeleton 0.5 104 6.5 {HandItems:[{id:"minecraft:bow",Count:1b},{}],PersistenceRequired:1b}',
+             'close':'wolf 0.5 104 1.45 {Rotation:[180f,0f],NoAI:1b,PersistenceRequired:1b}',
+             'ewe':'sheep 0.5 104 1.45 {Rotation:[180f,0f],NoAI:1b,PersistenceRequired:1b}'}[scene]
+        return original(actor,a)+'\nchat /summon minecraft:'+obj
+    base._process_action=first
+
+def after_loading(env,scene):
+    original=env.reset
+    def loaded():
+        obs=original()
+        count=0
+        prev=None
+        for t in range(100):
+            obs,_,done,_=env.step(env.action_space.no_op())
+            im=obs['pov']
+            lum=cv2.cvtColor(im,cv2.COLOR_RGB2GRAY)
+            # Reject the initial unrendered sky and wait for geometry.
+            texture=float((cv2.absdiff(lum[:,3:],lum[:,:-3])>(0 if arena.args.shade else 4)).mean())
+            stable=prev is not None and cv2.absdiff(lum,prev).mean()<1.5
+            count=count+1 if stable and texture>.06 else 0
+            prev=lum.copy()
+            if done:raise RuntimeError('episode ended during scene setup')
+            if count>=6 and t>=35:break
+        if count<6:raise RuntimeError('unrendered scene')
+        print("ready",scene,t+1,texture,flush=True)
+        cv2.imwrite(str(arena.folder/'ready.jpg'),im[:,:,::-1])
+        if scene in ('archer','close','ewe'):equip_fixture(env,scene)
+        return obs
+    env.reset=loaded
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument('name',choices=sorted(CASES))
+    p.add_argument('mode',choices=('on','off'))
+    p.add_argument('--suite',default='stress')
+    p.add_argument('--port',type=int,default=36100)
+    p.add_argument('--shade',action='store_true',help='No glowstone. Use with --ready and a separate suite.')
+    p.add_argument('--ready',action='store_true',help='Wait for stable RGB before introducing the target. Wolf and sheep in this mode are stationary for geometry checks.')
+    p.add_argument('--ticks',type=int,default=82)
+    args=p.parse_args()
+    if args.shade and (not args.ready or args.name!='archer' or args.suite in ('stress','ready')):p.error('shade needs an independent loaded archer trial')
+    if args.ready and args.suite=='stress':p.error('choose a separate suite for loaded trials')
+    if not args.suite.isalnum():p.error("single suite name required")
+    arena.args=args
+    arena.root=Path(os.environ["B_OUT"]).parent/'arena'/args.suite
+    arena.root.mkdir(exist_ok=True,parents=True)
+    os.chdir(arena.root)
+    require_java8()
+    ensure_display(force_new=bool(_find_xvfb()))
+    InstanceManager.configure_malmo_base_port(args.port)
+    cv2.setNumThreads(1)
+    if args.mode=='on':
+        import torch,threat
+        from candidate import candidate
+        torch.set_num_threads(1)
+        fast=args.name in ('close','ewe')
+        ckpt=None if fast else arena.root.parent.parent/'public/cave_tensors.pt'
+        arena.detector=candidate(near=True,cave=ckpt,interval=5,bow=None if fast else 'active')
+        threat.Manager=lambda v,**kwargs:v
+    arena.env=Fixture(world_seed=7427811,resolution=(512,512)).make()
+    try:
+        if args.ready:after_loading(arena.env,args.name)
+        elif args.name=='archer':equip_fixture(arena.env,args.name)
+        arena.run(args.name,args.mode)
+    finally:arena.env.close()
+if __name__=='__main__':main()

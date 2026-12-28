@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>避险专项回放</title>
+<style>body{margin:35px auto;padding:0 18px;max-width:1100px;background:#11191b;color:#edf6f2;font:16px/1.5 system-ui}a{color:#67e0b4}button,select{font:inherit;background:#243633;color:#edf6f2;padding:6px 13px;border-radius:6px;border:1px solid #456258}main{display:flex;gap:12px}section{width:49%}img{width:100%;aspect-ratio:1;display:block;object-fit:contain;background:#172325}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 monospace;color:#b5d6d0}input{width:60%}</style>
+<h2>受控避险测试 · 开关对照</h2>
+<p>同一场景、同一组请求动作。生物行为和加载时刻可能不同。候选复核左侧复用既有关闭组。“水中骷髅”初始高度不一致，排除配对统计。暗室为实机受控召唤，需另查首次加载和受伤时刻。近身测试中 unseen 表示画面未加载或缺乏纹理，不能记作成功识别。稳定画面组的狼和羊固定朝向，仅检查出手前是否拦截。</p>
+<select id="scene"><option value="cave">洞口苦力怕</option><option value="pack">狼</option><option value="control">羊</option><option value="ranged">骷髅</option><option value="gully">僵尸</option><option value="water">水中骷髅</option><option value="empty">空洞口</option><option value="pilot_pack">候选复核 · 狼</option><option value="pilot_control">候选复核 · 羊</option><option value="stress_archer" selected>暗室持弓 · 首次加载</option><option value="stress_close">近身狼</option><option value="stress_ewe">近身羊</option><option value="stress_bank">入水前干岸起步</option><option value="ready_close">稳定画面 · 近身狼</option><option value="ready_ewe">稳定画面 · 近身羊</option><option value="ready_archer">稳定画面 · 持弓骷髅</option><option value="shade_archer">无照明 · 持弓骷髅</option></select>
+<button id="play">播放 / 暂停</button><input type="range" min="0" max="81" value="15" id="tick"><b id="step"></b>
+<div id="events" style="margin:12px 0"></div><main><section><h3>关</h3><img id="off"><pre id="offtext"></pre></section><section><h3>开</h3><img id="on"><pre id="ontext"></pre></section></main>
+<script>
+const el=id=>document.getElementById(id),tr={},modes=['off','on']
+let timer
+function render(){const n=+el('tick').value;el('step').textContent=n+' 步'
+for(const m of modes){let r=tr[m]?.[n];if(!r){el(m).removeAttribute('src');el(m+'text').textContent=tr[m]?.length?'本局已结束':'等待本局完成';continue}
+el(m).src='arena/'+(m==='off'?el('scene').value.replace('pilot_',''):el('scene').value)+'/'+m+'/'+('00000'+n).slice(-5)+'.jpg'
+el(m+'text').textContent='生命 '+r.hp+' → '+r.after+'  ·  位置 '+r.xyz.map(x=>x.toFixed(1)).join(', ')+'\n请求 '+JSON.stringify(r.requested)+'\n执行 '+JSON.stringify(r.issued)+'\n'+JSON.stringify(r.gate,null,2)}}
+async function load(){const s=el('scene').value;for(const m of modes){tr[m]=[];const u='arena/'+(m==='off'?s.replace('pilot_',''):s)+'/'+m+'/';if(!(await fetch(u+'summary.json',{cache:'no-store'})).ok)continue;const v=await (await fetch(u+'trace.jsonl')).text();if(el('scene').value!==s)return;tr[m]=v.trim().split('\n').map(l=>JSON.parse(l))}const count=Math.max(1,...modes.map(m=>tr[m]?.length||0));el('tick').max=count-1
+const events=el("events");events.replaceChildren()
+for(const m of modes){
+const lines=tr[m];if(!lines?.length)continue
+const unseen=lines.filter(r=>r.gate.reason==="unseen").length
+const reason=lines.filter(r=>r.gate.enter||r.requested.attack&&!r.issued.attack)
+const hits=lines.filter(r=>r.hp>r.after)
+const tip=document.createElement("div");tip.textContent=(m==="on"?"开":"关")+"　最低生命 "+Math.min(...lines.map(r=>r.after))+"　扣血 "+hits.length+" 次　"+(unseen?"无画面拒绝 "+unseen+" 次　":"");events.append(tip)
+function jump(r,title){const btn=document.createElement('button');btn.textContent=title+" "+r.t;btn.onclick=()=>{el('tick').value=r.t;render()};tip.append(btn)}
+if(reason.length)jump(reason[0],"首次干预")
+for(const r of hits.slice(0,5))jump(r,"扣血")
+}render()}
+el('play').onclick=()=>{if(timer){clearInterval(timer);timer=null}else timer=setInterval(()=>{el('tick').value=(+el('tick').value+1)%(1+Number(el('tick').max));render()},160)}
+el('tick').oninput=render;el('scene').onchange=()=>{location.hash=el('scene').value;load()};if([...el('scene').options].some(o=>o.value===location.hash.slice(1)))el('scene').value=location.hash.slice(1);load();setInterval(load,60000)
+</script></html>

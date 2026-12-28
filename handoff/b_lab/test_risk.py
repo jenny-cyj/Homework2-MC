@@ -1,6 +1,7 @@
 """No simulator or GPU needed. Run next to test_gate.py with B_ROOT configured."""
 from unittest.mock import patch
 import numpy as np
+from confirm import confirm,VerifiedWatch
 from archer import BowWatch,proposals
 from threat import Manager
 from near_veto import near_nonprey
@@ -60,6 +61,23 @@ def test():
         with patch('archer.proposals',return_value=[]):
             assert all(go(a)[0]==req for _ in range(11))
         assert go(a)[0]==req
+    class Model:
+        side=384
+        def hostiles(self,img,bright=True):
+            assert not bright
+            if self.side==256:return [('skeleton',.95,[.01,.01,.08,.22])]
+            return [('skeleton',.72,[.45,.46,.43,.68])]
+    m=Model()
+    result=confirm(m,image,[.5,.5,.1,.18])
+    assert len(result)==1 and result[0]['side']==320 and m.side==384
+    with patch("archer.proposals",return_value=q):
+        a=Manager(Detector(),bow=VerifiedWatch(m))
+        cmd,info=go(a)
+        assert info['bow_confirmation'] and cmd==req
+        for _ in range(3):cmd,info=go(a)
+        assert 'bow_confirmation' not in info and cmd==req
+        a.reset()
+        assert 'bow_confirmation' not in go(a,air=280)[1]
     print('near non-prey and bow cues passed')
 
 if __name__=='__main__':test()

@@ -67,3 +67,26 @@ bash env.sh bow_eval.py "$OLD607" "$B_OUT/../public/cave_tensors.pt" bow_eval.cs
 ```
 
 OLD607 指旧 coalLongB 固定十局中的第十局原始帧目录。离线 27 帧人工筛选的持弓画面里，20 帧有位置相符的提示，9 帧对照均未触发，与相邻画面有重复。近身保护回放在三个狼片段拦下 18 次请求，三个羊片段 18 次全放行。连续动作共享一次判断，不能按独立样本计算。详见 [逐次核查表](https://github.com/jenny-cyj/Homework2-MC/tree/ce5b91e/reports/route4/u3c_ablation_threat)。
+
+## 二次定位与补测
+
+`candidate(cave=ckpt, bow="observe", verify_bow=True)` 在弓形提示附近额外做局部识别。控制器只记录 `bow_confirmation`。该记录为原 YOLO 在归一化裁剪上的骷髅框，仍要求 0.60 及以上分数、最小高度与弓的位置一致性。第一遍使用 256 输入，未确认才用 320；在蓝色水域占比较高时对第二遍去色。最多每五步复核一次，优先恢复时跳过。默认关闭，额外计算有延迟。
+
+在上面的 27 帧开发样本中，原 384 全图没有触发，二次定位命中第 8686、8687、8784、8790 步。其余提示不能计为骷髅检测。单段数据参与了选择尺度和阈值，仍需在独立场景重测。新版 bow_eval.py 同时写出补充框的原图中心与宽高。
+
+只在自建本地夹具中使用 stress.py。它会在场景初始化时执行一次本地实体生成命令，不接入正式评测。每次一个客户端。等上一局退出后再使用相同端口。
+
+```bash
+for mode in off on
+do
+  bash env.sh stress.py archer "$mode" --ticks 144 --suite ready --ready
+  bash env.sh stress.py archer "$mode" --ticks 144 --suite shade --ready --shade
+  bash env.sh stress.py close "$mode" --suite ready --ready
+  bash env.sh stress.py ewe "$mode" --suite ready --ready
+  bash env.sh stress.py bank "$mode" --suite stress
+done
+bash env.sh audit_arenas.py "$B_OUT/../arena" stress ready shade
+bash env.sh viewer.py --port 8903
+```
+
+本地浏览器打开 [专项回放](http://127.0.0.1:8903/)。ready 组等地形加载完成再放入目标，狼与羊采用固定朝向，只测试近身几何。shade 组移除人工光源。未等待加载的 stress 组保留原始时序。若出现 unseen，应从识别成功中剔除。same_start 只保证初始坐标、生命、空气、视角相同，不能保证载入延迟、生物行为或受伤情况相同。以日志和画面同时确认持弓与箭伤。
