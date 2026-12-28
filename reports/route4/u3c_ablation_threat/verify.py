@@ -95,3 +95,21 @@ assert runs['trial','close','on']['muzzle']=='1'
 assert runs['trial','close','on']['hold']=='5'
 assert all(runs[s,'ewe','on']['attacks_blocked']=='0' for s in ('ready','trial','angled'))
 print(len(trials),'additional arena runs and',len(low),'low-light probes OK')
+more=read('arena3')
+bycase={(r['suite'],r['scene']):r for r in more}
+assert len(more)==len(bycase)==8
+for name in ('tilt','reverse'):
+    a,b=[bycase[name,k] for k in ('close','ewe')]
+    assert int(a['requested'])==int(b['requested'])==6
+    assert a['first_intervention']=='15' and a['tilted']=='1' and a['hold']=='5'
+    assert a['attacks_blocked']=='6' and b['attacks_blocked']=='0'
+ticks=read('archer_ticks')
+assert len(ticks)==1728
+for r in trials+more:
+    if r['scene']!='archer':continue
+    q=[v for v in ticks if v['suite']==r['suite'] and v['mode']==r['mode']]
+    assert [int(v['t']) for v in q]==list(range(144))
+    assert sum(float(v['hp'])>float(v['after']) for v in q)==int(r['hit_ticks'])
+    assert min(float(v['after']) for v in q)==float(r['min_hp'])
+    assert next((v['t'] for v in q if v['dim_view']),'')==r['first_dim']
+print('8 additional stress runs and 1728 archer ticks OK')

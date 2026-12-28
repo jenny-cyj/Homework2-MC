@@ -1,0 +1,9 @@
+scene,mode,ticks,hit_ticks,min_hp,final_hp,takeovers,attacks_blocked,suite,first_hit,first_intervention,reason,skeleton,first_dim,defer,bow_hint,safe_forward,requested,unseen,near,wolf,hold,muzzle,tilted,digest,same_start
+close,on,82,0,20,20.0,6,6,tilt,,15,tilted_veto,,,0,,0,6,0,0,0,5,0,1,74e8e3df853df4622d84db9f948de432f307328437f180b58a1c9117a616a1bb,0
+ewe,on,82,0,20,20.0,0,0,tilt,,,,,,0,,0,6,0,0,0,0,0,0,975c635a7df1899534011327044314e6afd87c17953ab11462708c02e0118af0,0
+close,on,82,0,20,20.0,6,6,reverse,,15,tilted_veto,,,0,,0,6,0,0,0,5,0,1,27635a5d715a20aff24abe4f32fc48da4c436ea27e972021c50ebb862f76df5c,0
+ewe,on,82,0,20,20.0,0,0,reverse,,,,,,0,,0,6,0,0,0,0,0,0,f02e1dd3a1af032ff901f20a90a3a2254a1d1f7e602c328eb0981df35d311475,0
+archer,on,144,0,20,20.0,39,6,flankbase,,5,skeleton,5,,0,,36,6,0,0,0,0,0,0,4300dbdd961d0b616a9bb06d48a006eaba2073ca6da9a456fedcaec77265c8d9,0
+archer,on,144,2,15.0,18.0,104,6,flanknew,63,5,skeleton,5,69,0,88,93,6,0,0,0,0,0,0,a74647923eb0b042ccf4615f2170105123f12735bce3a583323a6da8d6d2873d,0
+archer,on,144,2,16.0,20.0,40,0,distantbase,32,23,unlit_entry,,,0,,34,6,0,0,0,0,0,0,35abb97e2d7b68426afd9edcf9a18c8081643cc67359a4155d9681a07fd2820c,0
+archer,on,144,1,16.0,20.0,56,0,distantnew,91,23,unlit_entry,117,117,0,92,48,6,0,0,0,0,0,0,2c7fffaf7b5f44a493be0bb0be2058f54ff112564fed37c17999b308c83309ec,0

@@ -20,3 +20,6 @@ seed,left,right,spawn_distance,steps,day,hp_drop_ticks,log,wooden_sword,wooden_p
 307,Full,Rule,3.16,1,0,0,0,0,0,1,-1,0,0,0,0
 307,Rule,Heuristic,2.24,0,0,0,0,0,0,0,0,0,0,0,0
 307,Full,Heuristic,1.0,1,0,0,0,0,0,1,-1,0,0,0,0
+401,Full,Rule,2.24,45,0,0,0,0,0,1,1,1,1,1,1
+401,Rule,Heuristic,2.24,-36,0,-1,0,0,0,0,-1,0,0,0,0
+401,Full,Heuristic,3.16,9,0,-1,0,0,0,1,0,1,1,1,1
