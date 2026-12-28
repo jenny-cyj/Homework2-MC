@@ -54,3 +54,16 @@ bash env.sh ablate.py
 ```
 
 使用冻结的 U3-C V5.1 包。三个配置均保留 ControlDay、FineCollector、GuardedHunt。Rule 只关闭 P6/P7，Heuristic 进一步关闭学习视觉和水域学习。消融不接入上述避险。B_OUT/slots 为并行上限，发布版无该文件时默认 1。本批原始运行器要求预先写入该文件，发布版不能直接续写原批次的校验清单。完整成绩见 [原诊断分支](https://github.com/jenny-cyj/Homework2-MC/tree/route4/vision-u3-diagnosis/reports/route4/u3c_ablation_threat)。
+
+## 贴近镜头保护与暗处持弓线索
+
+本次扩展均为独立开关，默认关闭。只需要狼保护时用 `candidate(near=True)`。当中间候选高概率属于背景且带有成对耳部暗斑和浅色毛发时，日志记作 `near_nonprey`。此类否决和 `wolf_pilot` 共享短期方向保持。未改变猎物分类结果，未覆盖马误判。
+
+具备第三方洞穴模型后，先用 `candidate(cave=ckpt, near=True, bow="observe")`。只增加 `bow_hints` 和 `bow_pair` 的观测记录。保留原本的洞穴、首次受伤和怪物接管。改用 `bow="active"` 后，8 刻以内两次观察到方位与俯仰偏差均小于 12 度的持弓线索时，触发 `bow_risk` 侧向寻找遮挡。采样间隔为 3 刻，扣血时立即加查。线索框为局部弓形，不等同于骷髅整框。水中和优先恢复期只记线索并清空配对历史。
+
+```bash
+bash env.sh test_risk.py
+bash env.sh bow_eval.py "$OLD607" "$B_OUT/../public/cave_tensors.pt" bow_eval.csv
+```
+
+OLD607 指旧 coalLongB 固定十局中的第十局原始帧目录。离线 27 帧人工筛选的持弓画面里，20 帧有位置相符的提示，9 帧对照均未触发，与相邻画面有重复。近身保护回放在三个狼片段拦下 18 次请求，三个羊片段 18 次全放行。连续动作共享一次判断，不能按独立样本计算。详见 [逐次核查表](https://github.com/jenny-cyj/Homework2-MC/tree/ce5b91e/reports/route4/u3c_ablation_threat)。

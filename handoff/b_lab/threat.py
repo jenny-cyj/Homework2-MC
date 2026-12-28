@@ -41,7 +41,8 @@ def floor_check(rgb,s):
 
 class Manager:
     def __init__(self,detector,*,interval=6,terrain=None,enabled=True,
-                 monsters=True,wolf=True,damage=True,caves=True):
+                 monsters=True,wolf=True,damage=True,caves=True,bow=None):
+        self.bow=bow
         self.det=detector
         self.interval=max(1,interval)
         self.terrain=terrain
@@ -49,6 +50,7 @@ class Manager:
         self.monsters,self.wolf,self.damage,self.caves=monsters,wolf,damage,caves
         self.reset()
     def reset(self):
+        if self.bow is not None:self.bow.reset()
         self.hp=None
         self.tick=-1
         self.until=-1
@@ -69,6 +71,8 @@ class Manager:
         log=dict(t=t,enabled=self.enabled,hit=bool(hit),stage=stage,observed=False,
                  detections=[],takeover=False,reason=None,exit=None,safety=None)
         if not self.enabled:return cmd,log
+        bow_risk=bool(self.monsters and self.bow is not None and
+                      self.bow.check(t,rgb,s,log,emergency or s['air']<300))
         # Never fight the existing air, water, lava or tunnel recovery.
         if emergency or s["air"]<300:
             if self.mode:log["exit"]="water_or_priority"
@@ -93,6 +97,7 @@ class Manager:
         closing=bool(cmd.get("forward") and stage not in ("shelter","water","craft","bore"))
         self.dark=self.dark+1 if self.caves and closing and entry(rgb) else 0
         threat=visible[0] if visible else ("first_hit" if hit and self.damage else None)
+        if not visible and bow_risk:threat="bow_risk"
         if not threat and self.dark>=2 and t>=self.cool:threat="unlit_entry"
         if threat and (not self.mode or (threat=="creeper" and self.mode!="creeper")):
             self.mode=threat
@@ -100,9 +105,9 @@ class Manager:
             log['flank_solidity']=scores
             self.turn=side
             # Positive camera yaw turns right. Move across the line of sight toward cover.
-            delta=side*103 if threat=="skeleton" else side*164
+            delta=side*103 if threat in ("skeleton","bow_risk") else side*164
             self.goal=wrap(s["yaw"]+delta)
-            self.until=t+({"creeper":49,"zombie":43,"skeleton":39,"unlit_entry":14}.get(threat,26))
+            self.until=t+({"creeper":49,"zombie":43,"skeleton":39,"bow_risk":39,"unlit_entry":14}.get(threat,26))
             self.prev=None
             self.still=self.fail=0
             self.cool=self.until+45

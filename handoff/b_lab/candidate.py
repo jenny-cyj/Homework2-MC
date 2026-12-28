@@ -12,13 +12,17 @@ class WolfVision(Vision):
     def __init__(self):
         self.load_wolf()
 
-def candidate(*,cave=None,terrain=None,interval=6):
+def candidate(*,cave=None,terrain=None,interval=6,near=False,bow=None):
+    if bow not in (None,"observe","active") or (bow and cave is None):
+        raise ValueError("bow requires the hostile branch and observe or active mode")
     if hashlib.sha256(WEIGHTS.read_bytes()).hexdigest()!=EXPECTED:
         raise ValueError('Unexpected wolf weights')
     if cave is None:
-        return Pilot(WolfVision(),WEIGHTS,monsters=False,caves=False,damage=False,terrain=terrain)
+        return Pilot(WolfVision(),WEIGHTS,monsters=False,caves=False,damage=False,terrain=terrain,near=near)
     from cave import Cave
-    return Pilot(Cave(cave),WEIGHTS,terrain=terrain,interval=interval)
+    from archer import BowWatch
+    watch=BowWatch(active=bow=="active") if bow else None
+    return Pilot(Cave(cave),WEIGHTS,terrain=terrain,interval=interval,near=near,bow=watch)
 
 if __name__=='__main__':
     import torch, numpy as np
